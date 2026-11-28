@@ -1177,6 +1177,8 @@ function renderAdmin(){
   var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="bk"?adminBkHTML():adminView==="detail"?adminDetailHTML(m,sel):adminMenuHTML();
   ov.innerHTML='<div class="admin" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+'</div>';
 }
+/* seznamy účtů ve Správě: můj účet první, ostatní podle abecedy */
+function sortedUsers(){var m=me();return DB.users.slice().sort(function(a,b){if(m&&a.id===m.id)return -1;if(m&&b.id===m.id)return 1;return a.username.localeCompare(b.username,"cs",{sensitivity:"base"})})}
 function adminMenuHTML(){
   var B=function(v,t,s){return '<button type="button" class="mbtn" data-x="av" data-v="'+v+'"><b>'+t+'</b><small>'+s+'</small></button>'};
   return gapsHTML()+payHTML()+changesHTML()+'<div class="amenu">'+
@@ -1188,7 +1190,7 @@ function adminMenuHTML(){
 }
 function adminPwHTML(m){
   return '<div class="box"><table class="atab"><thead><tr><th>Účet</th><th>Heslo</th><th>Změna hesla</th></tr></thead><tbody>'+
-   DB.users.map(function(u){return '<tr><td><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+'</td><td>••••••</td><td>'+
+   sortedUsers().map(function(u){return '<tr><td><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+'</td><td>••••••</td><td>'+
     (u.id===m.id?'<button class="act mini" data-x="pw">Změnit heslo</button>':'<small>zatím nelze – viz poznámka níže</small>')+'</td></tr>'}).join("")+
    '</tbody></table><p class="hint">Firebase hesla nikomu neukazuje (ani správci) a heslo jiného účtu nejde z prohlížeče změnit bez znalosti současného. Zobrazení a změnu hesel ostatních účtů doplním podle zvoleného řešení.</p></div>';
 }
@@ -1208,7 +1210,7 @@ var resetAsk=null;
 function resetAccount(u){var T=u.transfer;T.moves=[];T.reqs=[];T.adjs=[];T.reqLast=null;T.withdrawals=[];if(T.lastChange)T.changeAck=T.lastChange.t}
 function adminAcctsHTML(){
   var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="number" step="any" class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'"></label>'};
-  var rows=DB.users.map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
+  var rows=sortedUsers().map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
     return '<tr data-id="'+u.id+'"><td><button class="linkbtn" data-x="adet" data-id="'+u.id+'" title="Podrobné nastavení účtu">'+esc(u.username)+'</button>'+(u.isAdmin?'<br><small>správce</small>':'')+'</td>'+
      '<td data-l="Začátek vyhodnocení"><input type="datetime-local" class="aS" value="'+esc(S.start)+'"></td>'+
      '<td data-l="Počáteční vklad $"><input type="number" step="any" min="0" class="aC" value="'+esc(S.capital)+'"></td>'+
@@ -1225,7 +1227,7 @@ function adminAcctsHTML(){
 }
 function adminDetailHTML(m,sel){
   var S=sel.settings;
-  return '<div class="agrid"><div><div class="ulist">'+DB.users.map(function(u){return '<button class="ubtn" data-x="sel" data-id="'+u.id+'" aria-current="'+(u.id===sel.id)+'"><b>'+esc(u.username)+(newChange(u)?' <span class="chg" title="Změnil nastavení převodu">●</span>':'')+'</b><small>'+(u.isAdmin?"správce · ":"")+(u.trades.robot.length+u.trades.manual.length)+' obchodů</small></button>'}).join("")+'</div>'+'</div>'+
+  return '<div class="agrid"><div><div class="ulist">'+sortedUsers().map(function(u){return '<button class="ubtn" data-x="sel" data-id="'+u.id+'" aria-current="'+(u.id===sel.id)+'"><b>'+esc(u.username)+(newChange(u)?' <span class="chg" title="Změnil nastavení převodu">●</span>':'')+'</b><small>'+(u.isAdmin?"správce · ":"")+(u.trades.robot.length+u.trades.manual.length)+' obchodů</small></button>'}).join("")+'</div>'+'</div>'+
    '<div class="box"><div class="row" style="justify-content:space-between"><h4 style="margin:0">Účet: '+esc(sel.username)+'</h4><div class="row"><button class="act ghost" data-x="view">Zobrazit panel účtu</button>'+
    (sel.id===m.id?'':'<button class="act danger" data-x="del">Smazat účet</button>')+'</div></div>'+
    '<form id="fSet"><div class="grid2" style="margin-top:12px">'+
