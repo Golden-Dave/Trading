@@ -478,7 +478,8 @@ function simulate(tr,base,coef,pctMode,flows){
   weeks.forEach(function(W){
     flowTo(new Date(W[0][0].t).getTime());
     var cur=eq,items=[],eqb=eq;
-    W.forEach(function(day){var ds=cur;day.forEach(function(t){var raw=pctMode?ds*t.pct/100:t.profit;cur+=raw;items.push([t,raw])})});
+    /* bez investované částky se nic nepočítá (zisk ani ztráta) */
+    W.forEach(function(day){var ds=cur;day.forEach(function(t){var raw=ds>0?(pctMode?ds*t.pct/100:t.profit):0;cur+=raw;items.push([t,raw])})});
     var sum=cur-eq,f=sum>0?coef:1;
     items.forEach(function(x){out.push(pctMode?Object.assign({},x[0],{srcProfit:x[0].profit,profit:x[1],adj:x[1]*f,f:f,eqb:eqb}):Object.assign({},x[0],{adj:x[1]*f,f:f,eqb:eqb}))});
     eq+=sum*f});
