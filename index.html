@@ -315,7 +315,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .act:disabled{opacity:.6;cursor:wait}
 .agrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;margin-top:14px}
 /* Správa: menu a okna */
-.amenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.amenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:16px}
 @media (max-width:700px){.amenu{grid-template-columns:1fr}}
 .mbtn{display:flex;flex-direction:column;gap:.35em;align-items:flex-start;text-align:left;padding:1.1em 1.2em;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);color:var(--fg);font:inherit;cursor:pointer}
 .mbtn b{font-size:1.2em;color:var(--gold)}.mbtn small{color:var(--muted);line-height:1.35}.mbtn:hover{border-color:var(--gold)}
@@ -1161,8 +1161,8 @@ function renderAdmin(){
   ensureOv();
   var m=me();if(!m||!m.isAdmin){closeOv();return}
   var sel=DB.users.find(function(u){return u.id===adminSel})||m;adminSel=sel.id;
-  var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",detail:"Účet: "+esc(sel.username)}[adminView]||"Správa";
-  var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="detail"?adminDetailHTML(m,sel):adminMenuHTML();
+  var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",src:"Zdroj dat",bk:"Zálohování účtů",detail:"Účet: "+esc(sel.username)}[adminView]||"Správa";
+  var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="bk"?adminBkHTML():adminView==="detail"?adminDetailHTML(m,sel):adminMenuHTML();
   ov.innerHTML='<div class="admin" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+'</div>';
 }
 function adminMenuHTML(){
@@ -1170,7 +1170,9 @@ function adminMenuHTML(){
   return gapsHTML()+payHTML()+changesHTML()+'<div class="amenu">'+
    B("pw","Hesla účtů","přehled účtů a změna hesla")+
    B("new","Založení účtu","nový účet krok za krokem")+
-   B("accts","Správa účtů","všechny účty, vklady, koeficienty, stav investice a PnL")+'</div>';
+   B("accts","Správa účtů","všechny účty, vklady, koeficienty, stav investice a PnL")+
+   B("src","Zdroj dat","odkazy pro automatickou a soubory CSV pro ruční aktualizaci obchodů")+
+   B("bk","Zálohování účtů","záloha všech účtů a obnova ze zálohy")+'</div>';
 }
 function adminPwHTML(m){
   return '<div class="box"><table class="atab"><thead><tr><th>Účet</th><th>Heslo</th><th>Změna hesla</th></tr></thead><tbody>'+
@@ -1204,8 +1206,7 @@ function adminAcctsHTML(){
 }
 function adminDetailHTML(m,sel){
   var S=sel.settings;
-  return '<div class="agrid"><div><div class="ulist">'+DB.users.map(function(u){return '<button class="ubtn" data-x="sel" data-id="'+u.id+'" aria-current="'+(u.id===sel.id)+'"><b>'+esc(u.username)+(newChange(u)?' <span class="chg" title="Změnil nastavení převodu">●</span>':'')+'</b><small>'+(u.isAdmin?"správce · ":"")+(u.trades.robot.length+u.trades.manual.length)+' obchodů</small></button>'}).join("")+'</div>'+
-   '<h4>Záloha dat</h4><div class="ulist"><button class="act ghost" data-x="export">Kopírovat zálohu</button><textarea id="bk" placeholder="Sem vložte zálohu pro obnovení"></textarea><button class="act ghost" data-x="import">Obnovit ze zálohy</button><p class="hint">Obnova přiřadí data podle uživatelského jména. Účty musí být založené předem.</p></div></div>'+
+  return '<div class="agrid"><div><div class="ulist">'+DB.users.map(function(u){return '<button class="ubtn" data-x="sel" data-id="'+u.id+'" aria-current="'+(u.id===sel.id)+'"><b>'+esc(u.username)+(newChange(u)?' <span class="chg" title="Změnil nastavení převodu">●</span>':'')+'</b><small>'+(u.isAdmin?"správce · ":"")+(u.trades.robot.length+u.trades.manual.length)+' obchodů</small></button>'}).join("")+'</div>'+'</div>'+
    '<div class="box"><div class="row" style="justify-content:space-between"><h4 style="margin:0">Účet: '+esc(sel.username)+'</h4><div class="row"><button class="act ghost" data-x="view">Zobrazit panel účtu</button>'+
    (sel.id===m.id?'':'<button class="act danger" data-x="del">Smazat účet</button>')+'</div></div>'+
    '<form id="fSet"><div class="grid2" style="margin-top:12px">'+
@@ -1213,6 +1214,13 @@ function adminDetailHTML(m,sel){
     '<label class="f">Počáteční vklad do peněženky (USD)<input type="number" step="any" min="0" id="eCap" value="'+esc(S.capital)+'" required></label>'+
     '<label class="f">Koeficient – robotické obchodování<input type="number" step="any" min="0" id="eCoefR" value="'+esc(S.coefRobot!=null?S.coefRobot:S.coef)+'" required></label>'+
     '<label class="f">Koeficient – manuální obchodování<input type="number" step="any" min="0" id="eCoefM" value="'+esc(S.coefManual!=null?S.coefManual:S.coef)+'" required></label>'+
+   '</div><p class="hint">Koeficient násobí kladný denní výsledek obchodování: 1 = beze změny, 0,8 = o 20 % méně (např. den +10 $ se započte jako +8 $). Ztrátový den se počítá celý. Heslo si uživatel mění sám tlačítkem Změnit heslo.</p><div class="row" style="margin-top:10px"><button class="act">Uložit nastavení</button></div></form>'+
+   '<h4>Obchody</h4><p class="hint">Robot: '+sel.trades.robot.length+' obchodů · Manuál: '+sel.trades.manual.length+' obchodů. Do výsledků v % a $ se počítají všechny obchody, do Lot a Pips jen XAUUSD.</p>'+
+   '<div class="row" style="margin-top:10px"><button class="act danger" data-x="clr" data-side="robot">Smazat obchody – robot</button><button class="act danger" data-x="clr" data-side="manual">Smazat obchody – manuál</button></div>'+
+   '<p class="hint" id="iMsg"></p></div></div>';
+}
+function adminSrcHTML(){var S=me().settings;
+  return '<div class="box"><div class="grid2">'+
     '<h4 class="sec">Automatické aktualizace</h4>'+
     '<div class="f"><span class="lrow"><label for="eRU">Odkaz – Robotické obchodování</label><button type="button" class="act mini" data-x="upd" data-side="robot">Aktualizovat</button></span><input type="url" id="eRU" value="'+esc(S.robotUrl)+'" placeholder="https://…"></div>'+
     '<div class="f"><span class="lrow"><label for="eMU">Odkaz – Manuální obchodování</label><button type="button" class="act mini" data-x="upd" data-side="manual">Aktualizovat</button></span><input type="url" id="eMU" value="'+esc(S.manualUrl)+'" placeholder="https://…"></div>'+
@@ -1220,10 +1228,10 @@ function adminDetailHTML(m,sel){
     '<div class="f"><span class="lrow"><label for="fT_robot">Soubor CSV – Robotické obchodování</label><button type="button" class="act mini" data-x="updf" data-side="robot">Aktualizovat</button></span><input type="text" class="pick" id="fT_robot" data-side="robot" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_robot" data-side="robot" accept=".csv,text/csv" hidden></div>'+
     '<div class="f"><span class="lrow"><label for="fT_manual">Soubor CSV – Manuální obchodování</label><button type="button" class="act mini" data-x="updf" data-side="manual">Aktualizovat</button></span><input type="text" class="pick" id="fT_manual" data-side="manual" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_manual" data-side="manual" accept=".csv,text/csv" hidden></div>'+
     '<p class="hint sec">Odkazy i ručně nahrané soubory jsou společné pro všechny účty. Platí zdroj, u kterého jste naposledy stiskli Aktualizovat. Nyní – robot: '+srcName(S,"robot")+', manuál: '+srcName(S,"manual")+'.</p>'+
-   '</div><p class="hint">Koeficient násobí kladný denní výsledek obchodování: 1 = beze změny, 0,8 = o 20 % méně (např. den +10 $ se započte jako +8 $). Ztrátový den se počítá celý. Heslo si uživatel mění sám tlačítkem Změnit heslo.</p><div class="row" style="margin-top:10px"><button class="act">Uložit nastavení</button></div></form>'+
-   '<h4>Obchody</h4><p class="hint">Robot: '+sel.trades.robot.length+' obchodů · Manuál: '+sel.trades.manual.length+' obchodů. Do výsledků v % a $ se počítají všechny obchody, do Lot a Pips jen XAUUSD.</p>'+
-   '<div class="row" style="margin-top:10px"><button class="act danger" data-x="clr" data-side="robot">Smazat obchody – robot</button><button class="act danger" data-x="clr" data-side="manual">Smazat obchody – manuál</button></div>'+
-   '<p class="hint" id="iMsg"></p></div></div>';
+   '</div><p class="hint" id="iMsg"></p></div>';
+}
+function adminBkHTML(){
+  return '<div class="box">'+'<div class="ulist"><button class="act ghost" data-x="export">Kopírovat zálohu</button><textarea id="bk" placeholder="Sem vložte zálohu pro obnovení"></textarea><button class="act ghost" data-x="import">Obnovit ze zálohy</button><p class="hint">Obnova přiřadí data podle uživatelského jména. Účty musí být založené předem.</p></div>'+'</div>';
 }
 function srcName(S,side){return S[side+"Src"]==="file"?"ručně ze souboru":"automaticky z odkazu"}
 function pickClick(e){
@@ -1243,7 +1251,7 @@ async function adminClick(e){
   var b=e.target.closest("button");if(!b)return;var x=b.dataset.x;if(!x)return;e.preventDefault();
   var sel=DB.users.find(function(u){return u.id===adminSel});
   if(x==="close"){if(adminOpen&&sel&&adminView==="detail")viewId=sel.id===me().id?null:sel.id;return closeOv()}
-  if(x==="av"){adminView=b.dataset.v;return renderAdmin()}
+  if(x==="av"){adminView=b.dataset.v;if(adminView==="src")adminSel=me().id;return renderAdmin()}
   if(x==="adet"){adminSel=b.dataset.id;adminView="detail";return renderAdmin()}
   if(x==="arow"){var au2=DB.users.find(function(u){return u.id===b.dataset.id}),tr=b.closest("tr");if(!au2||!tr)return;
     var q=function(c){return tr.querySelector(c)},S2=au2.settings;
@@ -1394,7 +1402,7 @@ async function adminSubmit(e){
     }catch(err){busy(f,false);toast(errText(err))}
     return;
   }
-  if(f.id==="fSet"){var S=sel.settings;S.start=val("eStart");S.capital=+val("eCap");S.coefRobot=+val("eCoefR");S.coefManual=+val("eCoefM");S.robotUrl=val("eRU").trim();S.manualUrl=val("eMU").trim();S.robotBalance=val("eRB");S.manualBalance=val("eMB");
+  if(f.id==="fSet"){var S=sel.settings;S.start=val("eStart");S.capital=+val("eCap");S.coefRobot=+val("eCoefR");S.coefManual=+val("eCoefM");
     await persistSettings(sel);await shareAll(sel);renderAdmin();renderMain();toast("Nastavení uloženo.")}
 }
 
