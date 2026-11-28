@@ -523,7 +523,8 @@ function stats(u,side){
   var tr=(u.trades[side]||[]).filter(function(t){return new Date(t.t).getTime()>=start}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
   var pctMode=tr.length>0&&tr.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
   tr=simulate(tr,0,coef,pctMode,flows);
-  var pnl=adjSum,w=0,l=0;tr.forEach(function(t){pnl+=t.adj;if(t.profit>0)w++;else if(t.profit<0)l++});
+  /* winrate podle výsledku obchodu samotného (nezávisle na investované částce) */
+  var pnl=adjSum,w=0,l=0;tr.forEach(function(t){pnl+=t.adj;var r=pctMode?t.pct:t.profit;if(r>0)w++;else if(r<0)l++});
   return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,adjSum:adjSum,
     winrate:tr.length?w/tr.length*100:NaN,coef:coef,start:start,pctMode:pctMode};
 }
