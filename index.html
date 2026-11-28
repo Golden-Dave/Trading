@@ -335,7 +335,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
   .atab.accts td[data-l]::before{content:attr(data-l);font-size:.78em;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
   .atab.accts td[data-l] .lr{grid-column:2}.atab.accts td[data-l] .lr+.lr{grid-column:2}
   .atab.accts input,.atab.accts input[type=datetime-local]{min-width:0}}
-.atab .abtns{white-space:nowrap}.atab .abtns>.act{margin:.15em 0 .15em .35em}
+.atab .abtns{white-space:nowrap}
+.atab .abtns .act.go{background:#15b866;border-color:#3dffa0;color:#04140b;box-shadow:0 0 .9em rgba(53,242,154,.55)}.atab .abtns>.act{margin:.15em 0 .15em .35em}
 .atab tr.raskrow td{background:rgba(255,90,110,.08);border-bottom:1px solid var(--loss)}
 .atab tr.raskrow td{display:table-cell}
 .atab .rask{color:#ffb0b0;margin-right:1em}.atab .raskb{display:inline-flex;gap:.5em;vertical-align:middle}.atab .raskb .act{padding:4px 16px;font-size:13px}
@@ -1035,7 +1036,10 @@ app.addEventListener("input",function(e){if(e.target.classList&&e.target.classLi
 
 /* ---------- password change ---------- */
 var ov=null;
-function ensureOv(){if(!ov){ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("submit",adminSubmit)}}
+function ensureOv(){if(!ov){ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("submit",adminSubmit);ov.addEventListener("input",acctDirty)}}
+/* Správa účtů: tlačítko Uložit zezelená, když se v řádku účtu změní hodnota (např. Stav investice nebo PnL) */
+function acctDirty(e){var tr=e.target.closest&&e.target.closest(".atab.accts tr");if(!tr)return;var b=tr.querySelector('[data-x="arow"]');if(!b)return;
+  b.classList.toggle("go",[].some.call(tr.querySelectorAll("input"),function(i){return i.value!==i.defaultValue}))}
 function acctLine(m){return '<span class="who">Přihlášen: <b>'+esc(m.username)+'</b>'+(m.isAdmin?' · správce':'')+'</span><span class="who" id="lastUpd">'+esc(lastUpd)+'</span>'}
 /* změny nastavení převodu, které uživatelé uložili a správce ještě nepotvrdil */
 function newChange(u){var c=u.transfer&&u.transfer.lastChange;return !!(c&&c.t&&u.transfer.changeAck!==c.t)}
