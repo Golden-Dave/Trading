@@ -1237,7 +1237,7 @@ function adminBkHTML(){
    '<div class="f"><b>Uložit zálohu</b><span class="hint">Stáhne soubor se všemi účty (nastavení, převody, obchody; bez hesel) do složky Stažené.</span><button class="act" data-x="export">Vytvoř zálohu</button></div>'+
    '<div class="f"><b>Obnovit ze zálohy</b><span class="hint">Vyberte dříve stažený soubor zálohy (.json). Obnova přiřadí data podle uživatelského jména, účty musí být založené předem.</span>'+
    '<input type="text" class="pick" id="fT_bk" data-side="bk" readonly placeholder="Klikněte a vyberte soubor xau-zaloha-….json"><input type="file" id="fF_bk" data-side="bk" accept=".json,application/json" hidden>'+
-   '<button class="act ghost" data-x="import">Obnovit ze zálohy</button></div>'+
+   '<button class="act" data-x="import">Obnovit ze zálohy</button></div>'+
    '</div></div>';
 }
 function srcName(S,side){return S[side+"Src"]==="file"?"ručně ze souboru":"automaticky z odkazu"}
