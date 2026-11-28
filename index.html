@@ -1236,7 +1236,7 @@ function adminBkHTML(){
   return '<div class="box"><div class="grid2">'+
    '<div class="f"><b>Uložit zálohu</b><span class="hint">Stáhne soubor se všemi účty (nastavení, převody, obchody; bez hesel) do složky Stažené.</span><button class="act" data-x="export">Vytvoř zálohu</button></div>'+
    '<div class="f"><b>Obnovit ze zálohy</b><span class="hint">Vyberte dříve stažený soubor zálohy (.json). Obnova přiřadí data podle uživatelského jména, účty musí být založené předem.</span>'+
-   '<input type="text" class="pick" id="fT_bk" data-side="bk" readonly placeholder="Klikněte a vyberte soubor zálohy…"><input type="file" id="fF_bk" data-side="bk" accept=".json,application/json" hidden>'+
+   '<input type="text" class="pick" id="fT_bk" data-side="bk" readonly placeholder="Klikněte a vyberte soubor xau-zaloha-….json"><input type="file" id="fF_bk" data-side="bk" accept=".json,application/json" hidden>'+
    '<button class="act ghost" data-x="import">Obnovit ze zálohy</button></div>'+
    '</div></div>';
 }
@@ -1302,7 +1302,7 @@ async function adminClick(e){
     var url=URL.createObjectURL(new Blob([s],{type:"application/json"})),aa=document.createElement("a");aa.href=url;aa.download=fn;document.body.appendChild(aa);aa.click();aa.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000);
     toast("Záloha uložena jako "+fn+" (složka Stažené).");return}
   if(x==="import"){var bf=document.getElementById("fF_bk"),bfile=bf&&bf.files[0];if(!bfile){toast("Nejdřív klikněte do kolonky a vyberte soubor zálohy.");return}
-    var d;try{d=JSON.parse(await bfile.text());if(!d||!Array.isArray(d.users))throw 0}catch(err){toast("Soubor "+bfile.name+" není platná záloha.");return}
+    var d;try{d=JSON.parse(await bfile.text());if(!d||!Array.isArray(d.users))throw 0}catch(err){toast("Soubor "+bfile.name+" není záloha této aplikace. Vyberte soubor xau-zaloha-….json ze složky Stažené.");return}
     var ok=0,miss=[];
     for(var i=0;i<d.users.length;i++){var src=d.users[i],tgt=DB.users.find(function(u){return u.username.toLowerCase()===String(src.username||"").toLowerCase()});
       if(!tgt){miss.push(src.username);continue}
