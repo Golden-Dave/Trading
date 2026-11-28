@@ -336,6 +336,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
   .atab.accts td[data-l] .lr{grid-column:2}.atab.accts td[data-l] .lr+.lr{grid-column:2}
   .atab.accts input,.atab.accts input[type=datetime-local]{min-width:0}}
 .linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
+.steps .stg{gap:0 1.4em;border-bottom:1px solid rgba(255,255,255,.06)}.steps .stg .step{border-bottom:0}
+@media (max-width:600px){.steps .stg{grid-template-columns:1fr}.steps .stg .step+.step{border-top:1px solid rgba(255,255,255,.06)}}
 .steps .step{display:flex;gap:.9em;padding:.8em 0;border-bottom:1px solid rgba(255,255,255,.06)}.steps .step:last-child{border-bottom:0}
 .steps .sn{flex:0 0 auto;width:1.9em;height:1.9em;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--gold);color:#1a1200;font-weight:800}
 .steps .sb{flex:1;min-width:0;display:flex;flex-direction:column;gap:.45em}.steps .sb .hint{display:block;margin:0 0 .3em}
@@ -1183,10 +1185,10 @@ function adminPwHTML(m){
 function adminNewHTML(){var df=defaults().settings;
   var st=function(n,t,inner){return '<div class="step"><span class="sn">'+n+'</span><div class="sb"><b>'+t+'</b>'+inner+'</div></div>'};
   return '<form id="fNew" class="box steps">'+
-   st(1,"Uživatelské jméno",'<label class="f"><span class="hint">3–30 znaků: písmena bez diakritiky, číslice, tečka, pomlčka, podtržítko. Tímto jménem se uživatel přihlašuje.</span><input type="text" id="nU" autocomplete="off" required></label>')+
-   st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+
-   st(3,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(df.start)+'" required></label>')+
-   st(4,"Počáteční vklad do peněženky (USD)",'<label class="f"><span class="hint">Celý vklad jde do peněženky; do robotického a manuálního obchodování si ho uživatel převede sám (převod potvrdíte).</span><input type="number" step="any" min="0" id="nC" value="'+esc(df.capital)+'" required></label>')+
+   '<div class="grid2 stg">'+st(1,"Uživatelské jméno",'<label class="f"><span class="hint">3–30 znaků: písmena bez diakritiky, číslice, tečka, pomlčka, podtržítko. Tímto jménem se uživatel přihlašuje.</span><input type="text" id="nU" autocomplete="off" required></label>')+
+    st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+'</div>'+
+   '<div class="grid2 stg">'+st(3,"Počáteční vklad do peněženky (USD)",'<label class="f"><span class="hint">Celý vklad jde do peněženky; do robotického a manuálního obchodování si ho uživatel převede sám (převod potvrdíte).</span><input type="number" step="any" min="0" id="nC" value="'+esc(df.capital)+'" required></label>')+
+    st(4,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(df.start)+'" required></label>')+'</div>'+
    st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchodování<input type="number" step="any" min="0" id="nCR" value="'+esc(df.coefRobot)+'" required></label><label class="f">Manuální obchodování<input type="number" step="any" min="0" id="nCM" value="'+esc(df.coefManual)+'" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
    st(6,"Založení",'<button class="act">Založit účet</button>')+'</form>';
 }
