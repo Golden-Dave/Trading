@@ -1309,7 +1309,7 @@ async function adminClick(e){
       if(src.settings)tgt.settings=Object.assign(tgt.settings,src.settings);if(src.transfer)tgt.transfer=Object.assign(tgt.transfer,src.transfer);
       if(src.trades){tgt.trades.robot=src.trades.robot||[];tgt.trades.manual=src.trades.manual||[]}
       await userRef(tgt.id).update({settings:tgt.settings,transfer:tgt.transfer}).catch(fail);await persistTrades(tgt,"robot");await persistTrades(tgt,"manual");ok++}
-    renderAdmin();renderMain();toast("Obnoveno účtů: "+ok+(miss.length?". Nenalezeno: "+miss.join(", "):""));return}
+    renderAdmin();renderMain();toast("Obnova zálohy dokončena."+(miss.length?" Nenalezené účty: "+miss.join(", ")+".":""));return}
   if(x==="upd"){
     var us=b.dataset.side,uu=val(us==="robot"?"eRU":"eMU").trim();
     if(!/^https?:\/\//i.test(uu)){toast("Nejdřív zadejte odkaz začínající https://");return}
