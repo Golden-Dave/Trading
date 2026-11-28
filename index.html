@@ -1233,7 +1233,12 @@ function adminSrcHTML(){var S=me().settings;
    '</div><p class="hint" id="iMsg"></p></div>';
 }
 function adminBkHTML(){
-  return '<div class="box">'+'<div class="ulist"><button class="act ghost" data-x="export">Kopírovat zálohu</button><textarea id="bk" placeholder="Sem vložte zálohu pro obnovení"></textarea><button class="act ghost" data-x="import">Obnovit ze zálohy</button><p class="hint">Obnova přiřadí data podle uživatelského jména. Účty musí být založené předem.</p></div>'+'</div>';
+  return '<div class="box"><div class="grid2">'+
+   '<div class="f"><b>Uložit zálohu</b><span class="hint">Stáhne soubor se všemi účty (nastavení, převody, obchody; bez hesel) do složky Stažené.</span><button class="act" data-x="export">Stáhnout zálohu</button></div>'+
+   '<div class="f"><b>Obnovit ze zálohy</b><span class="hint">Vyberte dříve stažený soubor zálohy (.json). Obnova přiřadí data podle uživatelského jména, účty musí být založené předem.</span>'+
+   '<input type="text" class="pick" id="fT_bk" data-side="bk" readonly placeholder="Klikněte a vyberte soubor zálohy…"><input type="file" id="fF_bk" data-side="bk" accept=".json,application/json" hidden>'+
+   '<button class="act ghost" data-x="import">Obnovit ze zálohy</button></div>'+
+   '</div></div>';
 }
 function srcName(S,side){return S[side+"Src"]==="file"?"ručně ze souboru":"automaticky z odkazu"}
 function pickClick(e){
@@ -1292,9 +1297,12 @@ async function adminClick(e){
     try{await userRef(sel.id).collection("trades").doc("robot").delete();await userRef(sel.id).collection("trades").doc("manual").delete();await userRef(sel.id).delete()}catch(err){return fail(err)}
     DB.users=DB.users.filter(function(u){return u.id!==sel.id});if(viewId===sel.id)viewId=null;adminSel=me().id;renderAdmin();renderMain();toast("Účet "+sel.username+" smazán.")});
   if(x==="clr"){var side=b.dataset.side;return arm(b,"clr"+side,"Opravdu smazat ("+(side==="robot"?"robot":"manuál")+")?",async function(){sel.trades[side]=[];await persistTrades(sel,side);renderAdmin();renderMain();toast("Obchody smazány.")})}
-  if(x==="export"){var s=JSON.stringify({users:DB.users.map(function(u){return {username:u.username,settings:u.settings,transfer:u.transfer,trades:u.trades}})});
-    try{await navigator.clipboard.writeText(s);toast("Záloha zkopírována do schránky.")}catch(err){var t=document.getElementById("bk");t.value=s;t.select();toast("Záloha je v poli, zkopírujte ji.")}return}
-  if(x==="import"){var d;try{d=JSON.parse(val("bk"));if(!d||!Array.isArray(d.users))throw 0}catch(err){toast("Záloha není platná.");return}
+  if(x==="export"){var s=JSON.stringify({app:"xau-usd",created:new Date().toISOString(),users:DB.users.map(function(u){return {username:u.username,settings:u.settings,transfer:u.transfer,trades:u.trades}})});
+    var dd=new Date(),fn="xau-zaloha-"+dd.getFullYear()+"-"+pad(dd.getMonth()+1)+"-"+pad(dd.getDate())+"-"+pad(dd.getHours())+pad(dd.getMinutes())+".json";
+    var url=URL.createObjectURL(new Blob([s],{type:"application/json"})),aa=document.createElement("a");aa.href=url;aa.download=fn;document.body.appendChild(aa);aa.click();aa.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000);
+    toast("Záloha uložena jako "+fn+" (složka Stažené).");return}
+  if(x==="import"){var bf=document.getElementById("fF_bk"),bfile=bf&&bf.files[0];if(!bfile){toast("Nejdřív klikněte do kolonky a vyberte soubor zálohy.");return}
+    var d;try{d=JSON.parse(await bfile.text());if(!d||!Array.isArray(d.users))throw 0}catch(err){toast("Soubor "+bfile.name+" není platná záloha.");return}
     var ok=0,miss=[];
     for(var i=0;i<d.users.length;i++){var src=d.users[i],tgt=DB.users.find(function(u){return u.username.toLowerCase()===String(src.username||"").toLowerCase()});
       if(!tgt){miss.push(src.username);continue}
