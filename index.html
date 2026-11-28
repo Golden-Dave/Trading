@@ -314,6 +314,31 @@ div.f{display:flex;flex-direction:column;gap:.3em;font-size:.82em;color:var(--mu
 input.pick{cursor:pointer;text-overflow:ellipsis}
 .act:disabled{opacity:.6;cursor:wait}
 .agrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;margin-top:14px}
+/* Správa: menu a okna */
+.amenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+@media (max-width:700px){.amenu{grid-template-columns:1fr}}
+.mbtn{display:flex;flex-direction:column;gap:.35em;align-items:flex-start;text-align:left;padding:1.1em 1.2em;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);color:var(--fg);font:inherit;cursor:pointer}
+.mbtn b{font-size:1.2em;color:var(--gold)}.mbtn small{color:var(--muted);line-height:1.35}.mbtn:hover{border-color:var(--gold)}
+.admin .box{margin-top:14px}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.atab{width:100%;border-collapse:collapse;font-size:.92em}
+.atab th{text-align:left;font-size:.78em;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:.5em .45em;border-bottom:1px solid var(--line);white-space:nowrap}
+.atab td{padding:.5em .45em;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+.atab.accts input{width:100%;min-width:5.2em;padding:.4em .5em}
+.atab.accts input[type=datetime-local]{min-width:11.5em}
+.atab.accts th:nth-child(4),.atab.accts th:nth-child(5){white-space:normal}
+.atab .lr{display:flex;align-items:center;gap:.35em;margin:.15em 0}.atab .lr span{width:1.1em;color:var(--muted);font-size:.85em}
+@media (max-width:700px){.atab.accts thead{display:none}.atab.accts,.atab.accts tbody,.atab.accts tr,.atab.accts td{display:block;width:auto}
+  .atab.accts tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
+  .atab.accts td{border:0;padding:.3em 0;display:grid;grid-template-columns:9.5em minmax(0,1fr);align-items:center;gap:.5em}
+  .atab.accts td:first-child{display:block;font-size:1.1em}.atab.accts td:last-child{display:block;text-align:right}
+  .atab.accts td[data-l]::before{content:attr(data-l);font-size:.78em;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .atab.accts td[data-l] .lr{grid-column:2}.atab.accts td[data-l] .lr+.lr{grid-column:2}
+  .atab.accts input,.atab.accts input[type=datetime-local]{min-width:0}}
+.linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
+.steps .step{display:flex;gap:.9em;padding:.8em 0;border-bottom:1px solid rgba(255,255,255,.06)}.steps .step:last-child{border-bottom:0}
+.steps .sn{flex:0 0 auto;width:1.9em;height:1.9em;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--gold);color:#1a1200;font-weight:800}
+.steps .sb{flex:1;min-width:0;display:flex;flex-direction:column;gap:.45em}.steps .sb .hint{display:block;margin:0 0 .3em}
 @media (max-width:780px){.agrid{grid-template-columns:1fr}}
 .ulist{display:flex;flex-direction:column;gap:6px}
 .ubtn{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:12px;padding:10px 12px}
@@ -378,7 +403,7 @@ function validName(n){return /^[a-z0-9._-]{3,30}$/i.test(n)}
 var DEF_URL={robot:"https://golden-dave.github.io/Trading/data/gold-evolution.csv",manual:"https://golden-dave.github.io/Trading/data/manual.csv"};
 function defaults(){
   var d=new Date();d.setDate(1);d.setHours(0,0,0,0);
-  return {settings:{start:toLocalInput(d),capital:1000,coef:0.8,coefRobot:0.8,coefManual:1,robotUrl:DEF_URL.robot,manualUrl:DEF_URL.manual,robotBalance:"",manualBalance:""},
+  return {settings:{start:toLocalInput(d),capital:1000,coef:0.8,coefRobot:0.8,coefManual:1,robotUrl:DEF_URL.robot,manualUrl:DEF_URL.manual},
     transfer:{robotPct:50,withdraw:"",wdSide:"robot",withdrawals:[],moves:[]}};
 }
 function me(){return DB.users.find(function(u){return u.id===session})}
@@ -480,16 +505,18 @@ function walletBal(u){var b=+u.settings.capital||0;ledger(u).forEach(function(m)
 function stats(u,side){
   var S=u.settings,T=u.transfer;
   var start=new Date(S.start).getTime()||0;
-  var flows=ledger(u).filter(function(m){return m.from===side||m.to===side}).map(function(m){return {t:m.init?start:new Date(m.t).getTime()||start,a:m.to===side?+m.amount:-m.amount}}).sort(function(a,b){return a.t-b.t});
-  var base=flows.reduce(function(s,f){return f.a>0?s+f.a:s},0),wd=flows.reduce(function(s,f){return f.a<0?s-f.a:s},0),share=NaN;
+  var flows=ledger(u).filter(function(m){return m.from===side||m.to===side}).map(function(m){return {t:m.init?start:new Date(m.t).getTime()||start,a:m.to===side?+m.amount:-m.amount}});
+  /* ruční úpravy správce (transfer.adjs [{t,side,delta}]) – započtou se jako zisk/ztráta od okamžiku úpravy */
+  var adjSum=0;(T.adjs||[]).forEach(function(x){if(x.side===side&&+x.delta){var a=+x.delta;adjSum+=a;flows.push({t:Math.max(start,new Date(x.t).getTime()||start),a:a,adj:true})}});
+  flows.sort(function(a,b){return a.t-b.t});
+  var base=flows.reduce(function(s,f){return !f.adj&&f.a>0?s+f.a:s},0),wd=flows.reduce(function(s,f){return !f.adj&&f.a<0?s-f.a:s},0),share=NaN;
   var cv=side==="robot"?S.coefRobot:S.coefManual,coef=+(cv==null||cv===""?S.coef:cv);if(!isFinite(coef))coef=1;
   var tr=(u.trades[side]||[]).filter(function(t){return new Date(t.t).getTime()>=start}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
   var pctMode=tr.length>0&&tr.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
   tr=simulate(tr,0,coef,pctMode,flows);
-  var pnl=0,w=0,l=0;tr.forEach(function(t){pnl+=t.adj;if(t.profit>0)w++;else if(t.profit<0)l++});
-  var mb=side==="robot"?S.robotBalance:S.manualBalance;
-  return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,
-    winrate:tr.length?w/tr.length*100:NaN,coef:coef,start:start,pctMode:pctMode,manualBal:mb===""||mb==null?null:+mb};
+  var pnl=adjSum,w=0,l=0;tr.forEach(function(t){pnl+=t.adj;if(t.profit>0)w++;else if(t.profit<0)l++});
+  return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,adjSum:adjSum,
+    winrate:tr.length?w/tr.length*100:NaN,coef:coef,start:start,pctMode:pctMode};
 }
 function periodStart(d,per){
   var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
@@ -697,13 +724,11 @@ function tile(k,v,s,wide){return '<div class="tile'+(wide?' wide':'')+'"><div cl
 function seg(side,key,opts){return '<div class="seg" role="group">'+opts.map(function(o){return '<button data-side="'+side+'" data-k="'+key+'" data-v="'+o[0]+'" aria-pressed="'+(ui[side][key]===o[0])+'">'+o[1]+'</button>'}).join("")+'</div>'}
 
 function viewInv(u,side,st){
-  var mb=st.manualBal,sd=new Date(st.start);
   return '<div class="tiles big">'+
    tile("Vklad",'<span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span>')+
    tile("Stav investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>',[st.wd?"do peněženky "+usd(st.wd):""].filter(Boolean).join(" · "))+
    winTile(st)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
-   (mb!=null?tile("Skutečný zůstatek (zadaný ručně)",usd(mb),"rozdíl proti výpočtu "+usd(mb-st.current,true),true):"")+
    '</div>';
 }
 function viewGraf(u,side,st){
@@ -918,10 +943,11 @@ function renderHist(){
   /* jen převody daného stánku (z peněženky do stánku a ze stánku do peněženky), podle toho, odkud se historie otevřela */
   var side=tlState.side,S=u.settings,start=new Date(S.start),N={wallet:"Peněženka",robot:"Robotické",manual:"Manuální",bank:"Účet"},nm=side==="robot"?"robotického":"manuálního";
   var ev=ledger(u).filter(function(m){return m.from===side||m.to===side}).map(function(m){return {t:m.init?start.getTime():new Date(m.t).getTime(),txt:m.init?"Počáteční rozdělení":"",from:m.from,to:m.to,a:m.to===side?+m.amount:-m.amount}});
+  (u.transfer.adjs||[]).forEach(function(x){if(x.side===side&&+x.delta)ev.push({t:new Date(x.t).getTime(),txt:"Úprava správcem (zisk/ztráta)",a:+x.delta})});
   ev.sort(function(a,b){return b.t-a.t});
   var inn=0,out=0;ev.forEach(function(e){if(e.a>0)inn+=e.a;else out-=e.a});
   var fmt=function(t){var d=new Date(t);return dmyShort(d)+'<br>'+pad(d.getHours())+':'+pad(d.getMinutes())};
-  var rows=ev.map(function(e){return '<tr><td>'+(e.txt?dmyShort(new Date(e.t)):fmt(e.t))+'</td><td>'+(e.txt?esc(e.txt)+' · ':'')+N[e.from]+' → '+N[e.to]+'</td><td class="'+cls(e.a)+'">'+usd(e.a,true)+'</td></tr>'}).join("");
+  var rows=ev.map(function(e){return '<tr><td>'+(e.txt?dmyShort(new Date(e.t)):fmt(e.t))+'</td><td>'+(e.from?(e.txt?esc(e.txt)+' · ':'')+N[e.from]+' → '+N[e.to]:esc(e.txt))+'</td><td class="'+cls(e.a)+'">'+usd(e.a,true)+'</td></tr>'}).join("");
   if(!tlEl){tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
@@ -962,8 +988,8 @@ app.addEventListener("click",function(e){
   if(a==="list"){tlState={side:t.dataset.side,n:200};return renderList()}
   if(a==="pw")return renderPw();
   if(a==="char"){var on=!knightOn(t.dataset.side);knights[t.dataset.side]=on;try{localStorage.setItem(KNIGHT_KEY,JSON.stringify(knights))}catch(e){}var st=t.closest(".stand");if(st)st.classList.toggle("knight",on);return}
-  if(a==="menu"){if(me().isAdmin){adminOpen=true;adminSel=adminSel||me().id;return renderAdmin()}return renderAcct()}
-  if(a==="admin"){adminOpen=true;adminSel=adminSel||me().id;return renderAdmin()}
+  if(a==="menu"){if(me().isAdmin){adminOpen=true;adminView="menu";adminSel=adminSel||me().id;return renderAdmin()}return renderAcct()}
+  if(a==="admin"){adminOpen=true;adminView="menu";adminSel=adminSel||me().id;return renderAdmin()}
   if(a==="back"){viewId=null;return renderMain()}
   if(a==="move"){e.preventDefault();var u=viewed(),inp=t.closest("form").querySelector('[data-f="'+t.dataset.in+'"]'),amt=Math.round(+String(inp?inp.value:"").replace(",",".")*100)/100;
     if(!(amt>0)){toast("Zadejte částku pro převod.");if(inp)inp.focus();return}
@@ -1127,14 +1153,58 @@ function demoTrades(seed,edge){
 }
 
 /* ---------- admin ---------- */
+/* Správa účtů: menu (Hesla účtů / Založení účtu / Správa účtů) a jednotlivá okna; adminView = menu|pw|new|accts|detail */
+var adminView="menu";
+function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3><div class="row">'+(adminView!=="menu"?'<button class="chip" data-x="av" data-v="'+(adminView==="detail"?"accts":"menu")+'">← Zpět</button>':'')+acctLine(m)+
+  '<button class="chip" data-x="pw">Změnit heslo</button><button class="chip" data-x="logout">Odhlásit</button><button class="chip" data-x="close">Zavřít</button></div></div>'}
 function renderAdmin(){
   ensureOv();
   var m=me();if(!m||!m.isAdmin){closeOv();return}
-  var sel=DB.users.find(function(u){return u.id===adminSel})||m;adminSel=sel.id;var S=sel.settings;
-  ov.innerHTML='<div class="admin" role="dialog" aria-label="Správa účtů"><div class="row" style="justify-content:space-between"><h3>Správa účtů</h3><div class="row">'+acctLine(m)+'<button class="chip" data-x="pw">Změnit heslo</button><button class="chip" data-x="logout">Odhlásit</button><button class="chip" data-x="close">Zavřít</button></div></div>'+
-   gapsHTML()+payHTML()+changesHTML()+
-   '<div class="agrid"><div><div class="ulist">'+DB.users.map(function(u){return '<button class="ubtn" data-x="sel" data-id="'+u.id+'" aria-current="'+(u.id===sel.id)+'"><b>'+esc(u.username)+(newChange(u)?' <span class="chg" title="Změnil nastavení převodu">●</span>':'')+'</b><small>'+(u.isAdmin?"správce · ":"")+(u.trades.robot.length+u.trades.manual.length)+' obchodů</small></button>'}).join("")+'</div>'+
-   '<h4>Nový účet</h4><form id="fNew" class="ulist"><label class="f">Uživatelské jméno<input type="text" id="nU" autocomplete="off" required></label><label class="f">Heslo (min. 6 znaků)<input type="password" id="nP" autocomplete="new-password" minlength="6" required></label><button class="act">Založit účet</button></form>'+
+  var sel=DB.users.find(function(u){return u.id===adminSel})||m;adminSel=sel.id;
+  var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",detail:"Účet: "+esc(sel.username)}[adminView]||"Správa";
+  var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="detail"?adminDetailHTML(m,sel):adminMenuHTML();
+  ov.innerHTML='<div class="admin" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+'</div>';
+}
+function adminMenuHTML(){
+  var B=function(v,t,s){return '<button type="button" class="mbtn" data-x="av" data-v="'+v+'"><b>'+t+'</b><small>'+s+'</small></button>'};
+  return gapsHTML()+payHTML()+changesHTML()+'<div class="amenu">'+
+   B("pw","Hesla účtů","přehled účtů a změna hesla")+
+   B("new","Založení účtu","nový účet krok za krokem")+
+   B("accts","Správa účtů","všechny účty, vklady, koeficienty, stav investice a PnL")+'</div>';
+}
+function adminPwHTML(m){
+  return '<div class="box"><table class="atab"><thead><tr><th>Účet</th><th>Heslo</th><th>Změna hesla</th></tr></thead><tbody>'+
+   DB.users.map(function(u){return '<tr><td><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+'</td><td>••••••</td><td>'+
+    (u.id===m.id?'<button class="act mini" data-x="pw">Změnit heslo</button>':'<small>zatím nelze – viz poznámka níže</small>')+'</td></tr>'}).join("")+
+   '</tbody></table><p class="hint">Firebase hesla nikomu neukazuje (ani správci) a heslo jiného účtu nejde z prohlížeče změnit bez znalosti současného. Zobrazení a změnu hesel ostatních účtů doplním podle zvoleného řešení.</p></div>';
+}
+function adminNewHTML(){var df=defaults().settings;
+  var st=function(n,t,inner){return '<div class="step"><span class="sn">'+n+'</span><div class="sb"><b>'+t+'</b>'+inner+'</div></div>'};
+  return '<form id="fNew" class="box steps">'+
+   st(1,"Uživatelské jméno",'<label class="f"><span class="hint">3–30 znaků: písmena bez diakritiky, číslice, tečka, pomlčka, podtržítko. Tímto jménem se uživatel přihlašuje.</span><input type="text" id="nU" autocomplete="off" required></label>')+
+   st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+
+   st(3,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(df.start)+'" required></label>')+
+   st(4,"Počáteční vklad do peněženky (USD)",'<label class="f"><span class="hint">Celý vklad jde do peněženky; do robotického a manuálního obchodování si ho uživatel převede sám (převod potvrdíte).</span><input type="number" step="any" min="0" id="nC" value="'+esc(df.capital)+'" required></label>')+
+   st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchodování<input type="number" step="any" min="0" id="nCR" value="'+esc(df.coefRobot)+'" required></label><label class="f">Manuální obchodování<input type="number" step="any" min="0" id="nCM" value="'+esc(df.coefManual)+'" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
+   st(6,"Založení",'<button class="act">Založit účet</button>')+'</form>';
+}
+function adminAcctsHTML(){
+  var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="number" step="any" class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'"></label>'};
+  var rows=DB.users.map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
+    return '<tr data-id="'+u.id+'"><td><button class="linkbtn" data-x="adet" data-id="'+u.id+'" title="Podrobné nastavení účtu">'+esc(u.username)+'</button>'+(u.isAdmin?'<br><small>správce</small>':'')+'</td>'+
+     '<td data-l="Začátek vyhodnocení"><input type="datetime-local" class="aS" value="'+esc(S.start)+'"></td>'+
+     '<td data-l="Počáteční vklad $"><input type="number" step="any" min="0" class="aC" value="'+esc(S.capital)+'"></td>'+
+     '<td data-l="Koeficient robotické"><input type="number" step="any" min="0" class="aCR" value="'+esc(S.coefRobot!=null?S.coefRobot:S.coef)+'"></td>'+
+     '<td data-l="Koeficient manuální"><input type="number" step="any" min="0" class="aCM" value="'+esc(S.coefManual!=null?S.coefManual:S.coef)+'"></td>'+
+     '<td data-l="Stav investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
+     '<td data-l="PnL $">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
+     '<td><button class="act mini" data-x="arow" data-id="'+u.id+'">Uložit</button></td></tr>'}).join("");
+  return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Počáteční vklad $</th><th>Koeficient robotické</th><th>Koeficient manuální</th><th>Stav investice $</th><th>PnL $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '<p class="hint">R = robotické, M = manuální obchodování. Přepsaný Stav investice nebo PnL se započte jako zisk/ztráta k okamžiku uložení – další výsledky se počítají od nové hodnoty, starší historie se nemění (když přepíšete obojí, platí Stav investice). Kliknutím na jméno otevřete podrobné nastavení účtu (zdroje dat, záloha, smazání).</p></div>';
+}
+function adminDetailHTML(m,sel){
+  var S=sel.settings;
+  return '<div class="agrid"><div><div class="ulist">'+DB.users.map(function(u){return '<button class="ubtn" data-x="sel" data-id="'+u.id+'" aria-current="'+(u.id===sel.id)+'"><b>'+esc(u.username)+(newChange(u)?' <span class="chg" title="Změnil nastavení převodu">●</span>':'')+'</b><small>'+(u.isAdmin?"správce · ":"")+(u.trades.robot.length+u.trades.manual.length)+' obchodů</small></button>'}).join("")+'</div>'+
    '<h4>Záloha dat</h4><div class="ulist"><button class="act ghost" data-x="export">Kopírovat zálohu</button><textarea id="bk" placeholder="Sem vložte zálohu pro obnovení"></textarea><button class="act ghost" data-x="import">Obnovit ze zálohy</button><p class="hint">Obnova přiřadí data podle uživatelského jména. Účty musí být založené předem.</p></div></div>'+
    '<div class="box"><div class="row" style="justify-content:space-between"><h4 style="margin:0">Účet: '+esc(sel.username)+'</h4><div class="row"><button class="act ghost" data-x="view">Zobrazit panel účtu</button>'+
    (sel.id===m.id?'':'<button class="act danger" data-x="del">Smazat účet</button>')+'</div></div>'+
@@ -1150,12 +1220,10 @@ function renderAdmin(){
     '<div class="f"><span class="lrow"><label for="fT_robot">Soubor CSV – Robotické obchodování</label><button type="button" class="act mini" data-x="updf" data-side="robot">Aktualizovat</button></span><input type="text" class="pick" id="fT_robot" data-side="robot" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_robot" data-side="robot" accept=".csv,text/csv" hidden></div>'+
     '<div class="f"><span class="lrow"><label for="fT_manual">Soubor CSV – Manuální obchodování</label><button type="button" class="act mini" data-x="updf" data-side="manual">Aktualizovat</button></span><input type="text" class="pick" id="fT_manual" data-side="manual" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_manual" data-side="manual" accept=".csv,text/csv" hidden></div>'+
     '<p class="hint sec">Odkazy i ručně nahrané soubory jsou společné pro všechny účty. Platí zdroj, u kterého jste naposledy stiskli Aktualizovat. Nyní – robot: '+srcName(S,"robot")+', manuál: '+srcName(S,"manual")+'.</p>'+
-    '<label class="f">Aktuální stav – robot (USD, ručně)<input type="number" step="any" id="eRB" value="'+esc(S.robotBalance)+'" placeholder="nezadáno"></label>'+
-    '<label class="f">Aktuální stav – manuál (USD, ručně)<input type="number" step="any" id="eMB" value="'+esc(S.manualBalance)+'" placeholder="nezadáno"></label>'+
    '</div><p class="hint">Koeficient násobí kladný denní výsledek obchodování: 1 = beze změny, 0,8 = o 20 % méně (např. den +10 $ se započte jako +8 $). Ztrátový den se počítá celý. Heslo si uživatel mění sám tlačítkem Změnit heslo.</p><div class="row" style="margin-top:10px"><button class="act">Uložit nastavení</button></div></form>'+
    '<h4>Obchody</h4><p class="hint">Robot: '+sel.trades.robot.length+' obchodů · Manuál: '+sel.trades.manual.length+' obchodů. Do výsledků v % a $ se počítají všechny obchody, do Lot a Pips jen XAUUSD.</p>'+
    '<div class="row" style="margin-top:10px"><button class="act danger" data-x="clr" data-side="robot">Smazat obchody – robot</button><button class="act danger" data-x="clr" data-side="manual">Smazat obchody – manuál</button></div>'+
-   '<p class="hint" id="iMsg"></p></div></div></div>';
+   '<p class="hint" id="iMsg"></p></div></div>';
 }
 function srcName(S,side){return S[side+"Src"]==="file"?"ručně ze souboru":"automaticky z odkazu"}
 function pickClick(e){
@@ -1174,7 +1242,22 @@ function msg(m){var el=document.getElementById("iMsg");if(el)el.textContent=m}
 async function adminClick(e){
   var b=e.target.closest("button");if(!b)return;var x=b.dataset.x;if(!x)return;e.preventDefault();
   var sel=DB.users.find(function(u){return u.id===adminSel});
-  if(x==="close"){if(adminOpen&&sel)viewId=sel.id===me().id?null:sel.id;return closeOv()}  /* po zavření Správy účtů se zobrazí vybraný účet */
+  if(x==="close"){if(adminOpen&&sel&&adminView==="detail")viewId=sel.id===me().id?null:sel.id;return closeOv()}
+  if(x==="av"){adminView=b.dataset.v;return renderAdmin()}
+  if(x==="adet"){adminSel=b.dataset.id;adminView="detail";return renderAdmin()}
+  if(x==="arow"){var au2=DB.users.find(function(u){return u.id===b.dataset.id}),tr=b.closest("tr");if(!au2||!tr)return;
+    var q=function(c){return tr.querySelector(c)},S2=au2.settings;
+    if(!q(".aS").value||!(+q(".aC").value>=0)||!(+q(".aCR").value>=0)||!(+q(".aCM").value>=0)){toast("Vyplňte začátek, vklad a koeficienty (čísla ≥ 0).");return}
+    S2.start=q(".aS").value;S2.capital=+q(".aC").value;S2.coefRobot=+q(".aCR").value;S2.coefManual=+q(".aCM").value;
+    /* přepsaný Stav investice / PnL = ruční úprava (zisk/ztráta) k okamžiku uložení */
+    var now2=new Date().toISOString(),T2=au2.transfer,ch=[];
+    ["robot","manual"].forEach(function(side){var iv=q('.aV[data-side="'+side+'"]'),ip=q('.aP[data-side="'+side+'"]'),st2=stats(au2,side),d=0;
+      if(iv&&iv.value!==iv.defaultValue&&isFinite(+iv.value))d=+iv.value-st2.current;
+      else if(ip&&ip.value!==ip.defaultValue&&isFinite(+ip.value))d=+ip.value-st2.pnl;
+      d=Math.round(d*100)/100;if(d){(T2.adjs=T2.adjs||[]).push({t:now2,side:side,delta:d});ch.push((side==="robot"?"robot ":"manuál ")+usd(d,true))}});
+    b.disabled=true;
+    Promise.all([persistSettings(au2)].concat(ch.length?[persistTransfer(au2)]:[])).then(function(){renderAdmin();renderMain();toast("Účet "+au2.username+" uložen."+(ch.length?" Úprava: "+ch.join(", ")+".":""))}).catch(function(e){fail(e);b.disabled=false});
+    return}  /* po zavření Správy účtů se zobrazí vybraný účet */
   if(x==="pw"){adminOpen=false;return renderPw()}
   if(x==="logout")return logout();
   if(x==="sel"){adminSel=b.dataset.id;return renderAdmin()}
@@ -1303,10 +1386,11 @@ async function adminSubmit(e){
       var sec=firebase.apps.find(function(a){return a.name==="secondary"})||firebase.initializeApp(FIREBASE_CONFIG,"secondary");
       await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
       var c=await sec.auth().createUserWithEmailAndPassword(emailOf(n),val("nP")),id=c.user.uid;await sec.auth().signOut();
-      var df=defaults();await userRef(id).set({username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,createdAt:new Date().toISOString()});
+      var df=defaults();df.settings.start=val("nS")||df.settings.start;df.settings.capital=+val("nC")||0;df.settings.coefRobot=+val("nCR");df.settings.coefManual=+val("nCM");
+      await userRef(id).set({username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,createdAt:new Date().toISOString()});
       var nu={id:id,username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,trades:{robot:[],manual:[]}};DB.users.push(nu);
       await shareAll(me(),nu);
-      adminSel=id;renderAdmin();toast("Účet "+n+" založen.");
+      adminSel=id;adminView="accts";renderAdmin();toast("Účet "+n+" založen.");
     }catch(err){busy(f,false);toast(errText(err))}
     return;
   }
