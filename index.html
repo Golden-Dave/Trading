@@ -1007,20 +1007,26 @@ window.addEventListener("resize",placeAllMix);
 /* ---------- trade list window ---------- */
 var tlState=null,tlEl=null;
 /* Klávesnice na telefonu: pole, do kterého se píše, se posune nad klávesnici.
-   Okno (Správa, výpis) dostane dole místo o výšku klávesnice, aby se dalo dorolovat. */
-(function(){var vv=window.visualViewport;if(!vv)return;
-  function scrollParent(el){for(var p=el.parentElement;p&&p!==document.body;p=p.parentElement){var o=getComputedStyle(p).overflowY;if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight-1)return p}return null}
-  function fix(){var el=document.activeElement;if(!el||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return;
-    var kb=Math.max(0,window.innerHeight-vv.height);
-    document.querySelectorAll(".overlay,.tl").forEach(function(o){o.style.paddingBottom=kb>80?(kb+24)+"px":""});
-    if(kb<80)return;
-    var r=el.getBoundingClientRect(),top=vv.offsetTop+12,bottom=vv.offsetTop+vv.height-16,d=0;
-    if(r.bottom>bottom)d=r.bottom-bottom+24;else if(r.top<top)d=r.top-top-24;if(!d)return;
+   Po dobu psaní dostane okno (Správa, výpis) i stránka dole volné místo, aby se dalo dorolovat.
+   Výšku klávesnice bere z visualViewport; když ji prohlížeč nehlásí, počítá s horní polovinou obrazovky. */
+(function(){
+  var touch=window.matchMedia&&matchMedia("(hover:none) and (pointer:coarse)").matches;if(!touch)return;
+  var vv=window.visualViewport,on=false;
+  function isField(el){return el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|file|button|submit)$/.test(el.type||"")}
+  function scrollParent(el){for(var p=el.parentElement;p&&p!==document.body;p=p.parentElement){var o=getComputedStyle(p).overflowY;if(o==="auto"||o==="scroll")return p}return null}
+  function pad(px){document.querySelectorAll(".overlay,.tl").forEach(function(o){o.style.paddingBottom=px?px+"px":""});document.body.style.paddingBottom=px?px+"px":""}
+  function visible(){var h=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
+    /* prohlížeč výšku klávesnice nehlásí → klávesnice zabírá zhruba spodní polovinu */
+    if(h>(window.screen&&screen.height?screen.height:h)*0.72)h=h*0.48;return [top+10,top+h-14]}
+  function fix(){var el=document.activeElement;if(!isField(el))return;
+    pad(Math.round(window.innerHeight*0.6));
+    var r=el.getBoundingClientRect(),v=visible(),d=0;
+    if(r.bottom>v[1])d=r.bottom-v[1]+16;else if(r.top<v[0])d=r.top-v[0]-16;if(!d)return;
     var sp=scrollParent(el);if(sp)sp.scrollTop+=d;else window.scrollBy(0,d)}
-  var t;function later(){clearTimeout(t);t=setTimeout(fix,120)}
-  document.addEventListener("focusin",function(){later();setTimeout(fix,450)});
-  vv.addEventListener("resize",later);
-  document.addEventListener("focusout",function(){setTimeout(function(){if(window.innerHeight-vv.height<80)document.querySelectorAll(".overlay,.tl").forEach(function(o){o.style.paddingBottom=""})},300)});
+  function run(){[60,250,500,850].forEach(function(t){setTimeout(fix,t)})}
+  document.addEventListener("focusin",function(e){if(isField(e.target)){on=true;run()}});
+  if(vv)vv.addEventListener("resize",function(){if(on)run()});
+  document.addEventListener("focusout",function(){on=false;setTimeout(function(){if(!isField(document.activeElement))pad(0)},350)});
 })();
 /* zámek rolování stránky pod otevřeným oknem (iPhone ignoruje overflow:hidden, proto position:fixed) */
 var scrollLocks=0,scrollY0=0;
