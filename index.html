@@ -934,7 +934,7 @@ function viewObch(u,side,st){
 function pairTile(k,a,b){return '<div class="tile pair"><div class="pc"><div class="k">'+k+'</div><div class="v">'+a+'</div></div><div class="pc r"><div class="k">Průměr</div><div class="v">'+b+'</div></div></div>'}
 function durTxt(ms){var U=function(n,j){return n+'<span class="un">'+j+'</span>'};var m=Math.round(ms/60000);if(m<60)return U(m,"min");var h=Math.floor(m/60);m%=60;if(h<24)return U(h,"h")+(m?" "+U(m,"min"):"");var d=Math.floor(h/24);h%=24;return U(d,"d")+(h?" "+U(h,"h"):"")}
 /* inv: ve stánku se robot/manuál jmenuje Investice (hláška po převodu) */
-function moveTxt(m,inv){var N={wallet:"peněženka",robot:inv?"Investice":"robot",manual:inv?"Investice":"manuál",bank:"účet"};return N[m.from]+" → "+N[m.to]}
+function moveTxt(m,inv){var N={wallet:inv?"Peněženka":"peněženka",robot:inv?"Investice":"robot",manual:inv?"Investice":"manuál",bank:inv?"Účet":"účet"};return N[m.from]+" → "+N[m.to]}
 /* pole s částkou převodu a tlačítkem Proveď uvnitř pole */
 function mvField(lab,key,from,to,title,cls,attrs){return '<label class="tile pvf"><span class="k">'+lab+'<span class="kun"> $</span></span><span class="pvv"><input class="v" type="text" inputmode="numeric" autocomplete="off" data-num="int" data-f="'+key+'" placeholder="0"'+(attrs||'')+'><span class="v un">$</span></span>'+
   '<button type="button" class="act'+(cls||'')+'" data-a="move" data-in="'+key+'" data-from="'+from+'" data-to="'+to+'" title="'+title+'">Proveď</button></label>'}
