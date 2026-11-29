@@ -1203,7 +1203,7 @@ function adminNewHTML(){var df=defaults().settings;
   return '<form id="fNew" class="box steps">'+
    '<div class="grid2 stg">'+st(1,"Uživatelské jméno",'<label class="f"><span class="hint">3–30 znaků: písmena bez diakritiky, číslice, tečka, pomlčka, podtržítko.</span><input type="text" id="nU" autocomplete="off" required></label>')+
     st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+'</div>'+
-   '<div class="grid2 stg">'+st(3,"Počáteční vklad do peněženky (USD)",'<label class="f"><span class="hint">Celý vklad jde do peněženky.</span><input type="number" step="any" min="0" id="nC" value="'+esc(df.capital)+'" required></label>')+
+   '<div class="grid2 stg">'+st(3,"Počáteční vklad do peněženky (USD)",'<label class="f"><span class="hint">Celý vklad jde do peněženky.</span><input type="number" step="any" min="0" id="nC" value="2000" required></label>')+
     st(4,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(df.start)+'" required></label>')+'</div>'+
    st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchodování<input type="number" step="any" min="0" id="nCR" value="0.7" required></label><label class="f">Manuální obchodování<input type="number" step="any" min="0" id="nCM" value="0.7" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
    st(6,"Založení",'<button class="act">Založit účet</button>')+'</form>';
