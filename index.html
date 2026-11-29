@@ -922,7 +922,7 @@ function pairTile(k,a,b){return '<div class="tile pair"><div class="pc"><div cla
 function durTxt(ms){var U=function(n,j){return n+'<span class="un">'+j+'</span>'};var m=Math.round(ms/60000);if(m<60)return U(m,"min");var h=Math.floor(m/60);m%=60;if(h<24)return U(h,"h")+(m?" "+U(m,"min"):"");var d=Math.floor(h/24);h%=24;return U(d,"d")+(h?" "+U(h,"h"):"")}
 function moveTxt(m){var N={wallet:"peněženka",robot:"robot",manual:"manuál",bank:"účet"};return N[m.from]+" → "+N[m.to]}
 /* pole s částkou převodu a tlačítkem Proveď uvnitř pole */
-function mvField(lab,key,from,to,title,cls,attrs){return '<label class="tile pvf"><span class="k">'+lab+'</span><span class="pvv"><input class="v" type="number" step="any" min="0" data-f="'+key+'" placeholder="0,00"'+(attrs||'')+'><span class="v un">$</span></span>'+
+function mvField(lab,key,from,to,title,cls,attrs){return '<label class="tile pvf"><span class="k">'+lab+'</span><span class="pvv"><input class="v" type="number" step="1" min="0" inputmode="numeric" data-f="'+key+'" placeholder="0"'+(attrs||'')+'><span class="v un">$</span></span>'+
   '<button type="button" class="act'+(cls||'')+'" data-a="move" data-in="'+key+'" data-from="'+from+'" data-to="'+to+'" title="'+title+'">Proveď</button></label>'}
 /* pole převodu; když na ně čeká žádost, je částka zamčená a Proveď bliká zeleně */
 function mvReqField(u,lab,key,from,to,title){var r=reqOf(u,from,to);
@@ -1066,7 +1066,7 @@ app.addEventListener("click",function(e){
     if(ds==="robot")setInitInv(du,inv,o2);else setInitInv(du,o2,inv);
     du.settings.start=vd;var wb=walletBal(du);if(wb<0)du.settings.capital=Math.round(((+du.settings.capital||0)-wb)*100)/100;
     ui[ds].dedit=false;Promise.all([persistSettings(du),persistTransfer(du)]).then(function(){renderMain();toast("Demo: vklad "+usd(va)+" od "+dmy(new Date(vd))+" uložen.")});return}
-  if(a==="move"){e.preventDefault();var u=viewed(),inp=t.closest("form").querySelector('[data-f="'+t.dataset.in+'"]'),amt=Math.round(+String(inp?inp.value:"").replace(",",".")*100)/100;
+  if(a==="move"){e.preventDefault();var u=viewed(),inp=t.closest("form").querySelector('[data-f="'+t.dataset.in+'"]'),amt=Math.round(+String(inp?inp.value:"").replace(",","."));  /* převody v celých dolarech */
     if(!(amt>0)){toast("Zadejte částku pro převod.");if(inp)inp.focus();return}
     var fr=t.dataset.from,to=t.dataset.to;
     /* opětovné kliknutí na blikající Proveď žádost zruší a pole vynuluje */
