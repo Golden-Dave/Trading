@@ -1090,8 +1090,10 @@ function updDirty(){var T=viewed().transfer;
 app.addEventListener("input",function(e){if(e.target.closest&&e.target.closest(".prevf")){fitPv(e.target);updDirty()}});
 /* políčko částky v Převodu je široké jen podle obsahu, aby jednotka $ stála hned za číslem */
 function fitPv(el){if(!el||!el.matches||!el.matches(".pvf input.v"))return;var cs=getComputedStyle(el),c=fitPv.c||(fitPv.c=document.createElement("canvas").getContext("2d"));
-  c.font=cs.fontStyle+" "+cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily;el.style.width=Math.ceil(c.measureText(el.value||el.placeholder||"").width+parseFloat(cs.paddingLeft||0)+3)+"px"}
+  c.font=cs.fontStyle+" "+cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily;el.style.width=Math.ceil(c.measureText(el.value||el.placeholder||"").width+parseFloat(cs.paddingLeft||0)+1)+"px"}
 function fitAllPv(){app.querySelectorAll(".pvf input.v").forEach(fitPv)}
+/* po načtení písma znovu změřit (jinak se měří náhradním písmem a mezera před $ je větší) */
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(typeof app!=="undefined"&&app)fitAllPv()});
 /* v záložce Převod Enter nic neprovádí – převod jen tlačítkem Proveď */
 app.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.closest(".prevf")){e.preventDefault();e.target.blur()}});
 app.addEventListener("input",function(e){if(e.target.classList&&e.target.classList.contains("mix")){
