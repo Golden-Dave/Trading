@@ -333,6 +333,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
   .atab.accts td{border:0;padding:.3em 0;display:grid;grid-template-columns:9.5em minmax(0,1fr);align-items:center;gap:.5em}
   .atab.accts td:first-child{display:block;font-size:1.1em}.atab.accts td:last-child{display:block;text-align:right}
   .atab.accts td[data-l]::before{content:attr(data-l);font-size:.78em;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .atab.accts td[data-l].lnc::before{content:'PnL $';text-transform:none}
   .atab.accts td[data-l] .lr{grid-column:2}.atab.accts td[data-l] .lr+.lr{grid-column:2}
   .atab.accts input,.atab.accts input[type=datetime-local]{min-width:0}}
 @media (max-width:600px){.bkgrid{grid-template-columns:1fr;gap:1.4em}}
@@ -1258,13 +1259,13 @@ function adminAcctsHTML(){
      '<td data-l="Koeficient">'+two("aK",u,"robot",+(S.coefRobot!=null?S.coefRobot:S.coef))+two("aK",u,"manual",+(S.coefManual!=null?S.coefManual:S.coef))+'</td>'+
      '<td data-l="Počáteční investice $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
      '<td data-l="Stav investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
-     '<td data-l="PnL $">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
+     '<td data-l="PnL $" class="lnc">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
      '<td class="abtns"><span class="ab2"><button class="act mini" data-x="arow" data-id="'+u.id+'">Uložit</button>'+
       '<button class="act mini demo'+(S.demo?' on':'')+'" data-x="demo" data-id="'+u.id+'" aria-pressed="'+!!S.demo+'" title="Demo: převody bez potvrzení, v Investici lze měnit vklad a datum">Demo</button></span>'+
       '<button class="act mini danger" data-x="rst" data-id="'+u.id+'"'+(resetAsk===u.id?' disabled':'')+'>Reset</button></td></tr>'+
       (resetAsk===u.id?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat účet <b>'+esc(u.username)+'</b>? Smažou se všechny převody, žádosti a ruční úpravy; do robotického a manuálního obchodování půjde jen zadaná Počáteční investice (k začátku vyhodnocení), zbytek vkladu zůstane v peněžence.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
-  return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Počáteční investice $</th><th>Stav investice $</th><th>PnL $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Počáteční investice $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
    '<p class="hint">R = robotické, M = manuální obchodování. Přepsaný Stav investice nebo PnL se započte jako zisk/ztráta k okamžiku uložení – další výsledky se počítají od nové hodnoty, starší historie se nemění (když přepíšete obojí, platí Stav investice). Kliknutím na jméno otevřete podrobné nastavení účtu (zdroje dat, záloha, smazání).</p></div>';
 }
 function adminDetailHTML(m,sel){
