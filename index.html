@@ -189,6 +189,8 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .empty{border:1px dashed color-mix(in srgb,var(--hi) 45%,transparent);border-radius:1em;padding:1.4em 1em;text-align:center;color:var(--sub);line-height:1.6;background:rgba(0,0,0,.4)}
 
 /* forms */
+/* iPhone přiblíží stránku při klepnutí do pole s písmem pod 16 px – na dotykových zařízeních mají pole aspoň 16 px */
+@media (hover:none) and (pointer:coarse){input,select,textarea{font-size:max(16px,1em)!important}.steps .sb,.steps .step,.ninv,.ninv .lr{min-width:0;max-width:100%}.steps input,.ninv input{max-width:100%;box-sizing:border-box}}
 label.f{display:flex;flex-direction:column;gap:.3em;font-size:.82em;color:var(--muted);font-weight:700;min-width:0}
 input[type=text],input[type=password],input[type=number],input[type=datetime-local],input[type=url],select,textarea{
   background:rgba(255,255,255,.045);border:1px solid rgba(190,210,255,.42);border-radius:.6em;padding:.5em .7em;font-size:1em;width:100%;min-width:0;box-sizing:border-box}
@@ -370,7 +372,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
   .pwtab td{border:0;padding:.25em 0}.pwtab td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
 .linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
 .ninv{display:grid;grid-template-columns:1fr 1fr;gap:.4em 1em}
-@media (max-width:600px){.ninv{grid-template-columns:1fr}}.ninv .lr{display:flex;align-items:center;gap:.5em}.ninv .lr span{width:1.1em;color:var(--muted)}.ninv input{flex:1;min-width:0}
+@media (max-width:600px){.ninv{grid-template-columns:1fr}}.ninv .lr{display:flex;align-items:center;gap:.5em;min-width:0}.ninv .lr span{width:1.1em;color:var(--muted)}.ninv input{flex:1;min-width:0}
 .steps .stg{gap:0 1.4em;border-bottom:1px solid rgba(255,255,255,.06)}.steps .stg .step{border-bottom:0}
 @media (max-width:600px){.steps .stg{grid-template-columns:1fr}.steps .stg .step+.step{border-top:1px solid rgba(255,255,255,.06)}}
 .steps .step{display:flex;gap:.9em;padding:.8em 0;border-bottom:1px solid rgba(255,255,255,.06)}.steps .step:last-child{border-bottom:0}
