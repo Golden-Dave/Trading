@@ -1217,7 +1217,7 @@ function acctDirty(e){var tr=e.target.closest&&e.target.closest(".atab.accts tr"
   b.classList.toggle("go",[].some.call(tr.querySelectorAll("input"),function(i){return i.value!==i.defaultValue}))}
 function acctLine(m){return '<span class="who">Přihlášen: <b>'+esc(m.username)+'</b>'+(m.isAdmin?' · správce':'')+'</span><span class="who" id="lastUpd">'+esc(lastUpd)+'</span>'}
 /* změny nastavení převodu, které uživatelé uložili a správce ještě nepotvrdil */
-function newChange(u){var c=u.transfer&&u.transfer.lastChange;return !!(c&&c.t&&u.transfer.changeAck!==c.t)}
+function newChange(u){var c=u.transfer&&u.transfer.lastChange;return !!(c&&c.t&&u.transfer.changeAck!==c.t&&!(u.settings&&u.settings.demo))}  /* Demo účty se nehlásí */
 function changeText(u){var c=u.transfer.lastChange,d=new Date(c.t);
   if(c.kind==="move")return '<b>'+esc(u.username)+'</b> převedl '+dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' '+usd(c.amount)+' ('+moveTxt(c)+').';
   return '<b>'+esc(u.username)+'</b> změnil '+dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' nastavení převodu'+(c.robotPct!=null?': rozdělení robot '+c.robotPct+' % / manuál '+(100-c.robotPct)+' %':'')+'.'}
