@@ -1055,6 +1055,12 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
     var top=vv?vv.offsetTop:0,h=known?vv.height:(vv?vv.height:window.innerHeight)*0.52;
     if(o&&known){var orc=o.getBoundingClientRect();top=orc.top;h=o.clientHeight}
     var r=el.getBoundingClientRect(),lo=top+8,hi=top+h-14;
+    /* iPhone sám posouvá stránku i k poli, které by klávesnice nezakryla – když by pole
+       bylo vidět i v původní poloze obrazu, vrátit obraz tam, kde byl před ťuknutím */
+    if(saved){
+      if(o&&saved.o===o){var rt=r.top+(o.scrollTop-saved.top);if(rt>=lo&&rt+r.height<=hi){if(o.scrollTop!==saved.top)o.scrollTop=saved.top;return}}
+      else if(!o&&!saved.o){var vt=r.top-(vv?vv.offsetTop:0)+((window.scrollY||0)-saved.y),vh=known?vv.height:h;
+        if(vt>=8&&vt+r.height<=vh-14){if((window.scrollY||0)!==saved.y||(vv&&vv.offsetTop))window.scrollTo(0,saved.y);return}}}
     if(r.top>=lo&&r.bottom<=hi)return;                    /* pole je vidět – nic nedělat */
     var d=r.bottom>hi?r.bottom-hi:r.top-lo;               /* posunout jen o tolik, aby pole bylo těsně nad klávesnicí */
     var sp=scrollParent(el,o);if(sp)sp.scrollTop+=d;else window.scrollBy(0,d)}
