@@ -368,7 +368,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 @media (max-width:700px){.pwtab thead{display:none}.pwtab,.pwtab tbody,.pwtab tr,.pwtab td{display:block}.pwtab tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
   .pwtab td{border:0;padding:.25em 0}.pwtab td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
 .linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
-.ninv{display:grid;grid-template-columns:1fr 1fr;gap:.4em 1em}.ninv .lr{display:flex;align-items:center;gap:.5em}.ninv .lr span{width:1.1em;color:var(--muted)}.ninv input{flex:1;min-width:0}
+.ninv{display:grid;grid-template-columns:1fr 1fr;gap:.4em 1em}
+@media (max-width:600px){.ninv{grid-template-columns:1fr}}.ninv .lr{display:flex;align-items:center;gap:.5em}.ninv .lr span{width:1.1em;color:var(--muted)}.ninv input{flex:1;min-width:0}
 .steps .stg{gap:0 1.4em;border-bottom:1px solid rgba(255,255,255,.06)}.steps .stg .step{border-bottom:0}
 @media (max-width:600px){.steps .stg{grid-template-columns:1fr}.steps .stg .step+.step{border-top:1px solid rgba(255,255,255,.06)}}
 .steps .step{display:flex;gap:.9em;padding:.8em 0;border-bottom:1px solid rgba(255,255,255,.06)}.steps .step:last-child{border-bottom:0}
@@ -713,7 +714,7 @@ async function resetManual(adm){
 }
 async function onAuth(user){
   if(creatingAdmin)return;
-  adminOpen=false;if(ov){ov.remove();ov=null;unlockScroll()}
+  adminOpen=false;if(ov){ov.remove();ov=null}
   if(!user){
     session=null;DB.users=[];viewId=null;
     try{var a=await fs.collection("meta").doc("admin").get();needSetup=!a.exists}catch(e){return renderMsg("Chyba připojení",esc(errText(e)))}
@@ -732,7 +733,7 @@ async function onAuth(user){
   }catch(e){renderMsg("Chyba načítání",esc(errText(e))+'<br><br><button class="act" onclick="location.reload()">Zkusit znovu</button>')}
 }
 function logout(){if(DEMO){location.href=location.pathname;return}
-  clearTimeout(hourTimer);adminOpen=false;if(ov){ov.remove();ov=null;unlockScroll()}
+  clearTimeout(hourTimer);adminOpen=false;if(ov){ov.remove();ov=null}
   session=null;DB.users=[];viewId=null;adminSel=null;renderLogin();auth.signOut()}
 
 /* ---------- main view ---------- */
@@ -1113,7 +1114,7 @@ app.addEventListener("input",function(e){if(e.target.classList&&e.target.classLi
 
 /* ---------- password change ---------- */
 var ov=null;
-function ensureOv(){if(!ov){lockScroll();ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("submit",adminSubmit);ov.addEventListener("input",acctDirty)}}
+function ensureOv(){if(!ov){ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("submit",adminSubmit);ov.addEventListener("input",acctDirty)}}
 /* Správa účtů: tlačítko Uložit zezelená, když se v řádku účtu změní hodnota (např. Stav investice nebo PnL) */
 function acctDirty(e){var tr=e.target.closest&&e.target.closest(".atab.accts tr");if(!tr)return;var b=tr.querySelector('[data-x="arow"]');if(!b)return;
   b.classList.toggle("go",[].some.call(tr.querySelectorAll("input"),function(i){return i.value!==i.defaultValue}))}
@@ -1252,8 +1253,10 @@ function renderAdmin(){
   var sel=DB.users.find(function(u){return u.id===adminSel})||m;adminSel=sel.id;
   var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",src:"Zdroj dat",rhist:"Historie požadavků",bk:"Zálohování účtů"}[adminView]||"Správa";
   var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="rhist"?adminRHistHTML():adminView==="bk"?adminBkHTML():adminMenuHTML();
+  var keepY=ov.dataset.view===adminView?ov.scrollTop:0;ov.dataset.view=adminView;
   ov.innerHTML='<div class="admin av-'+adminView+'" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+
    '<div class="aback">'+(adminView!=="menu"?'<button class="act" data-x="av" data-v="menu">Zpět</button>':'<button class="act" data-x="close">Zpět</button>')+'</div></div>';
+  ov.scrollTop=keepY;
 }
 /* seznamy účtů ve Správě: můj účet první, ostatní podle abecedy */
 function sortedUsers(){var m=me();return DB.users.slice().sort(function(a,b){if(m&&a.id===m.id)return -1;if(m&&b.id===m.id)return 1;return a.username.localeCompare(b.username,"cs",{sensitivity:"base"})})}
@@ -1368,7 +1371,7 @@ function pickChange(e){
   var f=e.target;if(!f.id||f.id.indexOf("fF_")!==0)return;
   var t=document.getElementById("fT_"+f.dataset.side);if(t)t.value=f.files[0]?f.files[0].name:"";
 }
-function closeOv(){adminOpen=false;if(ov){ov.remove();ov=null;unlockScroll()}if(session)renderMain()}
+function closeOv(){adminOpen=false;if(ov){ov.remove();ov=null}if(session)renderMain()}
 var armed={};
 function arm(btn,key,label,fn){if(armed[key]){clearTimeout(armed[key]);armed[key]=null;fn();return}btn.textContent=label;armed[key]=setTimeout(function(){armed[key]=null;if(adminOpen)renderAdmin()},4000)}
 function msg(m){var el=document.getElementById("iMsg");if(el)el.textContent=m}
