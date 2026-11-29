@@ -444,6 +444,8 @@ var ui={robot:{tab:"inv",unit:"pct",per:"day",tper:"day"},manual:{tab:"inv",unit
 var UI_KEY="xauPanel.ui";
 try{var sv=JSON.parse(localStorage.getItem(UI_KEY)||"null");if(sv)["robot","manual"].forEach(function(k){if(sv[k])Object.keys(ui[k]).forEach(function(f){if(typeof sv[k][f]==="string")ui[k][f]=sv[k][f]})})}catch(e){}
 function saveUi(){try{localStorage.setItem(UI_KEY,JSON.stringify(ui))}catch(e){}}
+/* výchozí zobrazení (po přihlášení a po resetu účtu): Investice, graf v % po dnech, statistika denní */
+function resetUi(){["robot","manual"].forEach(function(k){var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.dedit=false});saveUi()}
 var adminOpen=false,adminSel=null,auth=null,fs=null;
 var DEMO=/[?&]demo\b/.test(location.search);
 
@@ -710,7 +712,7 @@ function renderLogin(){
     var n=val("lU").trim();if(!validName(n)){setErr("lErr","Nesprávné jméno nebo heslo.");return}
     busy(e.target,true);
     var lp=val("lP");
-    try{var lc=await auth.signInWithEmailAndPassword(emailOf(n),lp);
+    try{var lc=await auth.signInWithEmailAndPassword(emailOf(n),lp);resetUi();
       /* uloží současné heslo; výchozí jen když ještě není (účty založené před ukládáním hesel) */
       secRef(lc.user.uid).get().then(function(d){var x=d.exists?d.data():{},o={cur:lp};if(!x.def)o.def=lp;return secSave(lc.user.uid,o)}).catch(function(){})}
     catch(err){busy(e.target,false);setErr("lErr",errText(err))}
@@ -1490,7 +1492,7 @@ async function adminClick(e){
     var ntr=ov.querySelector('.atab.accts tr[data-id="'+resetAsk+'"]');if(ntr){[].forEach.call(ntr.querySelectorAll("input"),function(i,k){i.value=vals[k]});acctDirty({target:ntr.querySelector("input")})}return}
   if(x==="rstno"){resetAsk=null;return renderAdmin()}
   if(x==="rstyes"){var ru=DB.users.find(function(u){return u.id===b.dataset.id}),rtr=b.closest("tr")&&b.closest("tr").previousElementSibling;resetAsk=null;if(!ru||!rtr)return renderAdmin();
-    var RS=ru.settings,keep=JSON.stringify(ru.transfer),keepS=JSON.stringify(RS);resetAccount(ru);rtr.dataset.reset="1";ui.robot.tab="inv";ui.manual.tab="inv"; /* po návratu ze Správy oba stánky na Investice */
+    var RS=ru.settings,keep=JSON.stringify(ru.transfer),keepS=JSON.stringify(RS);resetAccount(ru);rtr.dataset.reset="1";resetUi(); /* po návratu ze Správy výchozí zobrazení: Investice, graf %/dny, statistika denní */
     var rer=readAcctRow(ru,rtr);if(rer){ru.transfer=JSON.parse(keep);ru.settings=JSON.parse(keepS);toast(rer);return renderAdmin()}
     b.disabled=true;
     Promise.all([persistSettings(ru),persistTransfer(ru)]).then(function(){renderAdmin();renderMain();setAlert();toast("Účet "+ru.username+" resetován – přepočítáno od "+dmy(new Date(RS.start))+".")}).catch(function(e){fail(e);renderAdmin()});
