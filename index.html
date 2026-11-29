@@ -996,8 +996,8 @@ function renderHist(){
   if(!tlState||!tlState.hist)return;var u=viewed();if(!u)return closeList();
   /* jen převody daného stánku (z peněženky do stánku a ze stánku do peněženky), podle toho, odkud se historie otevřela */
   var side=tlState.side,S=u.settings,start=new Date(S.start),N={wallet:"Peněženka",robot:"Robotické",manual:"Manuální",bank:"Účet"},nm=side==="robot"?"robotického":"manuálního";
-  /* převody stánku (peněženka <-> stánek) a výběry z peněženky na účet */
-  var ev=ledger(u).filter(function(m){return m.from===side||m.to===side||m.to==="bank"}).map(function(m){return {t:m.init?start.getTime():new Date(m.t).getTime(),txt:m.init?"Počáteční vklad":"",from:m.from,to:m.to,a:m.to===side?+m.amount:-m.amount}});
+  /* převody stánku (peněženka <-> stánek) a výběry na účet zadané z tohoto stánku (starší výběry bez údaje o stánku v obou) */
+  var ev=ledger(u).filter(function(m){return m.from===side||m.to===side||(m.to==="bank"&&(!m.via||m.via===side))}).map(function(m){return {t:m.init?start.getTime():new Date(m.t).getTime(),txt:m.init?"Počáteční vklad":"",from:m.from,to:m.to,a:m.to===side?+m.amount:-m.amount}});
   (u.transfer.adjs||[]).forEach(function(x){if(x.side===side&&+x.delta)ev.push({t:new Date(x.t).getTime(),txt:"Úprava správcem (zisk/ztráta)",a:+x.delta})});
   ev.sort(function(a,b){return b.t-a.t});
   ev.forEach(function(e){if(e.to==="bank")e.a=-Math.abs(e.a)});
@@ -1065,9 +1065,10 @@ app.addEventListener("click",function(e){
     var avail=fr==="wallet"?walletFree(u):Math.floor((stats(u,fr).current-reserved(u,fr))*100)/100;
     if(amt>avail+1e-9){toast("Nedostatek prostředků – k dispozici "+usd(Math.max(0,avail))+".");if(inp)inp.focus();return}
     /* převod od uživatele (ne správce) je jen žádost – provede a přepočítá se až po potvrzení správcem */
-    if(!me().isAdmin&&!u.settings.demo){reqs(u).push({t:new Date().toISOString(),from:fr,to:to,amount:amt});u.transfer.reqLast=null;persistTransfer(u);renderMain();
+    var via=t.closest("form").dataset.side; /* stánek, ze kterého byl převod zadán (u převodu na účet určuje, kde se ukáže v historii) */
+    if(!me().isAdmin&&!u.settings.demo){reqs(u).push({t:new Date().toISOString(),from:fr,to:to,amount:amt,via:via});u.transfer.reqLast=null;persistTransfer(u);renderMain();
       toast("Žádost odeslána ("+REQ_TXT[to]+" "+usd(amt)+") – čeká se na potvrzení od administrátora.");return}
-    var mv={t:new Date().toISOString(),from:fr,to:to,amount:amt};ledger(u).push(mv);
+    var mv={t:new Date().toISOString(),from:fr,to:to,amount:amt,via:via};ledger(u).push(mv);
     /* převod, který provedl jiný uživatel než správce, uvidí správce ve Správě účtů */
     if(!me().isAdmin)u.transfer.lastChange={t:mv.t,kind:"move",from:fr,to:to,amount:amt};
     persistTransfer(u);renderMain();toast("Převedeno "+usd(amt)+" ("+moveTxt(mv)+").")}
@@ -1403,7 +1404,7 @@ async function adminClick(e){
       if(x==="payok"){var av=r.from==="wallet"?walletBal(pu):stats(pu,r.from).current;
         if(amt>av+1e-9){toast((r.from==="wallet"?"V peněžence uživatele je jen ":"V obchodování uživatele je jen ")+usd(av)+".");renderAdmin();return}
         /* převod se provede k času potvrzení – od něj se počítá s novými zůstatky */
-        ledger(pu).push({t:now,from:r.from,to:r.to,amount:amt})}
+        ledger(pu).push({t:now,from:r.from,to:r.to,amount:amt,via:r.via})}
       pu.transfer.reqLast={t:r.t,from:r.from,to:r.to,amount:amt,status:x==="payok"?"ok":"rej",done:now};list.splice(ri,1);persistTransfer(pu);
       toast(x==="payok"?"Převod "+usd(amt)+" potvrzen ("+moveTxt(r)+").":"Žádost zamítnuta.");
       renderAdmin();renderMain();setAlert()}).catch(function(e){fail(e);b.disabled=false});
