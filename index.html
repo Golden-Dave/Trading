@@ -1028,7 +1028,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
   i.value=v.charAt(0)==="-"?v.slice(1):(v&&+v!==0?"-"+v:v);i.dispatchEvent(new Event("input",{bubbles:true}))},true);
 /* Klávesnice na telefonu: pole, do kterého se píše, se posune nad klávesnici.
    Okno (Správa, výpis) se po dobu psaní zmenší přesně na viditelnou část obrazovky nad klávesnicí
-   a pole se v něm odroluje do horní třetiny. Když prohlížeč výšku klávesnice nehlásí,
+   a pole se posune jen tehdy, když by ho klávesnice zakryla – a jen těsně nad ni. Když prohlížeč výšku klávesnice nehlásí,
    počítá se s tím, že klávesnice zabírá spodní polovinu obrazovky. */
 (function(){
   var touch=window.matchMedia&&matchMedia("(hover:none) and (pointer:coarse)").matches;if(!touch)return;
@@ -1051,11 +1051,11 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
     var known=vv&&kb()>120;if(!known&&!last)return;      /* klávesnice ještě vyjíždí – počkat */
     var o=box(el),room=Math.round(window.innerHeight*0.6);
     if(o){o.style.paddingBottom=room+"px";fitBox(o)}else document.body.style.paddingBottom=room+"px";
-    var top=vv?vv.offsetTop:0,h=known?vv.height:(vv?vv.height:window.innerHeight)*0.5;
+    var top=vv?vv.offsetTop:0,h=known?vv.height:(vv?vv.height:window.innerHeight)*0.52;
     if(o&&known){var orc=o.getBoundingClientRect();top=orc.top;h=o.clientHeight}
-    var r=el.getBoundingClientRect(),lo=top+8,hi=top+h-10;
+    var r=el.getBoundingClientRect(),lo=top+8,hi=top+h-14;
     if(r.top>=lo&&r.bottom<=hi)return;                    /* pole je vidět – nic nedělat */
-    var d=r.top-(top+h*0.3);                              /* pole do horní třetiny viditelné části */
+    var d=r.bottom>hi?r.bottom-hi:r.top-lo;               /* posunout jen o tolik, aby pole bylo těsně nad klávesnicí */
     var sp=scrollParent(el,o);if(sp)sp.scrollTop+=d;else window.scrollBy(0,d)}
   function run(){timers.forEach(clearTimeout);timers=[80,300,600,950].map(function(t,i,a){return setTimeout(function(){fix(i===a.length-1)},t)})}
   /* poloha obrazu před vyjetím klávesnice – po schování klávesnice se do ní obraz vrátí */
