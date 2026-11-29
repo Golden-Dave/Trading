@@ -111,7 +111,8 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .tlsum{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0 18px 10px;font-size:13px;color:var(--muted)}
 .tlsum b{color:var(--fg);font-family:var(--f-mono);font-weight:600}
 .tlsum b.pos{color:var(--win)}.tlsum b.neg{color:var(--loss)}
-.tlscroll{overflow:auto;padding:0 18px;min-height:0}
+.tlscroll{overflow:auto;padding:0 18px;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.tl,.overlay{overscroll-behavior:contain}
 .tlt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .tlt th{position:sticky;top:0;background:#04060f;text-align:right;color:var(--muted);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:8px 8px;border-bottom:1px solid var(--line)}
 .tlt td{text-align:right;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06);font-family:var(--f-mono);white-space:nowrap}
@@ -712,7 +713,7 @@ async function resetManual(adm){
 }
 async function onAuth(user){
   if(creatingAdmin)return;
-  adminOpen=false;if(ov){ov.remove();ov=null}
+  adminOpen=false;if(ov){ov.remove();ov=null;unlockScroll()}
   if(!user){
     session=null;DB.users=[];viewId=null;
     try{var a=await fs.collection("meta").doc("admin").get();needSetup=!a.exists}catch(e){return renderMsg("Chyba připojení",esc(errText(e)))}
@@ -731,7 +732,7 @@ async function onAuth(user){
   }catch(e){renderMsg("Chyba načítání",esc(errText(e))+'<br><br><button class="act" onclick="location.reload()">Zkusit znovu</button>')}
 }
 function logout(){if(DEMO){location.href=location.pathname;return}
-  clearTimeout(hourTimer);adminOpen=false;if(ov){ov.remove();ov=null}
+  clearTimeout(hourTimer);adminOpen=false;if(ov){ov.remove();ov=null;unlockScroll()}
   session=null;DB.users=[];viewId=null;adminSel=null;renderLogin();auth.signOut()}
 
 /* ---------- main view ---------- */
@@ -1001,7 +1002,11 @@ window.addEventListener("resize",placeAllMix);
 
 /* ---------- trade list window ---------- */
 var tlState=null,tlEl=null;
-function closeList(){tlState=null;if(tlEl){tlEl.remove();tlEl=null}document.removeEventListener("keydown",tlKey)}
+/* zámek rolování stránky pod otevřeným oknem (iPhone ignoruje overflow:hidden, proto position:fixed) */
+var scrollLocks=0,scrollY0=0;
+function lockScroll(){if(scrollLocks++)return;scrollY0=window.scrollY||0;var b=document.body.style;b.position="fixed";b.top=-scrollY0+"px";b.left="0";b.right="0";b.width="100%";b.overflow="hidden"}
+function unlockScroll(){if(!scrollLocks||--scrollLocks)return;var b=document.body.style;b.position=b.top=b.left=b.right=b.width=b.overflow="";window.scrollTo(0,scrollY0)}
+function closeList(){tlState=null;if(tlEl){tlEl.remove();tlEl=null;unlockScroll()}document.removeEventListener("keydown",tlKey)}
 function tlKey(e){if(e.key==="Escape")closeList()}
 /* Historie převodů (peněženka, stánky, účet) – okno ve stejném stylu jako výpis obchodů */
 function renderHist(){
@@ -1016,7 +1021,7 @@ function renderHist(){
   var inn=0,out=0,bank=0;ev.forEach(function(e){if(e.to==="bank")bank-=e.a;else if(e.a>0)inn+=e.a;else out-=e.a});
   var fmt=function(t){var d=new Date(t);return dmyShort(d)+'<br>'+pad(d.getHours())+':'+pad(d.getMinutes())};
   var rows=ev.map(function(e){return '<tr><td>'+(e.txt?dmyShort(new Date(e.t)):fmt(e.t))+'</td><td>'+(e.txt?esc(e.txt):e.to==="bank"?"Převod na účet":e.from==="wallet"?"Investováno":"Převod do peněženky")+'</td><td class="'+cls(e.a)+'">'+usd(e.a,true)+'</td></tr>'}).join("");
-  if(!tlEl){tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
+  if(!tlEl){lockScroll();tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
   tlEl.innerHTML='<div class="tlbox '+side+'" role="dialog" aria-modal="true" aria-label="Historie převodů '+nm+' obchodování"><div class="tlhead"><h3>Historie převodů '+nm+' obchodování</h3><button type="button" class="tlx" data-tl="close" aria-label="Zavřít">×</button></div>'+
@@ -1034,7 +1039,7 @@ function renderList(){
     /* Datum = den zavření; Otevřeno a Zavřeno jen čas (u obchodu otevřeného v jiný den je u času otevření i datum) */
     var hm=function(x){return pad(x.getHours())+':'+pad(x.getMinutes())};
     return gap+'<tr><td>'+dk+'</td><td>'+(od?(dmy(od)!==dk?od.getDate()+'.'+(od.getMonth()+1)+'. ':'')+hm(od):'—')+'</td><td>'+hm(d)+'</td><td>'+(t.side==="sell"?"Sell":"Buy")+(t.sym?' · '+esc(t.sym):'')+'</td>'+(t.sym?'<td>—</td>':'<td>'+num(+t.lots||0,2)+'</td>')+(function(){var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):NaN;return '<td class="'+cls(pv)+'">'+(isFinite(pv)?pct(pv,true):'—')+'</td>'})()+'<td class="'+cls(t.adj)+'">'+usd(t.adj,true)+'</td></tr>'}).join("");
-  if(!tlEl){tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
+  if(!tlEl){lockScroll();tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
   tlEl.innerHTML='<div class="tlbox '+side+'" role="dialog" aria-modal="true" aria-label="Výpis obchodů"><div class="tlhead"><h3>Výpis '+(side==="robot"?"robotického":"manuálního")+' obchodování</h3><button type="button" class="tlx" data-tl="close" aria-label="Zavřít">×</button></div>'+
@@ -1108,7 +1113,7 @@ app.addEventListener("input",function(e){if(e.target.classList&&e.target.classLi
 
 /* ---------- password change ---------- */
 var ov=null;
-function ensureOv(){if(!ov){ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("submit",adminSubmit);ov.addEventListener("input",acctDirty)}}
+function ensureOv(){if(!ov){lockScroll();ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("submit",adminSubmit);ov.addEventListener("input",acctDirty)}}
 /* Správa účtů: tlačítko Uložit zezelená, když se v řádku účtu změní hodnota (např. Stav investice nebo PnL) */
 function acctDirty(e){var tr=e.target.closest&&e.target.closest(".atab.accts tr");if(!tr)return;var b=tr.querySelector('[data-x="arow"]');if(!b)return;
   b.classList.toggle("go",[].some.call(tr.querySelectorAll("input"),function(i){return i.value!==i.defaultValue}))}
@@ -1363,7 +1368,7 @@ function pickChange(e){
   var f=e.target;if(!f.id||f.id.indexOf("fF_")!==0)return;
   var t=document.getElementById("fT_"+f.dataset.side);if(t)t.value=f.files[0]?f.files[0].name:"";
 }
-function closeOv(){adminOpen=false;if(ov){ov.remove();ov=null}if(session)renderMain()}
+function closeOv(){adminOpen=false;if(ov){ov.remove();ov=null;unlockScroll()}if(session)renderMain()}
 var armed={};
 function arm(btn,key,label,fn){if(armed[key]){clearTimeout(armed[key]);armed[key]=null;fn();return}btn.textContent=label;armed[key]=setTimeout(function(){armed[key]=null;if(adminOpen)renderAdmin()},4000)}
 function msg(m){var el=document.getElementById("iMsg");if(el)el.textContent=m}
