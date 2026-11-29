@@ -1058,9 +1058,16 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
     var d=r.top-(top+h*0.3);                              /* pole do horní třetiny viditelné části */
     var sp=scrollParent(el,o);if(sp)sp.scrollTop+=d;else window.scrollBy(0,d)}
   function run(){timers.forEach(clearTimeout);timers=[80,300,600,950].map(function(t,i,a){return setTimeout(function(){fix(i===a.length-1)},t)})}
-  document.addEventListener("focusin",function(e){if(isField(e.target)){on=true;run()}});
+  /* poloha obrazu před vyjetím klávesnice – po schování klávesnice se do ní obraz vrátí */
+  var saved=null;
+  function restore(){if(!saved)return;if(saved.o&&saved.o.isConnected)saved.o.scrollTop=saved.top;else window.scrollTo(0,saved.y)}
+  document.addEventListener("focusin",function(e){if(isField(e.target)){
+    if(!on){var o=box(e.target);saved={o:o,top:o?o.scrollTop:0,y:window.scrollY||0}}
+    on=true;run()}});
   if(vv){vv.addEventListener("resize",function(){if(on)run()});vv.addEventListener("scroll",function(){if(on){var el=document.activeElement;if(isField(el))fitBox(box(el))}})}
-  document.addEventListener("focusout",function(){setTimeout(function(){if(!isField(document.activeElement)){on=false;timers.forEach(clearTimeout);unfit()}},350)});
+  document.addEventListener("focusout",function(){setTimeout(function(){if(!isField(document.activeElement)){on=false;timers.forEach(clearTimeout);unfit();restore();trim();
+    /* iPhone po schování klávesnice ještě sám posouvá stránku – poloha se proto vrátí ještě jednou */
+    var sv=saved;[150,450].forEach(function(t){setTimeout(function(){if(!on&&saved===sv){restore();trim()}},t)});setTimeout(function(){if(saved===sv)saved=null},500)}},350)});
 })();
 /* zámek rolování stránky pod otevřeným oknem (iPhone ignoruje overflow:hidden, proto position:fixed) */
 var scrollLocks=0,scrollY0=0;
