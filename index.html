@@ -1082,6 +1082,21 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
     /* iPhone po schování klávesnice ještě sám posouvá stránku – poloha se proto vrátí ještě jednou */
     var sv=saved;[150,450].forEach(function(t){setTimeout(function(){if(!on&&saved===sv){restore();trim()}},t)});setTimeout(function(){if(saved===sv)saved=null},500)}},350)});
 })();
+/* Okna (Správa, výpisy): tahání prstem nesmí posouvat stránku v pozadí. Pokud pod prstem není nic,
+   co se dá v tom směru ještě posunout, pohyb se zastaví (iPhone jinak posune stránku pod oknem). */
+(function(){var y0=0,x0=0;
+  function scrollable(el,stop){for(var p=el;p;p=p.parentElement){if(p.nodeType===1){var o=getComputedStyle(p).overflowY;
+      if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight+1)return p}if(p===stop)break}return null}
+  document.addEventListener("touchstart",function(e){if(e.touches.length===1){y0=e.touches[0].clientY;x0=e.touches[0].clientX}},{passive:true});
+  document.addEventListener("touchmove",function(e){if(e.touches.length!==1)return;var t=e.target,box=t.closest&&t.closest(".overlay,.tl");if(!box)return;
+    var y=e.touches[0].clientY,x=e.touches[0].clientX,dy=y-y0,dx=x-x0;y0=y;x0=x;
+    if(Math.abs(dx)>Math.abs(dy))return;                 /* vodorovné posouvání tabulek nechat */
+    var sp=scrollable(t,box);if(!sp){e.preventDefault();return}
+    if((dy>0&&sp.scrollTop<=0)||(dy<0&&sp.scrollTop+sp.clientHeight>=sp.scrollHeight-1)){
+      /* vnitřní část je na kraji – zkusit vnější (samotné okno) */
+      var outer=sp!==box?scrollable(sp.parentElement,box):null;
+      if(!outer||(dy>0&&outer.scrollTop<=0)||(dy<0&&outer.scrollTop+outer.clientHeight>=outer.scrollHeight-1))e.preventDefault()}},{passive:false});
+})();
 /* zámek rolování stránky pod otevřeným oknem (iPhone ignoruje overflow:hidden, proto position:fixed) */
 var scrollLocks=0,scrollY0=0;
 function lockScroll(){if(scrollLocks++)return;scrollY0=window.scrollY||0;var b=document.body.style;b.position="fixed";b.top=-scrollY0+"px";b.left="0";b.right="0";b.width="100%";b.overflow="hidden"}
