@@ -1322,7 +1322,7 @@ function demoTrades(seed,edge){
 /* Správa účtů: menu (Hesla účtů / Založení účtu / Správa účtů) a jednotlivá okna; adminView = menu|pw|new|accts|detail */
 var adminView="menu";
 function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3><div class="row">'+acctLine(m)+
-  '<button class="chip" data-x="pw">Změnit heslo</button><button class="chip" data-x="logout">Odhlásit</button></div></div>'}
+  '<button class="chip" data-x="logout">Odhlásit</button></div></div>'}
 function renderAdmin(){
   ensureOv();
   var m=me();if(!m||!m.isAdmin){closeOv();return}
