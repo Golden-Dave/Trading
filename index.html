@@ -996,12 +996,12 @@ function renderHist(){
   if(!tlState||!tlState.hist)return;var u=viewed();if(!u)return closeList();
   /* jen převody daného stánku (z peněženky do stánku a ze stánku do peněženky), podle toho, odkud se historie otevřela */
   var side=tlState.side,S=u.settings,start=new Date(S.start),N={wallet:"Peněženka",robot:"Robotické",manual:"Manuální",bank:"Účet"},nm=side==="robot"?"robotického":"manuálního";
-  var ev=ledger(u).filter(function(m){return m.from===side||m.to===side}).map(function(m){return {t:m.init?start.getTime():new Date(m.t).getTime(),txt:m.init?"Počáteční rozdělení":"",from:m.from,to:m.to,a:m.to===side?+m.amount:-m.amount}});
+  var ev=ledger(u).filter(function(m){return m.from===side||m.to===side}).map(function(m){return {t:m.init?start.getTime():new Date(m.t).getTime(),txt:m.init?"Počáteční vklad":"",from:m.from,to:m.to,a:m.to===side?+m.amount:-m.amount}});
   (u.transfer.adjs||[]).forEach(function(x){if(x.side===side&&+x.delta)ev.push({t:new Date(x.t).getTime(),txt:"Úprava správcem (zisk/ztráta)",a:+x.delta})});
   ev.sort(function(a,b){return b.t-a.t});
   var inn=0,out=0;ev.forEach(function(e){if(e.a>0)inn+=e.a;else out-=e.a});
   var fmt=function(t){var d=new Date(t);return dmyShort(d)+'<br>'+pad(d.getHours())+':'+pad(d.getMinutes())};
-  var rows=ev.map(function(e){return '<tr><td>'+(e.txt?dmyShort(new Date(e.t)):fmt(e.t))+'</td><td>'+(e.from?(e.txt?esc(e.txt)+' · ':'')+N[e.from]+' → '+N[e.to]:esc(e.txt))+'</td><td class="'+cls(e.a)+'">'+usd(e.a,true)+'</td></tr>'}).join("");
+  var rows=ev.map(function(e){return '<tr><td>'+(e.txt?dmyShort(new Date(e.t)):fmt(e.t))+'</td><td>'+(e.txt?esc(e.txt):e.from==="wallet"?"Investováno":N[e.from]+' → '+N[e.to])+'</td><td class="'+cls(e.a)+'">'+usd(e.a,true)+'</td></tr>'}).join("");
   if(!tlEl){tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
