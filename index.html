@@ -1424,7 +1424,6 @@ function adminSrcHTML(){var S=me().settings;
     '<h4 class="sec">Ruční aktualizace</h4>'+
     '<div class="f"><span class="lrow"><label for="fT_robot">Soubor CSV – Robotické obchodování</label><button type="button" class="act mini" data-x="updf" data-side="robot">Aktualizovat</button></span><input type="text" class="pick" id="fT_robot" data-side="robot" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_robot" data-side="robot" accept=".csv,text/csv" hidden></div>'+
     '<div class="f"><span class="lrow"><label for="fT_manual">Soubor CSV – Manuální obchodování</label><button type="button" class="act mini" data-x="updf" data-side="manual">Aktualizovat</button></span><input type="text" class="pick" id="fT_manual" data-side="manual" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_manual" data-side="manual" accept=".csv,text/csv" hidden></div>'+
-    '<p class="hint sec">Odkazy i ručně nahrané soubory jsou společné pro všechny účty. Platí zdroj, u kterého jste naposledy stiskli Aktualizovat. Nyní – robot: '+srcName(S,"robot")+', manuál: '+srcName(S,"manual")+'.</p>'+
    '</div><p class="hint" id="iMsg"></p></div>';
 }
 function adminBkHTML(){
