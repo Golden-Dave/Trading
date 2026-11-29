@@ -1128,7 +1128,7 @@ function changesHTML(){var l=DB.users.filter(newChange);if(!l.length)return "";
 function renderAcct(){
   ensureOv();var m=me();
   ov.innerHTML='<div class="pwbox acctbox" role="dialog" aria-label="Účet"><div class="acctmain"><h3>Účet</h3>'+acctLine(m)+
-   '<div class="row"><button class="act" data-x="pw">Změnit heslo</button><button class="act ghost" data-x="logout">Odhlásit</button></div></div>'+ABOUT+'<button class="act ghost acctback" data-x="close">Zpět</button></div>';
+   '<div class="row"><button class="act" data-x="pw">Změnit heslo</button><button class="act" data-x="logout">Odhlásit</button></div></div>'+ABOUT+'<button class="act ghost acctback" data-x="close">Zpět</button></div>';
 }
 function renderPw(){
   ensureOv();
