@@ -1022,7 +1022,15 @@ var tlState=null,tlEl=null;
   function scrollParent(el,stop){for(var p=el.parentElement;p&&p!==document.body;p=p.parentElement){var o=getComputedStyle(p).overflowY;if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight+1)return p;if(p===stop)break}return stop||null}
   function kb(){return vv?Math.max(0,window.innerHeight-vv.height):0}
   function fitBox(o){if(!o)return;if(vv&&kb()>120){o.style.top=Math.round(vv.offsetTop)+"px";o.style.height=Math.round(vv.height)+"px";o.style.bottom="auto"}else{o.style.top=o.style.height=o.style.bottom=""}}
-  function unfit(){document.querySelectorAll(".overlay,.tl").forEach(function(o){o.style.top=o.style.height=o.style.bottom="";o.style.paddingBottom=""});document.body.style.paddingBottom=""}
+  /* po skrytí klávesnice zůstane obraz, kde je: volné místo dole se ubere jen o tolik, aby nic neposkočilo */
+  function trim(){
+    document.querySelectorAll(".overlay,.tl").forEach(function(o){var p=parseFloat(o.style.paddingBottom)||0;if(!p)return;
+      var need=Math.ceil(o.scrollTop+o.clientHeight-(o.scrollHeight-p));o.style.paddingBottom=need>0?Math.min(p,need)+"px":""});
+    var bp=parseFloat(document.body.style.paddingBottom)||0;if(bp){var need=Math.ceil((window.scrollY||0)+window.innerHeight-(document.documentElement.scrollHeight-bp));document.body.style.paddingBottom=need>0?Math.min(bp,need)+"px":""}}
+  function unfit(){document.querySelectorAll(".overlay,.tl").forEach(function(o){o.style.top=o.style.height=o.style.bottom=""});trim()}
+  document.addEventListener("scroll",function(){if(!on)trim()},true);
+  /* Enter / Hotovo v okně jen schová klávesnici – nic se neodesílá ani nepřeskakuje */
+  document.addEventListener("keydown",function(e){var t=e.target;if(e.key==="Enter"&&t&&t.tagName==="INPUT"&&box(t)){e.preventDefault();t.blur()}},true);
   function fix(last){var el=document.activeElement;if(!isField(el))return;
     var known=vv&&kb()>120;if(!known&&!last)return;      /* klávesnice ještě vyjíždí – počkat */
     var o=box(el),room=Math.round(window.innerHeight*0.6);
