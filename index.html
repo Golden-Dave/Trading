@@ -1528,6 +1528,11 @@ async function adminClick(e){
   if(x==="clr"){var side=b.dataset.side;return arm(b,"clr"+side,"Opravdu smazat ("+(side==="robot"?"robot":"manuál")+")?",async function(){sel.trades[side]=[];await persistTrades(sel,side);renderAdmin();renderMain();toast("Obchody smazány.")})}
   if(x==="export"){var s=JSON.stringify({app:"xau-usd",created:new Date().toISOString(),users:DB.users.map(function(u){return {username:u.username,settings:u.settings,transfer:u.transfer,trades:u.trades}})});
     var dd=new Date(),fn="xau-zaloha-"+dd.getFullYear()+"-"+pad(dd.getMonth()+1)+"-"+pad(dd.getDate())+"-"+pad(dd.getHours())+pad(dd.getMinutes())+".json";
+    /* telefon: nabídka Sdílet → „Uložit do Souborů“, aby bylo jasné, kam se záloha uloží */
+    var touchDev=window.matchMedia&&matchMedia("(hover:none) and (pointer:coarse)").matches,bfile2=null;
+    try{bfile2=new File([s],fn,{type:"application/json"})}catch(_){}
+    if(touchDev&&bfile2&&navigator.canShare&&navigator.canShare({files:[bfile2]})){
+      navigator.share({files:[bfile2],title:fn}).then(function(){toast("Záloha "+fn+" uložena.")}).catch(function(er){if(er&&er.name!=="AbortError")toast("Zálohu se nepodařilo uložit.")});return}
     var url=URL.createObjectURL(new Blob([s],{type:"application/json"})),aa=document.createElement("a");aa.href=url;aa.download=fn;document.body.appendChild(aa);aa.click();aa.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000);
     toast("Záloha uložena jako "+fn+" (složka Stažené).");return}
   if(x==="import"){var bf=document.getElementById("fF_bk"),bfile=bf&&bf.files[0];if(!bfile){toast("Nejdřív klikněte do kolonky a vyberte soubor zálohy.");return}
