@@ -1305,7 +1305,7 @@ function adminAcctsHTML(){
       (resetAsk===u.id?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat účet <b>'+esc(u.username)+'</b>? Smažou se všechny převody, žádosti a ruční úpravy; do robotického a manuálního obchodování půjde jen zadaná Počáteční investice (k začátku vyhodnocení), zbytek vkladu zůstane v peněžence.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
   return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Počáteční investice $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-   '<p class="hint">R = robotické, M = manuální obchodování. Přepsaný Stav investice nebo PnL se započte jako zisk/ztráta k okamžiku uložení – další výsledky se počítají od nové hodnoty, starší historie se nemění (když přepíšete obojí, platí Stav investice).</p></div>';
+   '<p class="hint">R = robotické, M = manuální obchodování.</p></div>';
 }
 function adminSrcHTML(){var S=me().settings;
   return '<div class="box"><div class="grid2">'+
