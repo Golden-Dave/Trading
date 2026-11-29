@@ -807,7 +807,7 @@ function demoVkladTile(u,side,st){
     '<div class="dvrow"><label><span>Vklad $</span><input type="text" inputmode="decimal" autocomplete="off" data-num="dec" class="dvA" value="'+Math.round(st.base*100)/100+'"></label>'+
     '<label><span>Od data</span><input type="datetime-local" class="dvD" value="'+esc(u.settings.start)+'"></label></div>'+
     '<div class="dvb"><button type="button" class="act mini go" data-a="dvsave" data-side="'+side+'">Uložit</button><button type="button" class="act mini" data-a="dvcancel" data-side="'+side+'">Zrušit</button></div></form>';
-  return '<button type="button" class="tile dvbtn" data-a="dvedit" data-side="'+side+'" title="Demo: kliknutím změníte vklad a datum"><div class="k">Vklad <span class="dtag">Demo · upravit</span></div><div class="v"><span class="vrow"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div></button>'}
+  return '<button type="button" class="tile dvbtn" data-a="dvedit" data-side="'+side+'" title="Demo: kliknutím změníte vklad a datum"><div class="k">Vklad <span class="dtag">Demo</span></div><div class="v"><span class="vrow"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div></button>'}
 function viewInv(u,side,st){
   return '<div class="tiles big">'+
    (u.settings.demo?demoVkladTile(u,side,st):tile("Vklad",'<span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span>'))+
