@@ -353,6 +353,10 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .atab.accts input{min-width:4.6em}
 .atab .rask{color:#ffb0b0;margin-right:1em}.atab .raskb{display:inline-flex;gap:.5em;vertical-align:middle}.atab .raskb .act{padding:4px 16px;font-size:13px}
 @media (max-width:700px){.atab.accts tr.raskrow{margin-top:-8px;padding:0;overflow:hidden}.atab.accts tr.raskrow td{display:block;padding:.7em .8em;font-size:.9em}.atab .rask{display:block;margin:0}.atab .raskb{display:flex;justify-content:flex-end;margin-top:.6em}}
+.pwtab td{vertical-align:middle}.pwv{display:inline-flex;align-items:center;gap:.3em;font-family:var(--f-mono)}.pwv .eye.mini{position:static;transform:none;top:auto;right:auto;width:1.8em;height:1.8em;padding:.25em;background:none;border:0;color:var(--muted);cursor:pointer}
+.pwch{display:flex;gap:.4em;align-items:center;flex-wrap:wrap}.pwch input{min-width:9em;flex:1 1 9em;padding:.35em .5em}
+@media (max-width:700px){.pwtab thead{display:none}.pwtab,.pwtab tbody,.pwtab tr,.pwtab td{display:block}.pwtab tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
+  .pwtab td{border:0;padding:.25em 0}.pwtab td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
 .linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
 .steps .stg{gap:0 1.4em;border-bottom:1px solid rgba(255,255,255,.06)}.steps .stg .step{border-bottom:0}
 @media (max-width:600px){.steps .stg{grid-template-columns:1fr}.steps .stg .step+.step{border-top:1px solid rgba(255,255,255,.06)}}
@@ -432,6 +436,21 @@ function viewed(){var m=me();if(m&&m.isAdmin&&viewId){var v=DB.users.find(functi
 /* ---------- Firestore ---------- */
 function userRef(id){return fs.collection("users").doc(id)}
 function fail(e){console.error(e);toast("Uložení se nezdařilo: "+errText(e))}
+/* Hesla (pro obnovu zapomenutého hesla správcem): kolekce secrets/{uid} {def: výchozí heslo ze založení, cur: současné heslo}.
+   Číst a zapisovat smí jen správce a vlastník účtu (pravidla Firestore). Zápis je nepovinný – když pravidla chybí, aplikace funguje dál. */
+var SEC={},secErr="";
+function secRef(id){return fs.collection("secrets").doc(id)}
+function secSave(id,data){if(DEMO){SEC[id]=Object.assign(SEC[id]||{},data);return Promise.resolve()}
+  SEC[id]=Object.assign(SEC[id]||{},data);return secRef(id).set(data,{merge:true}).catch(function(e){secErr=e&&e.code||"chyba";console.warn("secrets",e)})}
+async function secLoadAll(){if(DEMO)return;secErr="";
+  await Promise.all(DB.users.map(function(u){return secRef(u.id).get().then(function(d){SEC[u.id]=d.exists?d.data():{}}).catch(function(e){secErr=e&&e.code||"chyba"})}))}
+/* přihlásí se za uživatele (druhá instance Firebase) se současným heslem a nastaví nové */
+async function setUserPw(u,newPw){var cur=(SEC[u.id]||{}).cur;if(!cur)throw {code:"nocur"};
+  if(DEMO){SEC[u.id].cur=newPw;return}
+  var sec=firebase.apps.find(function(a){return a.name==="secondary"})||firebase.initializeApp(FIREBASE_CONFIG,"secondary");
+  await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+  var c=await sec.auth().signInWithEmailAndPassword(emailOf(u.username),cur);await c.user.updatePassword(newPw);await sec.auth().signOut();
+  await secSave(u.id,{cur:newPw})}
 function persistSettings(u){if(DEMO)return Promise.resolve();return userRef(u.id).update({settings:u.settings}).catch(fail)}
 /* před potvrzením žádosti správcem načte převody uživatele znovu z databáze (uživatel ji mohl mezitím zrušit) */
 async function freshTransfer(u){if(DEMO)return u.transfer;var doc=await userRef(u.id).get(),d=doc.exists?doc.data():{},df=defaults();
@@ -647,6 +666,7 @@ function renderSetup(){
       var c=await auth.createUserWithEmailAndPassword(emailOf(n),p),id=c.user.uid,df=defaults();
       await fs.collection("meta").doc("admin").set({uid:id});
       await userRef(id).set({username:n,isAdmin:true,settings:df.settings,transfer:df.transfer,createdAt:new Date().toISOString()});
+      await secSave(id,{def:p,cur:p});
       creatingAdmin=false;needSetup=false;await onAuth(auth.currentUser);
     }catch(err){creatingAdmin=false;busy(e.target,false);setErr("sErr",errText(err));if(auth.currentUser)auth.signOut()}
   });
@@ -659,7 +679,11 @@ function renderLogin(){
   document.getElementById("fLogin").addEventListener("submit",async function(e){e.preventDefault();
     var n=val("lU").trim();if(!validName(n)){setErr("lErr","Nesprávné jméno nebo heslo.");return}
     busy(e.target,true);
-    try{await auth.signInWithEmailAndPassword(emailOf(n),val("lP"))}catch(err){busy(e.target,false);setErr("lErr",errText(err))}
+    var lp=val("lP");
+    try{var lc=await auth.signInWithEmailAndPassword(emailOf(n),lp);
+      /* uloží současné heslo; výchozí jen když ještě není (účty založené před ukládáním hesel) */
+      secRef(lc.user.uid).get().then(function(d){var x=d.exists?d.data():{},o={cur:lp};if(!x.def)o.def=lp;return secSave(lc.user.uid,o)}).catch(function(){})}
+    catch(err){busy(e.target,false);setErr("lErr",errText(err))}
   });
 }
 /* Jednorázové vyčištění manuálních obchodů na všech účtech (žádosti správce 24. 11. a 27. 11. 2026 – při další žádosti stačí změnit datum v RESET_MANUAL): smažou se uložené obchody
@@ -1219,10 +1243,17 @@ function adminMenuHTML(){
    B("src","Zdroj dat","odkazy pro automatickou a soubory CSV pro ruční aktualizaci obchodů")+'</div>';
 }
 function adminPwHTML(m){
-  return '<div class="box"><table class="atab"><thead><tr><th>Účet</th><th>Heslo</th><th>Změna hesla</th></tr></thead><tbody>'+
-   sortedUsers().map(function(u){return '<tr><td><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+'</td><td>••••••</td><td>'+
-    (u.id===m.id?'<button class="act mini" data-x="pw">Změnit heslo</button>':'<small>zatím nelze – viz poznámka níže</small>')+'</td></tr>'}).join("")+
-   '</tbody></table><p class="hint">Firebase hesla nikomu neukazuje (ani správci) a heslo jiného účtu nejde z prohlížeče změnit bez znalosti současného. Zobrazení a změnu hesel ostatních účtů doplním podle zvoleného řešení.</p></div>';
+  var pw=function(v){return v?'<span class="pwv"><span class="pwt" data-pw="'+esc(v)+'">••••••</span><button type="button" class="eye mini" data-x="pwshow" aria-label="Zobrazit heslo" title="Zobrazit heslo">'+EYE+'</button></span>':'<small class="muted">neznámé</small>'};
+  var rows=sortedUsers().map(function(u){var x=SEC[u.id]||{};
+    return '<tr data-id="'+u.id+'"><td data-l="Účet"><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+'</td>'+
+     '<td data-l="Současné heslo">'+pw(x.cur)+'</td><td data-l="Výchozí heslo">'+pw(x.def)+'</td>'+
+     '<td data-l="Změna hesla">'+(x.cur?
+        '<span class="pwch"><input type="text" class="pwN" placeholder="nové heslo (min. 6)" autocomplete="off"><button class="act mini" data-x="pwset" data-id="'+u.id+'">Změnit</button>'+
+        (x.def&&x.def!==x.cur?'<button class="act mini go" data-x="pwdef" data-id="'+u.id+'">Nastavit výchozí heslo</button>':'')+'</span>'
+       :'<span class="pwch"><input type="text" class="pwC" placeholder="současné heslo účtu" autocomplete="off"><button class="act mini" data-x="pwcur" data-id="'+u.id+'">Uložit heslo</button></span>')+'</td></tr>'}).join("");
+  return '<div class="box">'+(secErr?'<p class="payinfo rej">Hesla nejde načíst ani uložit – ve Firebase chybí pravidla pro kolekci <b>secrets</b> ('+esc(secErr)+'). Viz návod.</p>':'')+
+   '<div class="tscroll"><table class="atab pwtab"><thead><tr><th>Účet</th><th>Současné heslo</th><th>Výchozí heslo</th><th>Změna hesla</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '<p class="hint">Výchozí heslo = heslo zadané při založení účtu. „Nastavit výchozí heslo“ vrátí účtu toto heslo (např. když ho uživatel zapomene). U účtů založených dřív aplikace heslo zná, až se uživatel jednou přihlásí – nebo ho zadejte do pole „současné heslo účtu“ (uloží se i jako výchozí).</p></div>';
 }
 function adminNewHTML(){var df=defaults().settings;
   var st=function(n,t,inner){return '<div class="step"><span class="sn">'+n+'</span><div class="sb"><b>'+t+'</b>'+inner+'</div></div>'};
@@ -1332,7 +1363,18 @@ async function adminClick(e){
     b.disabled=true;
     Promise.all([persistSettings(ru),persistTransfer(ru)]).then(function(){renderAdmin();renderMain();setAlert();toast("Účet "+ru.username+" resetován – přepočítáno od "+dmy(new Date(RS.start))+".")}).catch(function(e){fail(e);renderAdmin()});
     return}
-  if(x==="av"){resetAsk=null;adminView=b.dataset.v;if(adminView==="src")adminSel=me().id;return renderAdmin()}
+  if(x==="pwshow"){var pt=b.parentNode.querySelector(".pwt");var sh=pt.textContent==="••••••";pt.textContent=sh?pt.dataset.pw:"••••••";b.innerHTML=sh?EYE_OFF:EYE;return}
+  if(x==="pwcur"){var cu=DB.users.find(function(u){return u.id===b.dataset.id}),cv=b.parentNode.querySelector(".pwC").value;
+    if(!cu||cv.length<6){toast("Zadejte současné heslo účtu (min. 6 znaků).");return}
+    var ox=SEC[cu.id]||{},od={cur:cv};if(!ox.def)od.def=cv;await secSave(cu.id,od);renderAdmin();toast(secErr?"Heslo se nepodařilo uložit – chybí pravidla Firestore.":"Heslo účtu "+cu.username+" uloženo.");return}
+  if(x==="pwset"||x==="pwdef"){var pu2=DB.users.find(function(u){return u.id===b.dataset.id});if(!pu2)return;
+    var nv=x==="pwdef"?(SEC[pu2.id]||{}).def:b.parentNode.querySelector(".pwN").value;
+    if(!nv||nv.length<6){toast("Heslo musí mít aspoň 6 znaků.");return}
+    b.disabled=true;try{await setUserPw(pu2,nv);renderAdmin();toast(x==="pwdef"?"Účtu "+pu2.username+" bylo nastaveno výchozí heslo.":"Heslo účtu "+pu2.username+" změněno.")}
+    catch(err){b.disabled=false;toast(err&&err.code==="nocur"?"Současné heslo účtu není známé.":/credential|wrong-password/.test(err&&err.code||"")?"Uložené současné heslo nesouhlasí (uživatel ho mezitím změnil jinde). Zadejte ho znovu.":errText(err));
+      if(err&&/credential|wrong-password/.test(err.code||"")){delete (SEC[pu2.id]||{}).cur;renderAdmin()}}
+    return}
+  if(x==="av"){resetAsk=null;adminView=b.dataset.v;if(adminView==="pw"){secLoadAll().then(function(){if(adminView==="pw")renderAdmin()})}if(adminView==="src")adminSel=me().id;return renderAdmin()}
   if(x==="adet"){adminSel=b.dataset.id;adminView="detail";return renderAdmin()}
   if(x==="arow"){var au2=DB.users.find(function(u){return u.id===b.dataset.id}),tr=b.closest("tr");if(!au2||!tr)return;
     var q=function(c){return tr.querySelector(c)},S2=au2.settings,ie=q('.aI[data-side="robot"]'),ime=q('.aI[data-side="manual"]'),invCh=ie.value!==ie.defaultValue||ime.value!==ime.defaultValue;
@@ -1463,7 +1505,7 @@ async function adminSubmit(e){
   if(f.id==="fPw"){
     if(val("pNew")!==val("pNew2")){setErr("pErr","Nová hesla se neshodují.");return}
     busy(f,true);
-    try{var u=auth.currentUser,cr=firebase.auth.EmailAuthProvider.credential(u.email,val("pOld"));await u.reauthenticateWithCredential(cr);await u.updatePassword(val("pNew"));closeOv();toast("Heslo změněno.")}
+    try{var u=auth.currentUser,cr=firebase.auth.EmailAuthProvider.credential(u.email,val("pOld"));await u.reauthenticateWithCredential(cr);await u.updatePassword(val("pNew"));await secSave(u.uid,{cur:val("pNew")});closeOv();toast("Heslo změněno.")}
     catch(err){busy(f,false);setErr("pErr",errText(err))}
     return;
   }
@@ -1476,7 +1518,8 @@ async function adminSubmit(e){
     try{
       var sec=firebase.apps.find(function(a){return a.name==="secondary"})||firebase.initializeApp(FIREBASE_CONFIG,"secondary");
       await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
-      var c=await sec.auth().createUserWithEmailAndPassword(emailOf(n),val("nP")),id=c.user.uid;await sec.auth().signOut();
+      var np=val("nP"),c=await sec.auth().createUserWithEmailAndPassword(emailOf(n),np),id=c.user.uid;await sec.auth().signOut();
+      await secSave(id,{def:np,cur:np});
       var df=defaults();df.settings.start=val("nS")||df.settings.start;df.settings.capital=+val("nC")||0;df.settings.coefRobot=+val("nCR");df.settings.coefManual=+val("nCM");
       await userRef(id).set({username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,createdAt:new Date().toISOString()});
       var nu={id:id,username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,trades:{robot:[],manual:[]}};DB.users.push(nu);
