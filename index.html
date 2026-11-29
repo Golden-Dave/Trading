@@ -275,7 +275,7 @@ label.mixlab{display:block;line-height:1.5;font-size:min(13px,1em)}
 .prevf label.mixlab,.prevf label.f,.prevf .doact{font-size:1.035em;text-transform:uppercase;letter-spacing:.06em;color:var(--label)}
 .prevf .mixvals{height:2em}
 .prevf .mv{font-size:min(1.5em,4.3cqw)}
-.prevf input[type=number]{font-size:1.9em;font-family:var(--f-mono);font-weight:600;padding:.12em .45em}
+.prevf input[type=number],.prevf input.v{font-size:1.9em;font-family:var(--f-mono);font-weight:600;padding:.12em .45em}
 .prevf .doact .act{font-size:1.15em;padding:.72em 1em}
 .prevf .grid2{gap:1.6em .7em}
 .prevf .act.go{background:#15b866;border-color:#3dffa0;color:#04140b;box-shadow:0 0 .9em rgba(53,242,154,.55)}
@@ -341,6 +341,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .atab.accts input[type=datetime-local]{min-width:11.5em}
 .atab.accts th:nth-child(4),.atab.accts th:nth-child(5){white-space:normal}
 .atab .lr{display:flex;align-items:center;gap:.35em;margin:.15em 0}.atab .lr span{width:1.1em;color:var(--muted);font-size:.85em}
+.lr .sgn{flex:0 0 auto;min-width:2.4em;padding:.35em .5em;border-radius:.5em;border:1px solid rgba(190,210,255,.42);background:rgba(255,255,255,.06);color:var(--fg);font:inherit;font-weight:700;cursor:pointer}
 @media (max-width:700px){.atab.accts thead{display:none}.atab.accts,.atab.accts tbody,.atab.accts tr,.atab.accts td{display:block;width:auto}
   .atab.accts tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
   .atab.accts td{border:0;padding:.35em 0;display:block}
@@ -794,7 +795,7 @@ function seg(side,key,opts){return '<div class="seg" role="group">'+opts.map(fun
 /* Demo: v Investici lze měnit vklad stánku a datum začátku (kliknutím na dlaždici Vklad) */
 function demoVkladTile(u,side,st){
   if(ui[side].dedit)return '<form class="tile dvk" data-side="'+side+'"><div class="k">Vklad · Demo</div>'+
-    '<div class="dvrow"><label><span>Vklad $</span><input type="number" step="any" min="0" class="dvA" value="'+Math.round(st.base*100)/100+'"></label>'+
+    '<div class="dvrow"><label><span>Vklad $</span><input type="text" inputmode="decimal" autocomplete="off" data-num="dec" class="dvA" value="'+Math.round(st.base*100)/100+'"></label>'+
     '<label><span>Od data</span><input type="datetime-local" class="dvD" value="'+esc(u.settings.start)+'"></label></div>'+
     '<div class="dvb"><button type="button" class="act mini go" data-a="dvsave" data-side="'+side+'">Uložit</button><button type="button" class="act mini" data-a="dvcancel" data-side="'+side+'">Zrušit</button></div></form>';
   return '<button type="button" class="tile dvbtn" data-a="dvedit" data-side="'+side+'" title="Demo: kliknutím změníte vklad a datum"><div class="k">Vklad <span class="dtag">Demo · upravit</span></div><div class="v"><span class="vrow"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div></button>'}
@@ -934,7 +935,7 @@ function pairTile(k,a,b){return '<div class="tile pair"><div class="pc"><div cla
 function durTxt(ms){var U=function(n,j){return n+'<span class="un">'+j+'</span>'};var m=Math.round(ms/60000);if(m<60)return U(m,"min");var h=Math.floor(m/60);m%=60;if(h<24)return U(h,"h")+(m?" "+U(m,"min"):"");var d=Math.floor(h/24);h%=24;return U(d,"d")+(h?" "+U(h,"h"):"")}
 function moveTxt(m){var N={wallet:"peněženka",robot:"robot",manual:"manuál",bank:"účet"};return N[m.from]+" → "+N[m.to]}
 /* pole s částkou převodu a tlačítkem Proveď uvnitř pole */
-function mvField(lab,key,from,to,title,cls,attrs){return '<label class="tile pvf"><span class="k">'+lab+'<span class="kun"> $</span></span><span class="pvv"><input class="v" type="number" step="1" min="0" inputmode="numeric" data-f="'+key+'" placeholder="0"'+(attrs||'')+'><span class="v un">$</span></span>'+
+function mvField(lab,key,from,to,title,cls,attrs){return '<label class="tile pvf"><span class="k">'+lab+'<span class="kun"> $</span></span><span class="pvv"><input class="v" type="text" inputmode="numeric" autocomplete="off" data-num="int" data-f="'+key+'" placeholder="0"'+(attrs||'')+'><span class="v un">$</span></span>'+
   '<button type="button" class="act'+(cls||'')+'" data-a="move" data-in="'+key+'" data-from="'+from+'" data-to="'+to+'" title="'+title+'">Proveď</button></label>'}
 /* pole převodu; když na ně čeká žádost, je částka zamčená a Proveď bliká zeleně */
 function mvReqField(u,lab,key,from,to,title){var r=reqOf(u,from,to);
@@ -1010,14 +1011,21 @@ window.addEventListener("resize",placeAllMix);
 
 /* ---------- trade list window ---------- */
 var tlState=null,tlEl=null;
-/* Koeficient: jediný desetinný oddělovač je tečka (čárka se hned změní na tečku), jiné znaky nejdou zadat,
-   rozsah 0–1 – větší číslo se při psaní změní na 1 */
-document.addEventListener("input",function(e){var t=e.target;if(!t||!t.hasAttribute||!t.hasAttribute("data-coef"))return;
-  var v=String(t.value).replace(/,/g,".").replace(/[^0-9.]/g,""),i=v.indexOf(".");
-  if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,"");
-  if(v.charAt(0)===".")v="0"+v;
-  if(parseFloat(v)>1)v="1";
-  if(v!==t.value)t.value=v},true);
+/* Číselná políčka: jen číslice a desetinná tečka (čárka se hned změní na tečku).
+   data-num="int" jen celá čísla, "dec" desetinné ≥ 0, "sdec" i se znaménkem minus na začátku,
+   data-coef desetinné v rozsahu 0–1 (větší číslo se při psaní změní na 1). */
+function cleanNum(v,kind){v=String(v).replace(/,/g,".");var neg=kind==="sdec"&&/^\s*-/.test(v);
+  if(kind==="int")v=v.replace(/[^0-9]/g,"");
+  else{v=v.replace(/[^0-9.]/g,"");var i=v.indexOf(".");if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,"");if(v.charAt(0)===".")v="0"+v}
+  if(kind==="coef"&&parseFloat(v)>1)v="1";
+  return (neg?"-":"")+v}
+document.addEventListener("input",function(e){var t=e.target;if(!t||!t.hasAttribute)return;
+  var kind=t.hasAttribute("data-coef")?"coef":t.getAttribute("data-num");if(!kind)return;
+  var v=cleanNum(t.value,kind);if(v!==t.value)t.value=v},true);
+/* ± u PnL: klávesnice na telefonu minus nemá, tak se znaménko přepíná tlačítkem */
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".sgn");if(!b)return;e.preventDefault();e.stopPropagation();
+  var i=b.parentNode.querySelector("input");if(!i)return;var v=String(i.value).trim();
+  i.value=v.charAt(0)==="-"?v.slice(1):(v&&+v!==0?"-"+v:v);i.dispatchEvent(new Event("input",{bubbles:true}))},true);
 /* Klávesnice na telefonu: pole, do kterého se píše, se posune nad klávesnici.
    Okno (Správa, výpis) se po dobu psaní zmenší přesně na viditelnou část obrazovky nad klávesnicí
    a pole se v něm odroluje do horní třetiny. Když prohlížeč výšku klávesnice nehlásí,
@@ -1339,7 +1347,7 @@ function adminNewHTML(){var df=defaults().settings;
   return '<form id="fNew" class="box steps">'+
    '<div class="grid2 stg">'+st(1,"Uživatelské jméno",'<label class="f"><span class="hint">3–30 znaků: písmena bez diakritiky, číslice, tečka, pomlčka, podtržítko.</span><input type="text" id="nU" autocomplete="off" required></label>')+
     st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+'</div>'+
-   '<div class="grid2 stg">'+st(3,"Počáteční investice $",'<span class="hint">Částky, které se od začátku vyhodnocení investují.</span><div class="ninv"><label class="lr"><span>R</span><input type="number" step="any" min="0" id="nIR" value="1000" required></label><label class="lr"><span>M</span><input type="number" step="any" min="0" id="nIM" value="1000" required></label></div>')+
+   '<div class="grid2 stg">'+st(3,"Počáteční investice $",'<span class="hint">Částky, které se od začátku vyhodnocení investují.</span><div class="ninv"><label class="lr"><span>R</span><input type="text" inputmode="decimal" autocomplete="off" data-num="dec" id="nIR" value="1000" required></label><label class="lr"><span>M</span><input type="text" inputmode="decimal" autocomplete="off" data-num="dec" id="nIM" value="1000" required></label></div>')+
     st(4,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(toLocalInput(new Date()))+'" required></label>')+'</div>'+
    st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchodování<input type="text" inputmode="decimal" autocomplete="off" data-coef id="nCR" value="0.7" required></label><label class="f">Manuální obchodování<input type="text" inputmode="decimal" autocomplete="off" data-coef id="nCM" value="0.7" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
    st(6,"Založení",'<button class="act">Založit účet</button>')+'</form>';
@@ -1362,7 +1370,7 @@ function readAcctRow(u,tr){var q=function(c){return tr.querySelector(c)},S=u.set
   if(ir.value!==ir.defaultValue||im.value!==im.defaultValue||tr.dataset.reset)setInitInv(u,r,m);return ""}
 function resetAccount(u){var T=u.transfer;T.moves=[];T.reqs=[];T.adjs=[];T.reqLast=null;T.withdrawals=[];if(T.lastChange)T.changeAck=T.lastChange.t}
 function adminAcctsHTML(){
-  var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input '+(cl==="aK"?'type="text" inputmode="decimal" autocomplete="off" data-coef':'type="number" step="any"')+' class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'"></label>'};
+  var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="text" inputmode="decimal" autocomplete="off" '+(cl==="aK"?'data-coef':cl==="aP"?'data-num="sdec"':'data-num="dec"')+' class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'">'+(cl==="aP"?'<button type="button" class="sgn" title="Změnit znaménko (zisk / ztráta)">±</button>':'')+'</label>'};
   var rows=sortedUsers().map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
     return '<tr data-id="'+u.id+'"><td><b class="uname">'+esc(u.username)+'</b>'+(u.isAdmin?'<br><small>správce</small>':'')+'</td>'+
      '<td data-l="Začátek vyhodnocení"><input type="datetime-local" class="aS" value="'+esc(S.start)+'"></td>'+
