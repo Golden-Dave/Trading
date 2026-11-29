@@ -933,7 +933,8 @@ function viewObch(u,side,st){
 /* dlaždice Statistiky: vlevo hodnota za probíhající období, vpravo průměr */
 function pairTile(k,a,b){return '<div class="tile pair"><div class="pc"><div class="k">'+k+'</div><div class="v">'+a+'</div></div><div class="pc r"><div class="k">Průměr</div><div class="v">'+b+'</div></div></div>'}
 function durTxt(ms){var U=function(n,j){return n+'<span class="un">'+j+'</span>'};var m=Math.round(ms/60000);if(m<60)return U(m,"min");var h=Math.floor(m/60);m%=60;if(h<24)return U(h,"h")+(m?" "+U(m,"min"):"");var d=Math.floor(h/24);h%=24;return U(d,"d")+(h?" "+U(h,"h"):"")}
-function moveTxt(m){var N={wallet:"peněženka",robot:"robot",manual:"manuál",bank:"účet"};return N[m.from]+" → "+N[m.to]}
+/* inv: ve stánku se robot/manuál jmenuje Investice (hláška po převodu) */
+function moveTxt(m,inv){var N={wallet:"peněženka",robot:inv?"Investice":"robot",manual:inv?"Investice":"manuál",bank:"účet"};return N[m.from]+" → "+N[m.to]}
 /* pole s částkou převodu a tlačítkem Proveď uvnitř pole */
 function mvField(lab,key,from,to,title,cls,attrs){return '<label class="tile pvf"><span class="k">'+lab+'<span class="kun"> $</span></span><span class="pvv"><input class="v" type="text" inputmode="numeric" autocomplete="off" data-num="int" data-f="'+key+'" placeholder="0"'+(attrs||'')+'><span class="v un">$</span></span>'+
   '<button type="button" class="act'+(cls||'')+'" data-a="move" data-in="'+key+'" data-from="'+from+'" data-to="'+to+'" title="'+title+'">Proveď</button></label>'}
@@ -1155,7 +1156,7 @@ app.addEventListener("click",function(e){
     var mv={t:new Date().toISOString(),from:fr,to:to,amount:amt,via:via};ledger(u).push(mv);
     /* převod, který provedl jiný uživatel než správce, uvidí správce ve Správě účtů */
     if(!me().isAdmin)u.transfer.lastChange={t:mv.t,kind:"move",from:fr,to:to,amount:amt};
-    persistTransfer(u);renderMain();toast("Převedeno "+usd(amt)+" ("+moveTxt(mv)+").")}
+    persistTransfer(u);renderMain();toast("Převedeno "+usd(amt)+" ("+moveTxt(mv,true)+").")}
 });
 app.addEventListener("submit",function(e){if(e.target.closest(".prevf"))e.preventDefault()});
 /* Převod: tlačítko Proveď zezelená, když je zadaná částka */
