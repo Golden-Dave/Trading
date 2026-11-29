@@ -360,6 +360,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 @media (max-width:700px){.pwtab thead{display:none}.pwtab,.pwtab tbody,.pwtab tr,.pwtab td{display:block}.pwtab tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
   .pwtab td{border:0;padding:.25em 0}.pwtab td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
 .linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
+.ninv{display:flex;flex-direction:column;gap:.4em}.ninv .lr{display:flex;align-items:center;gap:.5em}.ninv .lr span{width:1.1em;color:var(--muted)}.ninv input{flex:1;min-width:0}
 .steps .stg{gap:0 1.4em;border-bottom:1px solid rgba(255,255,255,.06)}.steps .stg .step{border-bottom:0}
 @media (max-width:600px){.steps .stg{grid-template-columns:1fr}.steps .stg .step+.step{border-top:1px solid rgba(255,255,255,.06)}}
 .steps .step{display:flex;gap:.9em;padding:.8em 0;border-bottom:1px solid rgba(255,255,255,.06)}.steps .step:last-child{border-bottom:0}
@@ -1265,7 +1266,7 @@ function adminNewHTML(){var df=defaults().settings;
   return '<form id="fNew" class="box steps">'+
    '<div class="grid2 stg">'+st(1,"Uživatelské jméno",'<label class="f"><span class="hint">3–30 znaků: písmena bez diakritiky, číslice, tečka, pomlčka, podtržítko.</span><input type="text" id="nU" autocomplete="off" required></label>')+
     st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+'</div>'+
-   '<div class="grid2 stg">'+st(3,"Počáteční vklad do peněženky (USD)",'<label class="f"><span class="hint">Celý vklad jde do peněženky.</span><input type="number" step="any" min="0" id="nC" value="2000" required></label>')+
+   '<div class="grid2 stg">'+st(3,"Počáteční investice $",'<span class="hint">Částky, které se od začátku vyhodnocení investují do robotického a manuálního obchodování.</span><div class="ninv"><label class="lr"><span>R</span><input type="number" step="any" min="0" id="nIR" value="1000" required></label><label class="lr"><span>M</span><input type="number" step="any" min="0" id="nIM" value="1000" required></label></div>')+
     st(4,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(df.start)+'" required></label>')+'</div>'+
    st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchodování<input type="number" step="any" min="0" id="nCR" value="0.7" required></label><label class="f">Manuální obchodování<input type="number" step="any" min="0" id="nCM" value="0.7" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
    st(6,"Založení",'<button class="act">Založit účet</button>')+'</form>';
@@ -1524,7 +1525,8 @@ async function adminSubmit(e){
       await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
       var np=val("nP"),c=await sec.auth().createUserWithEmailAndPassword(emailOf(n),np),id=c.user.uid;await sec.auth().signOut();
       await secSave(id,{def:np,cur:np});
-      var df=defaults();df.settings.start=val("nS")||df.settings.start;df.settings.capital=+val("nC")||0;df.settings.coefRobot=+val("nCR");df.settings.coefManual=+val("nCM");
+      var df=defaults();df.settings.start=val("nS")||df.settings.start;var ir=Math.max(0,+val("nIR")||0),im=Math.max(0,+val("nIM")||0);df.settings.capital=Math.round((ir+im)*100)/100;
+      df.transfer.moves=[];if(ir>0)df.transfer.moves.push({t:"",from:"wallet",to:"robot",amount:ir,init:true});if(im>0)df.transfer.moves.push({t:"",from:"wallet",to:"manual",amount:im,init:true});df.settings.coefRobot=+val("nCR");df.settings.coefManual=+val("nCM");
       await userRef(id).set({username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,createdAt:new Date().toISOString()});
       var nu={id:id,username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,trades:{robot:[],manual:[]}};DB.users.push(nu);
       await shareAll(me(),nu);
