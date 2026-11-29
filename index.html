@@ -128,7 +128,8 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .btns{position:absolute;left:0;right:0;bottom:calc(var(--u)*80);height:calc(var(--u)*215)}
 .hot{position:absolute;top:0;bottom:0;width:calc(var(--u)*180);background:none;border:0;padding:0;border-radius:24px}
 .hot .ring{position:absolute;left:50%;top:calc(var(--u)*5);width:calc(var(--u)*136);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;transition:box-shadow .25s,background .25s,transform .15s;mix-blend-mode:screen}
-.hot:hover .ring{background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%);transform:translateX(-50%) scale(1.04)}
+@media (hover:hover){.hot[aria-pressed="false"]:hover .ring{background:radial-gradient(circle,rgba(255,255,255,.3),transparent 70%);transform:translateX(-50%) scale(1.05);
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.6),0 0 calc(var(--u)*24) calc(var(--u)*5) var(--c)}}
 .hot[aria-pressed="true"] .ring{background:radial-gradient(circle,rgba(255,255,255,.38) 0%,color-mix(in srgb,var(--hi) 30%,transparent) 45%,transparent 72%);
   box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 calc(var(--u)*22) calc(var(--u)*6) var(--c),0 0 calc(var(--u)*60) calc(var(--u)*14) var(--c)}
 .hot:focus-visible{outline-offset:-4px}
