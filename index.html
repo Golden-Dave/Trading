@@ -1523,7 +1523,12 @@ async function adminSubmit(e){
     try{
       var sec=firebase.apps.find(function(a){return a.name==="secondary"})||firebase.initializeApp(FIREBASE_CONFIG,"secondary");
       await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
-      var np=val("nP"),c=await sec.auth().createUserWithEmailAndPassword(emailOf(n),np),id=c.user.uid;await sec.auth().signOut();
+      var np=val("nP"),c;
+      /* jméno může zůstat ve Firebase po smazání účtu (když aplikace neznala heslo) – se stejným heslem se použije znovu */
+      try{c=await sec.auth().createUserWithEmailAndPassword(emailOf(n),np)}
+      catch(ce){if(ce&&ce.code==="auth/email-already-in-use"){try{c=await sec.auth().signInWithEmailAndPassword(emailOf(n),np)}
+        catch(se){throw {code:"x",message:"Jméno "+n+" zůstalo ve Firebase po smazaném účtu. Zadejte heslo, které měl smazaný účet, nebo ho smažte ve Firebase konzoli (Authentication → Users)."}}}else throw ce}
+      var id=c.user.uid;await sec.auth().signOut();
       await secSave(id,{def:np,cur:np});
       var df=defaults();df.settings.start=val("nS")||df.settings.start;var ir=Math.max(0,+val("nIR")||0),im=Math.max(0,+val("nIM")||0);df.settings.capital=Math.round((ir+im)*100)/100;
       df.transfer.moves=[];if(ir>0)df.transfer.moves.push({t:"",from:"wallet",to:"robot",amount:ir,init:true});if(im>0)df.transfer.moves.push({t:"",from:"wallet",to:"manual",amount:im,init:true});df.settings.coefRobot=+val("nCR");df.settings.coefManual=+val("nCM");
