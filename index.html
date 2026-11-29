@@ -1298,7 +1298,7 @@ async function adminClick(e){
     var ntr=ov.querySelector('.atab.accts tr[data-id="'+resetAsk+'"]');if(ntr){[].forEach.call(ntr.querySelectorAll("input"),function(i,k){i.value=vals[k]});acctDirty({target:ntr.querySelector("input")})}return}
   if(x==="rstno"){resetAsk=null;return renderAdmin()}
   if(x==="rstyes"){var ru=DB.users.find(function(u){return u.id===b.dataset.id}),rtr=b.closest("tr")&&b.closest("tr").previousElementSibling;resetAsk=null;if(!ru||!rtr)return renderAdmin();
-    var RS=ru.settings,keep=JSON.stringify(ru.transfer),keepS=JSON.stringify(RS);resetAccount(ru);rtr.dataset.reset="1";
+    var RS=ru.settings,keep=JSON.stringify(ru.transfer),keepS=JSON.stringify(RS);resetAccount(ru);rtr.dataset.reset="1";ui.robot.tab="inv";ui.manual.tab="inv"; /* po návratu ze Správy oba stánky na Investice */
     var rer=readAcctRow(ru,rtr);if(rer){ru.transfer=JSON.parse(keep);ru.settings=JSON.parse(keepS);toast(rer);return renderAdmin()}
     b.disabled=true;
     Promise.all([persistSettings(ru),persistTransfer(ru)]).then(function(){renderAdmin();renderMain();setAlert();toast("Účet "+ru.username+" resetován – přepočítáno od "+dmy(new Date(RS.start))+".")}).catch(function(e){fail(e);renderAdmin()});
