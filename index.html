@@ -1324,7 +1324,7 @@ function demoTrades(seed,edge){
 /* ---------- admin ---------- */
 /* Správa účtů: menu (Hesla účtů / Založení účtu / Správa účtů) a jednotlivá okna; adminView = menu|pw|new|accts|detail */
 var adminView="menu";
-function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3><div class="row">'+acctLine(m)+'</div></div>'}
+function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3></div>'}
 function renderAdmin(){
   ensureOv();
   var m=me();if(!m||!m.isAdmin){closeOv();return}
