@@ -341,7 +341,9 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .atab .lr{display:flex;align-items:center;gap:.35em;margin:.15em 0}.atab .lr span{width:1.1em;color:var(--muted);font-size:.85em}
 @media (max-width:700px){.atab.accts thead{display:none}.atab.accts,.atab.accts tbody,.atab.accts tr,.atab.accts td{display:block;width:auto}
   .atab.accts tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
-  .atab.accts td{border:0;padding:.3em 0;display:grid;grid-template-columns:9.5em minmax(0,1fr);align-items:center;gap:.5em}
+  .atab.accts td{border:0;padding:.35em 0;display:block}
+  .atab.accts td[data-l]::before{display:block;margin-bottom:.3em}
+  .atab.accts td .lr{margin:.25em 0}.atab.accts td .lr input{flex:1;min-width:0}
   .atab.accts td:first-child{display:block;font-size:1.1em}.atab.accts td:last-child{display:block;text-align:right}
   .atab.accts td[data-l]::before{content:attr(data-l);font-size:.78em;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
   .atab.accts td[data-l].lnc::before{content:'PnL $';text-transform:none}
@@ -1314,7 +1316,7 @@ function adminNewHTML(){var df=defaults().settings;
    '<div class="grid2 stg">'+st(1,"Uživatelské jméno",'<label class="f"><span class="hint">3–30 znaků: písmena bez diakritiky, číslice, tečka, pomlčka, podtržítko.</span><input type="text" id="nU" autocomplete="off" required></label>')+
     st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+'</div>'+
    '<div class="grid2 stg">'+st(3,"Počáteční investice $",'<span class="hint">Částky, které se od začátku vyhodnocení investují.</span><div class="ninv"><label class="lr"><span>R</span><input type="number" step="any" min="0" id="nIR" value="1000" required></label><label class="lr"><span>M</span><input type="number" step="any" min="0" id="nIM" value="1000" required></label></div>')+
-    st(4,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(df.start)+'" required></label>')+'</div>'+
+    st(4,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(toLocalInput(new Date()))+'" required></label>')+'</div>'+
    st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchodování<input type="number" step="any" min="0" id="nCR" value="0.7" required></label><label class="f">Manuální obchodování<input type="number" step="any" min="0" id="nCM" value="0.7" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
    st(6,"Založení",'<button class="act">Založit účet</button>')+'</form>';
 }
@@ -1594,7 +1596,7 @@ async function adminSubmit(e){
       await userRef(id).set({username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,createdAt:new Date().toISOString()});
       var nu={id:id,username:n,isAdmin:false,settings:df.settings,transfer:df.transfer,trades:{robot:[],manual:[]}};DB.users.push(nu);
       await shareAll(me(),nu);
-      adminSel=id;adminView="accts";renderAdmin();toast("Účet "+n+" založen.");
+      adminSel=id;adminView="new";ov.dataset.view="";renderAdmin();toast("Účet "+n+" založen.");  /* zůstává Založení účtu s prázdným formulářem */
     }catch(err){busy(f,false);toast(errText(err))}
     return;
   }
