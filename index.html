@@ -1185,7 +1185,7 @@ app.addEventListener("click",function(e){
       toast("Žádost odeslána ("+REQ_TXT[to]+" "+usd(amt)+") – čeká se na potvrzení od administrátora.");return}
     var mv={t:new Date().toISOString(),from:fr,to:to,amount:amt,via:via};ledger(u).push(mv);
     /* převod, který provedl jiný uživatel než správce, uvidí správce ve Správě účtů */
-    if(!me().isAdmin)u.transfer.lastChange={t:mv.t,kind:"move",from:fr,to:to,amount:amt};
+    if(!me().isAdmin&&!u.settings.demo)u.transfer.lastChange={t:mv.t,kind:"move",from:fr,to:to,amount:amt};  /* Demo účet: bez hlášení správci */
     persistTransfer(u);renderMain();toast("Převedeno "+usd(amt)+" ("+moveTxt(mv,true)+").")}
 });
 app.addEventListener("submit",function(e){if(e.target.closest(".prevf"))e.preventDefault()});
@@ -1238,7 +1238,7 @@ function payHTML(){var rows=[];DB.users.forEach(function(u){reqs(u).forEach(func
     rows.push('<div class="chgrow"><span><b>'+esc(u.username)+'</b> žádá '+dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' o '+REQ_TXT[r.to]+' <b>'+usd(+r.amount)+'</b> ('+moveTxt(r)+'; '+src+').</span>'+
     '<span class="chgbtns"><button class="chip" data-x="payok" data-id="'+u.id+'" data-i="'+i+'">Potvrdit</button><button class="chip" data-x="payrej" data-id="'+u.id+'" data-i="'+i+'">Zamítnout</button></span></div>')})});
   return rows.length?'<div class="chgbox"><h4>Žádosti o převod</h4>'+rows.join("")+'</div>':""}
-function changesHTML(){var l=DB.users.filter(newChange);if(!l.length)return "";
+function changesHTML(){var l=DB.users.filter(function(u){return newChange(u)&&!u.settings.demo});if(!l.length)return "";
   return '<div class="chgbox"><h4>Změny nastavení</h4>'+l.map(function(u){return '<div class="chgrow"><span>'+changeText(u)+'</span><button class="chip" data-x="ack" data-id="'+u.id+'">Beru na vědomí</button></div>'}).join("")+'</div>'}
 function renderAcct(){
   ensureOv();var m=me();
