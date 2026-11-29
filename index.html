@@ -1010,9 +1010,14 @@ window.addEventListener("resize",placeAllMix);
 
 /* ---------- trade list window ---------- */
 var tlState=null,tlEl=null;
-/* Koeficient jde zadat jen v rozsahu 0–1: větší číslo se hned při psaní změní na 1, záporné na 0 */
-document.addEventListener("input",function(e){var t=e.target;if(!t||!t.matches||!t.matches('input[type=number][max="1"]'))return;
-  var v=parseFloat(String(t.value).replace(",","."));if(v>1)t.value="1";else if(v<0)t.value="0"},true);
+/* Koeficient: jediný desetinný oddělovač je tečka (čárka se hned změní na tečku), jiné znaky nejdou zadat,
+   rozsah 0–1 – větší číslo se při psaní změní na 1 */
+document.addEventListener("input",function(e){var t=e.target;if(!t||!t.hasAttribute||!t.hasAttribute("data-coef"))return;
+  var v=String(t.value).replace(/,/g,".").replace(/[^0-9.]/g,""),i=v.indexOf(".");
+  if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,"");
+  if(v.charAt(0)===".")v="0"+v;
+  if(parseFloat(v)>1)v="1";
+  if(v!==t.value)t.value=v},true);
 /* Klávesnice na telefonu: pole, do kterého se píše, se posune nad klávesnici.
    Okno (Správa, výpis) se po dobu psaní zmenší přesně na viditelnou část obrazovky nad klávesnicí
    a pole se v něm odroluje do horní třetiny. Když prohlížeč výšku klávesnice nehlásí,
@@ -1336,7 +1341,7 @@ function adminNewHTML(){var df=defaults().settings;
     st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+'</div>'+
    '<div class="grid2 stg">'+st(3,"Počáteční investice $",'<span class="hint">Částky, které se od začátku vyhodnocení investují.</span><div class="ninv"><label class="lr"><span>R</span><input type="number" step="any" min="0" id="nIR" value="1000" required></label><label class="lr"><span>M</span><input type="number" step="any" min="0" id="nIM" value="1000" required></label></div>')+
     st(4,"Začátek vyhodnocení",'<label class="f"><span class="hint">Od tohoto okamžiku se počítají výsledky obchodování.</span><input type="datetime-local" id="nS" value="'+esc(toLocalInput(new Date()))+'" required></label>')+'</div>'+
-   st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchodování<input type="number" step="any" min="0" id="nCR" value="0.7" max="1" required></label><label class="f">Manuální obchodování<input type="number" step="any" min="0" id="nCM" value="0.7" max="1" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
+   st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchodování<input type="text" inputmode="decimal" autocomplete="off" data-coef id="nCR" value="0.7" required></label><label class="f">Manuální obchodování<input type="text" inputmode="decimal" autocomplete="off" data-coef id="nCM" value="0.7" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
    st(6,"Založení",'<button class="act">Založit účet</button>')+'</form>';
 }
 /* Reset účtu: smaže převody, žádosti a ruční úpravy; celý počáteční vklad je v peněžence, robotické i manuální
@@ -1357,7 +1362,7 @@ function readAcctRow(u,tr){var q=function(c){return tr.querySelector(c)},S=u.set
   if(ir.value!==ir.defaultValue||im.value!==im.defaultValue||tr.dataset.reset)setInitInv(u,r,m);return ""}
 function resetAccount(u){var T=u.transfer;T.moves=[];T.reqs=[];T.adjs=[];T.reqLast=null;T.withdrawals=[];if(T.lastChange)T.changeAck=T.lastChange.t}
 function adminAcctsHTML(){
-  var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="number" step="any" class="'+cl+'" data-side="'+side+'"'+(cl==="aK"?' min="0" max="1"':'')+' value="'+(Math.round(val*100)/100)+'"></label>'};
+  var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input '+(cl==="aK"?'type="text" inputmode="decimal" autocomplete="off" data-coef':'type="number" step="any"')+' class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'"></label>'};
   var rows=sortedUsers().map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
     return '<tr data-id="'+u.id+'"><td><b class="uname">'+esc(u.username)+'</b>'+(u.isAdmin?'<br><small>správce</small>':'')+'</td>'+
      '<td data-l="Začátek vyhodnocení"><input type="datetime-local" class="aS" value="'+esc(S.start)+'"></td>'+
