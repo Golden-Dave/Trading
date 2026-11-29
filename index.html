@@ -318,7 +318,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .rs{font-weight:700}.rs.ok{color:var(--win,#35f29a)}.rs.rej{color:var(--loss)}.rs.cn{color:var(--muted)}.rhist small{color:var(--muted);margin-left:.3em}
 @media (max-width:700px){.rhist td{border-bottom:0!important}.rhist thead{display:none}.rhist,.rhist tbody,.rhist tr,.rhist td{display:block}.rhist tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
   .rhist td{border:0;padding:.2em 0;text-align:left!important}.rhist td::before{content:attr(data-l);display:inline-block;width:7em;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
-.aback{margin-top:16px}.aback .act{padding:.6em 1.6em}
+.aback{margin-top:16px}.aback .act,.tlfoot>.act:first-child{padding:.6em 1.6em}
 .amenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
 @media (max-width:700px){.amenu{grid-template-columns:1fr}}
 .mbtn{display:flex;flex-direction:column;gap:.35em;align-items:flex-start;text-align:left;padding:1.1em 1.2em;border:1px solid var(--gold);border-radius:16px;background:rgba(255,210,60,.08);color:var(--fg);font:inherit;cursor:pointer;transition:background .15s}
@@ -1019,7 +1019,7 @@ function renderHist(){
   tlEl.innerHTML='<div class="tlbox '+side+'" role="dialog" aria-modal="true" aria-label="Historie převodů '+nm+' obchodování"><div class="tlhead"><h3>Historie převodů '+nm+' obchodování</h3><button type="button" class="tlx" data-tl="close" aria-label="Zavřít">×</button></div>'+
    '<div class="tlsum"><span>Investice <b class="'+cls(stats(u,side).pnl)+'">'+usd(stats(u,side).current)+'</b></span><span>Z peněženky celkem <b>'+usd(inn)+'</b></span><span>Do peněženky celkem <b>'+usd(out)+'</b></span><span>Na účet celkem <b>'+usd(bank)+'</b></span></div>'+
    (rows?'<div class="tlscroll"><table class="tlt hist"><thead><tr><th>Datum</th><th>Převod</th><th>Částka</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="tlempty">Zatím žádné převody.</p>')+
-   '<div class="tlfoot"><span></span><button type="button" class="act" data-tl="close">Zavřít</button></div></div>';
+   '<div class="tlfoot"><button type="button" class="act" data-tl="close">Zpět</button><span></span></div></div>';
   var x=tlEl.querySelector(".tlx");if(x)x.focus();
 }
 function renderList(){
@@ -1235,7 +1235,7 @@ function demoTrades(seed,edge){
 /* Správa účtů: menu (Hesla účtů / Založení účtu / Správa účtů) a jednotlivá okna; adminView = menu|pw|new|accts|detail */
 var adminView="menu";
 function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3><div class="row">'+acctLine(m)+
-  '<button class="chip" data-x="pw">Změnit heslo</button><button class="chip" data-x="logout">Odhlásit</button><button class="chip" data-x="close">Zavřít</button></div></div>'}
+  '<button class="chip" data-x="pw">Změnit heslo</button><button class="chip" data-x="logout">Odhlásit</button></div></div>'}
 function renderAdmin(){
   ensureOv();
   var m=me();if(!m||!m.isAdmin){closeOv();return}
@@ -1243,7 +1243,7 @@ function renderAdmin(){
   var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",src:"Zdroj dat",rhist:"Historie požadavků",bk:"Zálohování účtů"}[adminView]||"Správa";
   var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="rhist"?adminRHistHTML():adminView==="bk"?adminBkHTML():adminMenuHTML();
   ov.innerHTML='<div class="admin av-'+adminView+'" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+
-   (adminView!=="menu"?'<div class="aback"><button class="act" data-x="av" data-v="menu">Zpět</button></div>':'')+'</div>';
+   '<div class="aback">'+(adminView!=="menu"?'<button class="act" data-x="av" data-v="menu">Zpět</button>':'<button class="act" data-x="close">Zpět</button>')+'</div></div>';
 }
 /* seznamy účtů ve Správě: můj účet první, ostatní podle abecedy */
 function sortedUsers(){var m=me();return DB.users.slice().sort(function(a,b){if(m&&a.id===m.id)return -1;if(m&&b.id===m.id)return 1;return a.username.localeCompare(b.username,"cs",{sensitivity:"base"})})}
