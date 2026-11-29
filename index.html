@@ -343,7 +343,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .dvk .dvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:.5em;margin-top:.3em}.dvk label{display:flex;flex-direction:column;gap:.2em;font-size:.75em;color:var(--muted);min-width:0}
 .dvk input{width:100%;min-width:0;box-sizing:border-box;padding:.35em .45em}.dvk .dvb{display:flex;gap:.4em;justify-content:flex-end;margin-top:.45em}
 .atab .abtns{white-space:nowrap;text-align:center}.atab .abtns .ab2{display:flex;gap:.35em;justify-content:center;margin-bottom:.35em}.atab .abtns .ab2 .act{margin:0}
-.atab .abtns>.act{margin:0 auto!important;display:block}
+.atab .abtns .ab2+.ab2{margin-bottom:0}
 .act.mini.demo{border-color:#4aa3ff;color:#8cc8ff;background:rgba(74,163,255,.08)}.act.mini.demo.on{background:#2f7fe0;border-color:#8cc8ff;color:#fff;box-shadow:0 0 .8em rgba(74,163,255,.6)}
 .atab .abtns .act.go{background:#15b866;border-color:#3dffa0;color:#04140b;box-shadow:0 0 .9em rgba(53,242,154,.55)}.atab .abtns>.act{margin:.15em 0 .15em .35em}
 .atab tr.raskrow td{background:rgba(255,90,110,.08);border-bottom:1px solid var(--loss)}
@@ -1267,7 +1267,7 @@ function adminNewHTML(){var df=defaults().settings;
 }
 /* Reset účtu: smaže převody, žádosti a ruční úpravy; celý počáteční vklad je v peněžence, robotické i manuální
    obchodování začíná na 0 $ a účet se přepočítá od začátku vyhodnocení (data v řádku). */
-var resetAsk=null;
+var resetAsk=null,delAsk=null;
 /* počáteční investice do stánků = převody z peněženky k datu začátku (init) */
 function initInv(u,side){return ledger(u).reduce(function(a,m){return m.init&&m.to===side?a+(+m.amount||0):a},0)}
 function setInitInv(u,r,m){var mv=ledger(u).filter(function(x){return !x.init});
@@ -1293,7 +1293,10 @@ function adminAcctsHTML(){
      '<td data-l="PnL $" class="lnc">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
      '<td class="abtns"><span class="ab2"><button class="act mini" data-x="arow" data-id="'+u.id+'">Uložit</button>'+
       '<button class="act mini demo'+(S.demo?' on':'')+'" data-x="demo" data-id="'+u.id+'" aria-pressed="'+!!S.demo+'" title="Demo: převody bez potvrzení, v Investici lze měnit vklad a datum">Demo</button></span>'+
-      '<button class="act mini danger" data-x="rst" data-id="'+u.id+'"'+(resetAsk===u.id?' disabled':'')+'>Reset</button></td></tr>'+
+      '<span class="ab2"><button class="act mini danger" data-x="rst" data-id="'+u.id+'"'+(resetAsk===u.id?' disabled':'')+'>Reset</button>'+
+      (u.id===me().id?'':'<button class="act mini danger" data-x="udel" data-id="'+u.id+'"'+(delAsk===u.id?' disabled':'')+'>Smazat</button>')+'</span></td></tr>'+
+      (delAsk===u.id?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu smazat účet <b>'+esc(u.username)+'</b>? Smažou se jeho nastavení, převody, obchody i uložená hesla. Tuto akci nelze vrátit.</span>'+
+        '<span class="raskb"><button class="act mini danger" data-x="udelyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="udelno">NE</button></span></td></tr>':'')+
       (resetAsk===u.id?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat účet <b>'+esc(u.username)+'</b>? Smažou se všechny převody, žádosti a ruční úpravy; do robotického a manuálního obchodování půjde jen zadaná Počáteční investice (k začátku vyhodnocení), zbytek vkladu zůstane v peněžence.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
   return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Počáteční investice $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
@@ -1353,7 +1356,19 @@ async function adminClick(e){
   if(x==="close"){if(adminOpen&&sel&&adminView==="detail")viewId=sel.id===me().id?null:sel.id;return closeOv()}
   if(x==="demo"){var du=DB.users.find(function(u){return u.id===b.dataset.id});if(!du)return;du.settings.demo=!du.settings.demo;b.disabled=true;
     persistSettings(du).then(function(){renderAdmin();renderMain();toast("Účet "+du.username+": režim Demo "+(du.settings.demo?"zapnut – převody bez potvrzení, v Investici lze měnit vklad a datum.":"vypnut."))});return}
-  if(x==="rst"){/* zachová hodnoty rozepsané v řádku (např. nové datum začátku nebo počáteční investici) */
+  if(x==="udel"){delAsk=b.dataset.id;resetAsk=null;return renderAdmin()}
+  if(x==="udelno"){delAsk=null;return renderAdmin()}
+  if(x==="udelyes"){var xu=DB.users.find(function(u){return u.id===b.dataset.id});delAsk=null;if(!xu||xu.id===me().id)return renderAdmin();b.disabled=true;
+    try{if(!DEMO){
+        /* když je známé heslo, smaže se i přihlašovací účet ve Firebase (jinak jen data) */
+        var xc=(SEC[xu.id]||{}).cur;
+        if(xc){try{var sa=firebase.apps.find(function(a){return a.name==="secondary"})||firebase.initializeApp(FIREBASE_CONFIG,"secondary");await sa.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+          var sc=await sa.auth().signInWithEmailAndPassword(emailOf(xu.username),xc);await sc.user.delete()}catch(e){console.warn("auth delete",e)}}
+        await userRef(xu.id).collection("trades").doc("robot").delete();await userRef(xu.id).collection("trades").doc("manual").delete();
+        await secRef(xu.id).delete().catch(function(){});await userRef(xu.id).delete()}}
+    catch(err){b.disabled=false;return fail(err)}
+    delete SEC[xu.id];DB.users=DB.users.filter(function(u){return u.id!==xu.id});if(viewId===xu.id)viewId=null;if(adminSel===xu.id)adminSel=me().id;renderAdmin();renderMain();toast("Účet "+xu.username+" smazán.");return}
+  if(x==="rst"){delAsk=null;/* zachová hodnoty rozepsané v řádku (např. nové datum začátku nebo počáteční investici) */
     var otr=b.closest("tr"),vals=[].map.call(otr.querySelectorAll("input"),function(i){return i.value});resetAsk=b.dataset.id;renderAdmin();
     var ntr=ov.querySelector('.atab.accts tr[data-id="'+resetAsk+'"]');if(ntr){[].forEach.call(ntr.querySelectorAll("input"),function(i,k){i.value=vals[k]});acctDirty({target:ntr.querySelector("input")})}return}
   if(x==="rstno"){resetAsk=null;return renderAdmin()}
