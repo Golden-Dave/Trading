@@ -931,9 +931,9 @@ function viewPrev(u,side,st){
    '<div class="tiles big pvtiles">'+
     tile("Peněženka",'<span>'+u1(wb,"$")+'</span>',reserved(u,"wallet")?'z toho čeká na převod '+usd(reserved(u,"wallet")):'')+
     tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>',reserved(u,side)?'z toho čeká na převod '+usd(reserved(u,side)):'')+
-    mvReqField(u,"Převod z peněženky","mvIn","wallet",side,"Z peněženky do "+nm+" obchodování")+
-    mvReqField(u,"Převod na účet","mvBank","wallet","bank","Z peněženky na bankovní účet")+
     mvReqField(u,"Převod do peněženky","mvOut",side,"wallet","Z "+nm+" obchodování do peněženky")+
+    mvReqField(u,"Investovat","mvIn","wallet",side,"Z peněženky do "+nm+" obchodování")+
+    mvReqField(u,"Převod na účet","mvBank","wallet","bank","Z peněženky na bankovní účet")+
     '<button type="button" class="tile histbtn" data-a="hist" data-side="'+side+'">HISTORIE</button>'+
    '</div>'+payInfo(u,side)+
    '</form>';
