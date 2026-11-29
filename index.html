@@ -1291,14 +1291,14 @@ function adminPwHTML(m){
   var pw=function(v){return v?'<span class="pwv"><span class="pwt" data-pw="'+esc(v)+'">••••••</span><button type="button" class="eye mini" data-x="pwshow" aria-label="Zobrazit heslo" title="Zobrazit heslo">'+EYE+'</button></span>':'<small class="muted">neznámé</small>'};
   var rows=sortedUsers().map(function(u){var x=SEC[u.id]||{};
     return '<tr data-id="'+u.id+'"><td data-l="Účet"><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+'</td>'+
-     '<td data-l="Současné heslo">'+pw(x.cur)+'</td><td data-l="Výchozí heslo">'+pw(x.def)+'</td>'+
+     '<td data-l="Současné heslo">'+pw(x.cur)+'</td>'+
      '<td data-l="Změna hesla">'+(x.cur?
         '<span class="pwch"><input type="text" class="pwN" placeholder="nové heslo (min. 6)" autocomplete="off"><button class="act mini" data-x="pwset" data-id="'+u.id+'">Změnit</button>'+
         (x.def&&x.def!==x.cur?'<button class="act mini go" data-x="pwdef" data-id="'+u.id+'">Nastavit výchozí heslo</button>':'')+'</span>'
        :'<span class="pwch"><input type="text" class="pwC" placeholder="současné heslo účtu" autocomplete="off"><button class="act mini" data-x="pwcur" data-id="'+u.id+'">Uložit heslo</button></span>')+'</td></tr>'}).join("");
   return '<div class="box">'+(secErr?'<p class="payinfo rej">Hesla nejde načíst ani uložit – ve Firebase chybí pravidla pro kolekci <b>secrets</b> ('+esc(secErr)+'). Viz návod.</p>':'')+
-   '<div class="tscroll"><table class="atab pwtab"><thead><tr><th>Účet</th><th>Současné heslo</th><th>Výchozí heslo</th><th>Změna hesla</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-   '<p class="hint">Výchozí heslo = heslo zadané při založení účtu. „Nastavit výchozí heslo“ vrátí účtu toto heslo (např. když ho uživatel zapomene). U účtů založených dřív aplikace heslo zná, až se uživatel jednou přihlásí – nebo ho zadejte do pole „současné heslo účtu“ (uloží se i jako výchozí).</p></div>';
+   '<div class="tscroll"><table class="atab pwtab"><thead><tr><th>Účet</th><th>Současné heslo</th><th>Změna hesla</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '</div>';
 }
 function adminNewHTML(){var df=defaults().settings;
   var st=function(n,t,inner){return '<div class="step"><span class="sn">'+n+'</span><div class="sb"><b>'+t+'</b>'+inner+'</div></div>'};
