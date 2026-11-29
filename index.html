@@ -243,6 +243,9 @@ label.mixlab{display:block;line-height:1.5;font-size:min(13px,1em)}
 .prevf .pvf .k{grid-column:1/-1;white-space:normal;line-height:1.2;align-self:start}
 .prevf .pvf .pvv{display:flex;align-items:baseline;min-width:0;overflow:hidden}
 @media (max-width:520px){.prevf .pvf input.v,.prevf .pvf .pvv .un{font-size:1.4em!important}}
+.prevf .pvf .kun{display:none}
+/* telefon: $ v popisku a částka přes celou šířku (vedle tlačítka Proveď se $ za číslo nevejde) */
+@media (max-width:520px){.prevf .pvf .kun{display:inline}.prevf .pvf .pvv .un{display:none}.prevf .pvf .pvv{flex:1 1 auto;min-width:0}.prevf .pvf input.v{width:100%!important;flex:1 1 auto}}
 .prevf .pvf .pvv .un{font-family:var(--f-mono);font-weight:600;font-size:1.65em;line-height:1.15;color:var(--fg);text-shadow:0 0 .5em rgba(255,255,255,.25);margin-left:.3ch;flex:0 0 auto}
 .prevf .pvf input.v{display:block;width:5em;max-width:100%;flex:0 1 auto;min-width:0;box-sizing:border-box;background:none!important;border:0!important;box-shadow:none!important;outline:none;color:var(--fg);text-shadow:0 0 .5em rgba(255,255,255,.25);font-variant-numeric:tabular-nums;
   font-family:var(--f-mono);font-weight:600;font-size:1.65em;line-height:1.15;padding:0 0 0 .55em!important;margin:0;-moz-appearance:textfield;appearance:textfield}
@@ -922,7 +925,7 @@ function pairTile(k,a,b){return '<div class="tile pair"><div class="pc"><div cla
 function durTxt(ms){var U=function(n,j){return n+'<span class="un">'+j+'</span>'};var m=Math.round(ms/60000);if(m<60)return U(m,"min");var h=Math.floor(m/60);m%=60;if(h<24)return U(h,"h")+(m?" "+U(m,"min"):"");var d=Math.floor(h/24);h%=24;return U(d,"d")+(h?" "+U(h,"h"):"")}
 function moveTxt(m){var N={wallet:"peněženka",robot:"robot",manual:"manuál",bank:"účet"};return N[m.from]+" → "+N[m.to]}
 /* pole s částkou převodu a tlačítkem Proveď uvnitř pole */
-function mvField(lab,key,from,to,title,cls,attrs){return '<label class="tile pvf"><span class="k">'+lab+'</span><span class="pvv"><input class="v" type="number" step="1" min="0" inputmode="numeric" data-f="'+key+'" placeholder="0"'+(attrs||'')+'><span class="v un">$</span></span>'+
+function mvField(lab,key,from,to,title,cls,attrs){return '<label class="tile pvf"><span class="k">'+lab+'<span class="kun"> $</span></span><span class="pvv"><input class="v" type="number" step="1" min="0" inputmode="numeric" data-f="'+key+'" placeholder="0"'+(attrs||'')+'><span class="v un">$</span></span>'+
   '<button type="button" class="act'+(cls||'')+'" data-a="move" data-in="'+key+'" data-from="'+from+'" data-to="'+to+'" title="'+title+'">Proveď</button></label>'}
 /* pole převodu; když na ně čeká žádost, je částka zamčená a Proveď bliká zeleně */
 function mvReqField(u,lab,key,from,to,title){var r=reqOf(u,from,to);
