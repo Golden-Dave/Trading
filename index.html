@@ -315,6 +315,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .act:disabled{opacity:.6;cursor:wait}
 .agrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;margin-top:14px}
 /* Správa: menu a okna */
+.aback{margin-top:16px}.aback .act{padding:.6em 1.6em}
 .amenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:16px}
 @media (max-width:700px){.amenu{grid-template-columns:1fr}}
 .mbtn{display:flex;flex-direction:column;gap:.35em;align-items:flex-start;text-align:left;padding:1.1em 1.2em;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);color:var(--fg);font:inherit;cursor:pointer}
@@ -1227,7 +1228,7 @@ function demoTrades(seed,edge){
 /* ---------- admin ---------- */
 /* Správa účtů: menu (Hesla účtů / Založení účtu / Správa účtů) a jednotlivá okna; adminView = menu|pw|new|accts|detail */
 var adminView="menu";
-function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3><div class="row">'+(adminView!=="menu"?'<button class="chip" data-x="av" data-v="'+"menu"+'">← Zpět</button>':'')+acctLine(m)+
+function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3><div class="row">'+acctLine(m)+
   '<button class="chip" data-x="pw">Změnit heslo</button><button class="chip" data-x="logout">Odhlásit</button><button class="chip" data-x="close">Zavřít</button></div></div>'}
 function renderAdmin(){
   ensureOv();
@@ -1235,7 +1236,8 @@ function renderAdmin(){
   var sel=DB.users.find(function(u){return u.id===adminSel})||m;adminSel=sel.id;
   var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",src:"Zdroj dat",bk:"Zálohování účtů"}[adminView]||"Správa";
   var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="bk"?adminBkHTML():adminMenuHTML();
-  ov.innerHTML='<div class="admin av-'+adminView+'" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+'</div>';
+  ov.innerHTML='<div class="admin av-'+adminView+'" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+
+   (adminView!=="menu"?'<div class="aback"><button class="act" data-x="av" data-v="menu">Zpět</button></div>':'')+'</div>';
 }
 /* seznamy účtů ve Správě: můj účet první, ostatní podle abecedy */
 function sortedUsers(){var m=me();return DB.users.slice().sort(function(a,b){if(m&&a.id===m.id)return -1;if(m&&b.id===m.id)return 1;return a.username.localeCompare(b.username,"cs",{sensitivity:"base"})})}
