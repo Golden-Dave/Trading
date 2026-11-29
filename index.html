@@ -342,6 +342,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .dtag{margin-left:.5em;padding:.1em .5em;border-radius:6px;background:rgba(74,163,255,.18);color:#8cc8ff;font-size:.8em;letter-spacing:.04em}
 .dvk .dvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:.5em;margin-top:.3em}.dvk label{display:flex;flex-direction:column;gap:.2em;font-size:.75em;color:var(--muted);min-width:0}
 .dvk input{width:100%;min-width:0;box-sizing:border-box;padding:.35em .45em}.dvk .dvb{display:flex;gap:.4em;justify-content:flex-end;margin-top:.45em}
+.atab .uname{color:var(--gold)}
 .atab .abtns{white-space:nowrap;text-align:center}.atab .abtns .ab2{display:flex;gap:.35em;justify-content:center;margin-bottom:.35em}.atab .abtns .ab2 .act{margin:0}
 .atab .abtns .ab2+.ab2{margin-bottom:0}
 .act.mini.demo{border-color:#4aa3ff;color:#8cc8ff;background:rgba(74,163,255,.08)}.act.mini.demo.on{background:#2f7fe0;border-color:#8cc8ff;color:#fff;box-shadow:0 0 .8em rgba(74,163,255,.6)}
@@ -1221,14 +1222,14 @@ function demoTrades(seed,edge){
 /* ---------- admin ---------- */
 /* Správa účtů: menu (Hesla účtů / Založení účtu / Správa účtů) a jednotlivá okna; adminView = menu|pw|new|accts|detail */
 var adminView="menu";
-function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3><div class="row">'+(adminView!=="menu"?'<button class="chip" data-x="av" data-v="'+(adminView==="detail"?"accts":"menu")+'">← Zpět</button>':'')+acctLine(m)+
+function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3><div class="row">'+(adminView!=="menu"?'<button class="chip" data-x="av" data-v="'+"menu"+'">← Zpět</button>':'')+acctLine(m)+
   '<button class="chip" data-x="pw">Změnit heslo</button><button class="chip" data-x="logout">Odhlásit</button><button class="chip" data-x="close">Zavřít</button></div></div>'}
 function renderAdmin(){
   ensureOv();
   var m=me();if(!m||!m.isAdmin){closeOv();return}
   var sel=DB.users.find(function(u){return u.id===adminSel})||m;adminSel=sel.id;
-  var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",src:"Zdroj dat",bk:"Zálohování účtů",detail:"Účet: "+esc(sel.username)}[adminView]||"Správa";
-  var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="bk"?adminBkHTML():adminView==="detail"?adminDetailHTML(m,sel):adminMenuHTML();
+  var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",src:"Zdroj dat",bk:"Zálohování účtů"}[adminView]||"Správa";
+  var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="bk"?adminBkHTML():adminMenuHTML();
   ov.innerHTML='<div class="admin av-'+adminView+'" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+'</div>';
 }
 /* seznamy účtů ve Správě: můj účet první, ostatní podle abecedy */
@@ -1285,7 +1286,7 @@ function resetAccount(u){var T=u.transfer;T.moves=[];T.reqs=[];T.adjs=[];T.reqLa
 function adminAcctsHTML(){
   var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="number" step="any" class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'"></label>'};
   var rows=sortedUsers().map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
-    return '<tr data-id="'+u.id+'"><td><button class="linkbtn" data-x="adet" data-id="'+u.id+'" title="Podrobné nastavení účtu">'+esc(u.username)+'</button>'+(u.isAdmin?'<br><small>správce</small>':'')+'</td>'+
+    return '<tr data-id="'+u.id+'"><td><b class="uname">'+esc(u.username)+'</b>'+(u.isAdmin?'<br><small>správce</small>':'')+'</td>'+
      '<td data-l="Začátek vyhodnocení"><input type="datetime-local" class="aS" value="'+esc(S.start)+'"></td>'+
      '<td data-l="Koeficient">'+two("aK",u,"robot",+(S.coefRobot!=null?S.coefRobot:S.coef))+two("aK",u,"manual",+(S.coefManual!=null?S.coefManual:S.coef))+'</td>'+
      '<td data-l="Počáteční investice $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
@@ -1300,22 +1301,7 @@ function adminAcctsHTML(){
       (resetAsk===u.id?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat účet <b>'+esc(u.username)+'</b>? Smažou se všechny převody, žádosti a ruční úpravy; do robotického a manuálního obchodování půjde jen zadaná Počáteční investice (k začátku vyhodnocení), zbytek vkladu zůstane v peněžence.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
   return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Počáteční investice $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-   '<p class="hint">R = robotické, M = manuální obchodování. Přepsaný Stav investice nebo PnL se započte jako zisk/ztráta k okamžiku uložení – další výsledky se počítají od nové hodnoty, starší historie se nemění (když přepíšete obojí, platí Stav investice). Kliknutím na jméno otevřete podrobné nastavení účtu (zdroje dat, záloha, smazání).</p></div>';
-}
-function adminDetailHTML(m,sel){
-  var S=sel.settings;
-  return '<div class="agrid"><div><div class="ulist">'+sortedUsers().map(function(u){return '<button class="ubtn" data-x="sel" data-id="'+u.id+'" aria-current="'+(u.id===sel.id)+'"><b>'+esc(u.username)+(newChange(u)?' <span class="chg" title="Změnil nastavení převodu">●</span>':'')+'</b><small>'+(u.isAdmin?"správce · ":"")+(u.trades.robot.length+u.trades.manual.length)+' obchodů</small></button>'}).join("")+'</div>'+'</div>'+
-   '<div class="box"><div class="row" style="justify-content:space-between"><h4 style="margin:0">Účet: '+esc(sel.username)+'</h4><div class="row"><button class="act ghost" data-x="view">Zobrazit panel účtu</button>'+
-   (sel.id===m.id?'':'<button class="act danger" data-x="del">Smazat účet</button>')+'</div></div>'+
-   '<form id="fSet"><div class="grid2" style="margin-top:12px">'+
-    '<label class="f">Začátek vyhodnocení obchodů<input type="datetime-local" id="eStart" value="'+esc(S.start)+'" required></label>'+
-    '<label class="f">Počáteční vklad do peněženky (USD)<input type="number" step="any" min="0" id="eCap" value="'+esc(S.capital)+'" required></label>'+
-    '<label class="f">Koeficient – robotické obchodování<input type="number" step="any" min="0" id="eCoefR" value="'+esc(S.coefRobot!=null?S.coefRobot:S.coef)+'" required></label>'+
-    '<label class="f">Koeficient – manuální obchodování<input type="number" step="any" min="0" id="eCoefM" value="'+esc(S.coefManual!=null?S.coefManual:S.coef)+'" required></label>'+
-   '</div><p class="hint">Koeficient násobí kladný denní výsledek obchodování: 1 = beze změny, 0,8 = o 20 % méně (např. den +10 $ se započte jako +8 $). Ztrátový den se počítá celý. Heslo si uživatel mění sám tlačítkem Změnit heslo.</p><div class="row" style="margin-top:10px"><button class="act">Uložit nastavení</button></div></form>'+
-   '<h4>Obchody</h4><p class="hint">Robot: '+sel.trades.robot.length+' obchodů · Manuál: '+sel.trades.manual.length+' obchodů. Do výsledků v % a $ se počítají všechny obchody, do Lot a Pips jen XAUUSD.</p>'+
-   '<div class="row" style="margin-top:10px"><button class="act danger" data-x="clr" data-side="robot">Smazat obchody – robot</button><button class="act danger" data-x="clr" data-side="manual">Smazat obchody – manuál</button></div>'+
-   '<p class="hint" id="iMsg"></p></div></div>';
+   '<p class="hint">R = robotické, M = manuální obchodování. Přepsaný Stav investice nebo PnL se započte jako zisk/ztráta k okamžiku uložení – další výsledky se počítají od nové hodnoty, starší historie se nemění (když přepíšete obojí, platí Stav investice).</p></div>';
 }
 function adminSrcHTML(){var S=me().settings;
   return '<div class="box"><div class="grid2">'+
@@ -1353,7 +1339,7 @@ function msg(m){var el=document.getElementById("iMsg");if(el)el.textContent=m}
 async function adminClick(e){
   var b=e.target.closest("button");if(!b)return;var x=b.dataset.x;if(!x)return;e.preventDefault();
   var sel=DB.users.find(function(u){return u.id===adminSel});
-  if(x==="close"){if(adminOpen&&sel&&adminView==="detail")viewId=sel.id===me().id?null:sel.id;return closeOv()}
+  if(x==="close"){return closeOv()}
   if(x==="demo"){var du=DB.users.find(function(u){return u.id===b.dataset.id});if(!du)return;du.settings.demo=!du.settings.demo;b.disabled=true;
     persistSettings(du).then(function(){renderAdmin();renderMain();toast("Účet "+du.username+": režim Demo "+(du.settings.demo?"zapnut – převody bez potvrzení, v Investici lze měnit vklad a datum.":"vypnut."))});return}
   if(x==="udel"){delAsk=b.dataset.id;resetAsk=null;return renderAdmin()}
@@ -1390,7 +1376,6 @@ async function adminClick(e){
       if(err&&/credential|wrong-password/.test(err.code||"")){delete (SEC[pu2.id]||{}).cur;renderAdmin()}}
     return}
   if(x==="av"){resetAsk=null;adminView=b.dataset.v;if(adminView==="pw"){secLoadAll().then(function(){if(adminView==="pw")renderAdmin()})}if(adminView==="src")adminSel=me().id;return renderAdmin()}
-  if(x==="adet"){adminSel=b.dataset.id;adminView="detail";return renderAdmin()}
   if(x==="arow"){var au2=DB.users.find(function(u){return u.id===b.dataset.id}),tr=b.closest("tr");if(!au2||!tr)return;
     var q=function(c){return tr.querySelector(c)},S2=au2.settings,ie=q('.aI[data-side="robot"]'),ime=q('.aI[data-side="manual"]'),invCh=ie.value!==ie.defaultValue||ime.value!==ime.defaultValue;
     var er=readAcctRow(au2,tr);if(er){toast(er);return}
