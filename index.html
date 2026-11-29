@@ -1025,7 +1025,7 @@ function renderHist(){
   if(!tlEl){lockScroll();tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
-  tlEl.innerHTML='<div class="tlbox '+side+'" role="dialog" aria-modal="true" aria-label="Historie převodů '+nm+' obchodování"><div class="tlhead"><h3>Historie převodů '+nm+' obchodování</h3></div>'+
+  tlEl.innerHTML='<div class="tlbox '+side+'" role="dialog" aria-modal="true" aria-label="Historie převodů – '+(side==="robot"?"robotické":"manuální")+' obchody"><div class="tlhead"><h3>Historie převodů – '+(side==="robot"?"robotické":"manuální")+' obchody</h3></div>'+
    '<div class="tlsum"><span>Investice <b class="'+cls(stats(u,side).pnl)+'">'+usd(stats(u,side).current)+'</b></span><span>Z peněženky celkem <b>'+usd(inn)+'</b></span><span>Do peněženky celkem <b>'+usd(out)+'</b></span><span>Na účet celkem <b>'+usd(bank)+'</b></span></div>'+
    (rows?'<div class="tlscroll"><table class="tlt hist"><thead><tr><th>Datum</th><th>Převod</th><th>Částka</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="tlempty">Zatím žádné převody.</p>')+
    '<div class="tlfoot"><button type="button" class="act" data-tl="close">Zpět</button><span></span></div></div>';
