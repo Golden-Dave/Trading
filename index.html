@@ -164,6 +164,9 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .wintile{display:flex;align-items:center;justify-content:space-between;gap:.6em}
 .wintile .wl{flex:0 0 auto;min-width:0}
 .wintile .v{white-space:nowrap}
+.wintile .piebtn{flex:0 0 auto;display:flex;align-items:center;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;border-radius:50%;transition:transform .15s}
+.wintile .piebtn:hover{transform:scale(1.06)}
+.wintile .piebtn:focus-visible{outline:2px solid rgba(255,200,90,.8);outline-offset:3px}
 .wintile .pie{flex:0 0 auto;height:4.3em;width:4.3em;margin:-.35em 0;filter:drop-shadow(0 0 .35em rgba(47,226,140,.35))}
 .tile .k{font-size:.72em;text-transform:uppercase;letter-spacing:.08em;color:var(--label);font-weight:700}
 .tile .v{font-family:var(--f-mono);font-weight:600;font-size:1.5em;margin-top:.15em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-shadow:0 0 .5em rgba(255,255,255,.25)}
@@ -802,8 +805,11 @@ function winPie(w,l){
   g+=lab(0,fw,String(w))+lab(fw,1,String(l));
   return '<svg class="pie" viewBox="0 0 100 100" role="img" aria-label="'+w+' ziskových a '+l+' ztrátových obchodů"><title>'+w+' ziskových · '+l+' ztrátových obchodů</title>'+g+'<circle cx="'+c+'" cy="'+c+'" r="'+R+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/></svg>';
 }
-function winTile(st){
-  return '<div class="tile wintile"><div class="wl"><div class="k">Winrate</div><div class="v"><span class="'+(st.wins>st.losses?"pos":st.wins<st.losses?"neg":"")+'">'+u1(st.winrate,"%")+'</span></div></div>'+winPie(st.wins,st.losses)+'</div>';
+function winTile(st,side){
+  /* kliknutím na koláč se otevře výpis obchodů stánku (stejně jako kliknutím na nadpis) */
+  var pie=winPie(st.wins,st.losses);
+  if(side&&st.trades&&st.trades.length)pie='<button type="button" class="piebtn" data-a="list" data-side="'+side+'" title="Zobrazit výpis obchodů" aria-label="Zobrazit výpis obchodů">'+pie+'</button>';
+  return '<div class="tile wintile"><div class="wl"><div class="k">Winrate</div><div class="v"><span class="'+(st.wins>st.losses?"pos":st.wins<st.losses?"neg":"")+'">'+u1(st.winrate,"%")+'</span></div></div>'+pie+'</div>';
 }
 function tile(k,v,s,wide){return '<div class="tile'+(wide?' wide':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>'}
 function seg(side,key,opts){return '<div class="seg" role="group">'+opts.map(function(o){return '<button data-side="'+side+'" data-k="'+key+'" data-v="'+o[0]+'" aria-pressed="'+(ui[side][key]===o[0])+'">'+o[1]+'</button>'}).join("")+'</div>'}
@@ -819,7 +825,7 @@ function viewInv(u,side,st){
   return '<div class="tiles big">'+
    (u.settings.demo?demoVkladTile(u,side,st):tile("Vklad",'<span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span>'))+
    tile("Stav investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>')+
-   winTile(st)+
+   winTile(st,side)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
    '</div>';
 }
