@@ -350,6 +350,10 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .atab.accts input[type=datetime-local]{min-width:11.5em}
 .atab.accts th:nth-child(4),.atab.accts th:nth-child(5){white-space:normal}
 .atab.accts th:not(:first-child){text-align:center}
+/* R = modrý, M = oranžový rámeček (robotické / manuální obchodování) */
+.atab.accts input[data-side="robot"]{border-color:rgba(31,140,255,.85)}.atab.accts input[data-side="manual"]{border-color:rgba(255,116,23,.85)}
+.atab.accts input[data-side]:focus{border-color:var(--gold)}
+.atab.accts .lr span{font-weight:700}.atab.accts .lr .sR{color:var(--blue)}.atab.accts .lr .sM{color:var(--orange)}
 .atab .lr{display:flex;align-items:center;gap:.35em;margin:.15em 0}.atab .lr span{width:1.1em;color:var(--muted);font-size:.85em}
 
 @media (max-width:700px){.atab.accts thead{display:none}.atab.accts,.atab.accts tbody,.atab.accts tr,.atab.accts td{display:block;width:auto}
@@ -1438,13 +1442,13 @@ function keepRowVals(id,vals){var tr=ov.querySelector('.atab.accts tr[data-id="'
   vals.forEach(function(x){var i=tr.querySelector(x[0]);if(i)i.value=x[1]});var f=tr.querySelector("input");if(f)acctDirty({target:f})}
 function rowVals(tr,side){return [].filter.call(tr.querySelectorAll('input[data-side="'+side+'"]'),function(i){return i.value!==i.defaultValue}).map(function(i){return ['.'+[].filter.call(i.classList,function(c){return /^a[A-Z]$/.test(c)})[0]+'[data-side="'+side+'"]',i.value]})}
 function adminAcctsHTML(){
-  var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="text" inputmode="'+(cl==="aP"?'text':'decimal')+'" autocomplete="off" '+(cl==="aK"?'data-coef':cl==="aP"?'data-num="sdec"':'data-num="dec"')+' class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'"></label>'};
+  var two=function(cl,u,side,val){return '<label class="lr" title="'+(side==="robot"?"Robotické":"Manuální")+' obchodování"><input type="text" inputmode="'+(cl==="aP"?'text':'decimal')+'" autocomplete="off" '+(cl==="aK"?'data-coef':cl==="aP"?'data-num="sdec"':'data-num="dec"')+' class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'"></label>'};
   var rows=sortedUsers().map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
     var ra=resetAsk&&resetAsk.id===u.id?resetAsk.side:"";
     return '<tr data-id="'+u.id+'"><td><b class="uname">'+esc(u.username)+'</b>'+(u.isAdmin?'<br><small>správce</small>':'')+
       '<span class="nbtns"><button class="act mini demo'+(S.demo?' on':'')+'" data-x="demo" data-id="'+u.id+'" aria-pressed="'+!!S.demo+'" title="Demo: převody bez potvrzení, v Investici lze měnit vklad a datum">Demo</button>'+
       (u.id===me().id?'':'<button class="act mini danger" data-x="udel" data-id="'+u.id+'"'+(delAsk===u.id?' disabled':'')+'>Smazat</button>')+'</span></td>'+
-     '<td data-l="Začátek vyhodnocení">'+["robot","manual"].map(function(sd){return '<label class="lr"><span>'+(sd==="robot"?"R":"M")+'</span><input type="datetime-local" class="aS" data-side="'+sd+'" value="'+esc(startOf(S,sd))+'"></label>'}).join("")+'</td>'+
+     '<td data-l="Začátek vyhodnocení">'+["robot","manual"].map(function(sd){return '<label class="lr"><span class="'+(sd==="robot"?"sR":"sM")+'">'+(sd==="robot"?"R":"M")+'</span><input type="datetime-local" class="aS" data-side="'+sd+'" value="'+esc(startOf(S,sd))+'"></label>'}).join("")+'</td>'+
      '<td data-l="Koeficient">'+two("aK",u,"robot",+(S.coefRobot!=null?S.coefRobot:S.coef))+two("aK",u,"manual",+(S.coefManual!=null?S.coefManual:S.coef))+'</td>'+
      '<td data-l="Vklad $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
      '<td data-l="Stav investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
@@ -1457,7 +1461,7 @@ function adminAcctsHTML(){
       (ra?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat <b>'+(ra==="robot"?"robotické":"manuální")+' obchodování</b> účtu <b>'+esc(u.username)+'</b>? Smažou se jeho převody, žádosti a ruční úpravy; půjde do něj jen zadaná Počáteční investice (k začátku vyhodnocení). '+(ra==="robot"?"Manuální":"Robotické")+' obchodování zůstane beze změny.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-side="'+ra+'" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
   return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Vklad $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-   '<p class="hint">R = robotické, M = manuální obchodování.</p></div>';
+   '<p class="hint"><b style="color:var(--blue)">R</b> / modrý rámeček = robotické, <b style="color:var(--orange)">M</b> / oranžový rámeček = manuální obchodování.</p></div>';
 }
 function adminRHistHTML(){
   var TYP=function(r){var st={robot:"robotické",manual:"manuální"};return r.to==="bank"?"Převod na účet":r.from==="wallet"?"Investovat · "+st[r.to]:"Převod do peněženky · "+st[r.from]};
