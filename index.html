@@ -444,13 +444,13 @@ var FIREBASE_CONFIG = {
 "use strict";
 var EMAIL_DOMAIN="users.xau-panel.app";
 var DB={users:[]},session=null,viewId=null,needSetup=false,creatingAdmin=false,loginErr="";
-var ui={robot:{tab:"inv",unit:"pct",per:"day",tper:"day"},manual:{tab:"inv",unit:"pct",per:"day",tper:"day"}};
+var ui={robot:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own"},manual:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own"}};
 /* poslední volby (záložka, jednotka, období) si pamatuje tento prohlížeč */
 var UI_KEY="xauPanel.ui";
 try{var sv=JSON.parse(localStorage.getItem(UI_KEY)||"null");if(sv)["robot","manual"].forEach(function(k){if(sv[k])Object.keys(ui[k]).forEach(function(f){if(typeof sv[k][f]==="string")ui[k][f]=sv[k][f]})})}catch(e){}
 function saveUi(){try{localStorage.setItem(UI_KEY,JSON.stringify(ui))}catch(e){}}
 /* výchozí zobrazení (po přihlášení a po resetu účtu): Investice, graf v % po dnech, statistika denní */
-function resetUi(){["robot","manual"].forEach(function(k){var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.dedit=false});saveUi()}
+function resetUi(){["robot","manual"].forEach(function(k){var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.tscope="own";x.dedit=false});saveUi()}
 var adminOpen=false,adminSel=null,auth=null,fs=null;
 var DEMO=/[?&]demo\b/.test(location.search);
 
@@ -918,7 +918,14 @@ function initCharts(){
 function niceStep(r){if(r<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
 function viewObch(u,side,st){
   var per=ui[side].tper;
-  var head='<div class="ctrls end">'+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>';
+  var head='<div class="ctrls">'+seg(side,"tscope",[["all","Vše"],["own","Vlastní"]])+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>';
+  /* Vše: statistika ze všech obchodů v datech od začátku obchodování zdrojového účtu (stejný výpočet jako
+     po začátku vyhodnocení – denní koeficient, % úročená – jako by investice uživatele byla vložená od prvního obchodu).
+     Vlastní: jen obchody od začátku vyhodnocení účtu uživatele. */
+  if(ui[side].tscope==="all"){
+    var all=(u.trades[side]||[]).slice().sort(function(a,b){return new Date(a.t)-new Date(b.t)});
+    if(all.length){var B=st.base>0?st.base:1,pm0=all.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
+      st={trades:simulate(all,B,st.coef,pm0),start:new Date(all[0].t).getTime(),base:B,coef:st.coef}}}
   if(!st.trades.length)return head+noData();
   var b=buckets(st,per),pcts=b.map(function(x){return x.pct}).filter(isFinite);
   /* počet kalendářních období od začátku vyhodnocení (nebo od prvního obchodu v datech, je-li pozdější) do dneška (včetně rozpracovaného) */
