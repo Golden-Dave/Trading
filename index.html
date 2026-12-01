@@ -1449,7 +1449,7 @@ function adminAcctsHTML(){
       (u.id===me().id?'':'<button class="act mini danger" data-x="udel" data-id="'+u.id+'"'+(delAsk===u.id?' disabled':'')+'>Smazat</button>')+'</span></td>'+
      '<td data-l="Začátek vyhodnocení">'+["robot","manual"].map(function(sd){return '<label class="lr"><span>'+(sd==="robot"?"R":"M")+'</span><input type="datetime-local" class="aS" data-side="'+sd+'" value="'+esc(startOf(S,sd))+'"></label>'}).join("")+'</td>'+
      '<td data-l="Koeficient">'+two("aK",u,"robot",+(S.coefRobot!=null?S.coefRobot:S.coef))+two("aK",u,"manual",+(S.coefManual!=null?S.coefManual:S.coef))+'</td>'+
-     '<td data-l="Počáteční investice $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
+     '<td data-l="Vklad $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
      '<td data-l="Stav investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
      '<td data-l="PnL $" class="lnc">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
      '<td class="abtns">'+["robot","manual"].map(function(sd){
@@ -1459,7 +1459,7 @@ function adminAcctsHTML(){
         '<span class="raskb"><button class="act mini danger" data-x="udelyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="udelno">NE</button></span></td></tr>':'')+
       (ra?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat <b>'+(ra==="robot"?"robotické":"manuální")+' obchodování</b> účtu <b>'+esc(u.username)+'</b>? Smažou se jeho převody, žádosti a ruční úpravy; půjde do něj jen zadaná Počáteční investice (k začátku vyhodnocení). '+(ra==="robot"?"Manuální":"Robotické")+' obchodování zůstane beze změny.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-side="'+ra+'" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
-  return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Počáteční investice $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Vklad $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
    '<p class="hint">R = robotické, M = manuální obchodování.</p></div>';
 }
 function adminRHistHTML(){
