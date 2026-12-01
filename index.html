@@ -370,6 +370,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .dvk .dvb{display:flex;gap:.4em;margin-top:.5em}.dvk .dvb .act{flex:1 1 0;min-width:0;padding-left:.3em;padding-right:.3em;text-align:center}
 .atab .uname{color:var(--gold)}
 .atab .abtns{white-space:nowrap;text-align:center}.atab .abtns .ab2{display:grid;grid-template-columns:repeat(2,6.2em);gap:.35em;justify-content:center;margin-bottom:.35em}
+.atab .abtns .lr{justify-content:center}.atab .abtns .lr .act{box-sizing:border-box;width:6.4em;margin:0;padding:.39em .4em;font-size:1em;line-height:normal;border-width:1px;text-align:center}
 .nbtns{display:flex;flex-wrap:nowrap;white-space:nowrap;gap:.35em;margin-top:.45em}.nbtns .act{margin:0}.atab .abtns .ab2 .act{width:100%;box-sizing:border-box;text-align:center;padding-left:.3em;padding-right:.3em}.atab .abtns .ab2 .act{margin:0}
 .atab .abtns .ab2+.ab2{margin-bottom:0}
 .act.mini.demo{border-color:#4aa3ff;color:#8cc8ff;background:rgba(74,163,255,.08)}
@@ -1451,9 +1452,9 @@ function adminAcctsHTML(){
      '<td data-l="Počáteční investice $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
      '<td data-l="Stav investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
      '<td data-l="PnL $" class="lnc">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
-     '<td class="abtns"><span class="ab2">'+["robot","manual"].map(function(sd){var L=sd==="robot"?"R":"M";
-        return '<button class="act mini" data-x="arow" data-side="'+sd+'" data-id="'+u.id+'" title="Uložit '+(sd==="robot"?"robotické":"manuální")+' obchodování">Uložit '+L+'</button>'+
-          '<button class="act mini danger" data-x="rst" data-side="'+sd+'" data-id="'+u.id+'"'+(ra===sd?' disabled':'')+' title="Reset '+(sd==="robot"?"robotického":"manuálního")+' obchodování">Reset '+L+'</button>'}).join("")+'</span></td></tr>'+
+     '<td class="abtns">'+["robot","manual"].map(function(sd){
+        return '<div class="lr"><button class="act mini" data-x="arow" data-side="'+sd+'" data-id="'+u.id+'" title="Uložit '+(sd==="robot"?"robotické":"manuální")+' obchodování">Uložit</button>'+
+          '<button class="act mini danger" data-x="rst" data-side="'+sd+'" data-id="'+u.id+'"'+(ra===sd?' disabled':'')+' title="Reset '+(sd==="robot"?"robotického":"manuálního")+' obchodování">Reset</button></div>'}).join("")+'</td></tr>'+
       (delAsk===u.id?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu smazat účet <b>'+esc(u.username)+'</b>? Smažou se jeho nastavení, převody, obchody i uložená hesla. Tuto akci nelze vrátit.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="udelyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="udelno">NE</button></span></td></tr>':'')+
       (ra?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat <b>'+(ra==="robot"?"robotické":"manuální")+' obchodování</b> účtu <b>'+esc(u.username)+'</b>? Smažou se jeho převody, žádosti a ruční úpravy; půjde do něj jen zadaná Počáteční investice (k začátku vyhodnocení). '+(ra==="robot"?"Manuální":"Robotické")+' obchodování zůstane beze změny.</span>'+
