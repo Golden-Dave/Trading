@@ -351,7 +351,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .atab.accts th:nth-child(4),.atab.accts th:nth-child(5){white-space:normal}
 .atab.accts th:not(:first-child){text-align:center}
 .atab .lr{display:flex;align-items:center;gap:.35em;margin:.15em 0}.atab .lr span{width:1.1em;color:var(--muted);font-size:.85em}
-.lr .sgn{flex:0 0 auto;min-width:2.4em;padding:.35em .5em;border-radius:.5em;border:1px solid rgba(190,210,255,.42);background:rgba(255,255,255,.06);color:var(--fg);font:inherit;font-weight:700;cursor:pointer}
+
 @media (max-width:700px){.atab.accts thead{display:none}.atab.accts,.atab.accts tbody,.atab.accts tr,.atab.accts td{display:block;width:auto}
   .atab.accts tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
   .atab.accts td{border:0;padding:.35em 0;display:block}
@@ -1056,10 +1056,6 @@ function cleanNum(v,kind){v=String(v).replace(/,/g,".");var neg=kind==="sdec"&&/
 document.addEventListener("input",function(e){var t=e.target;if(!t||!t.hasAttribute)return;
   var kind=t.hasAttribute("data-coef")?"coef":t.getAttribute("data-num");if(!kind)return;
   var v=cleanNum(t.value,kind);if(v!==t.value)t.value=v},true);
-/* ± u PnL: klávesnice na telefonu minus nemá, tak se znaménko přepíná tlačítkem */
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".sgn");if(!b)return;e.preventDefault();e.stopPropagation();
-  var i=b.parentNode.querySelector("input");if(!i)return;var v=String(i.value).trim();
-  i.value=v.charAt(0)==="-"?v.slice(1):(v&&+v!==0?"-"+v:v);i.dispatchEvent(new Event("input",{bubbles:true}))},true);
 /* Klávesnice na telefonu: pole, do kterého se píše, se posune nad klávesnici.
    Okno (Správa, výpis) se po dobu psaní zmenší přesně na viditelnou část obrazovky nad klávesnicí
    a pole se posune jen tehdy, když by ho klávesnice zakryla – a jen těsně nad ni. Když prohlížeč výšku klávesnice nehlásí,
@@ -1442,7 +1438,7 @@ function keepRowVals(id,vals){var tr=ov.querySelector('.atab.accts tr[data-id="'
   vals.forEach(function(x){var i=tr.querySelector(x[0]);if(i)i.value=x[1]});var f=tr.querySelector("input");if(f)acctDirty({target:f})}
 function rowVals(tr,side){return [].filter.call(tr.querySelectorAll('input[data-side="'+side+'"]'),function(i){return i.value!==i.defaultValue}).map(function(i){return ['.'+[].filter.call(i.classList,function(c){return /^a[A-Z]$/.test(c)})[0]+'[data-side="'+side+'"]',i.value]})}
 function adminAcctsHTML(){
-  var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="text" inputmode="decimal" autocomplete="off" '+(cl==="aK"?'data-coef':cl==="aP"?'data-num="sdec"':'data-num="dec"')+' class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'">'+(cl==="aP"?'<button type="button" class="sgn" title="Změnit znaménko (zisk / ztráta)">±</button>':'')+'</label>'};
+  var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="text" inputmode="'+(cl==="aP"?'text':'decimal')+'" autocomplete="off" '+(cl==="aK"?'data-coef':cl==="aP"?'data-num="sdec"':'data-num="dec"')+' class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'"></label>'};
   var rows=sortedUsers().map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
     var ra=resetAsk&&resetAsk.id===u.id?resetAsk.side:"";
     return '<tr data-id="'+u.id+'"><td><b class="uname">'+esc(u.username)+'</b>'+(u.isAdmin?'<br><small>správce</small>':'')+
