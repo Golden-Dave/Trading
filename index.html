@@ -1256,9 +1256,9 @@ async function loadGaps(){
   if(adminOpen)renderAdmin();setAlert();
 }
 function gapsHTML(){if(!gapInfo||!gapInfo.gaps||!gapInfo.gaps.length)return "";
-  return '<div class="chgbox gapbox"><h4>Chybějící manuální obchody</h4><p class="hint">V datech chybí obchody za '+(gapInfo.gaps.length>1?'dny':'den')+' <b>'+gapInfo.gaps.map(function(d){var x=d.split("-");return +x[2]+". "+(+x[1])+". "+x[0]}).join(", ")+
-  '</b> (Myfxbook při automatickém stahování vrací jen posledních cca 40 obchodů). Doplníš je tak, že na Myfxbooku stáhneš výpis účtu '+esc(gapInfo.account||"")+' jako CSV a nahraješ ho '+
-  '<a href="https://github.com/Golden-Dave/Trading/upload/main/imports" target="_blank" rel="noopener">do složky imports na GitHubu</a> (Commit changes). Obchody se doplní do pár minut a automatické stahování běží dál.</p></div>'}
+  return '<div class="chgbox gapbox"><h4>Chybějící manuální obchody</h4><p class="hint">V datech <b>manuálního obchodování</b> chybí obchody za '+(gapInfo.gaps.length>1?'dny':'den')+' <b>'+gapInfo.gaps.map(function(d){var x=d.split("-");return +x[2]+". "+(+x[1])+". "+x[0]}).join(", ")+
+  '</b> (Myfxbook při automatickém stahování vrací jen posledních cca 40 obchodů). Doplníš je tak, že na Myfxbooku stáhneš výpis <b>manuálního</b> účtu '+esc(gapInfo.account||"")+' jako CSV a nahraješ ho '+
+  '<a href="https://github.com/Golden-Dave/Trading/upload/main/imports" target="_blank" rel="noopener">do složky imports na GitHubu</a> (Commit changes) – ne do Ruční aktualizace v aplikaci. Obchody se doplní do pár minut a automatické stahování běží dál.</p></div>'}
 function payHTML(){var rows=[];DB.users.forEach(function(u){reqs(u).forEach(function(r,i){var d=new Date(r.t),src=r.from==="wallet"?'v peněžence '+usd(walletBal(u)):'v obchodování '+usd(stats(u,r.from).current);
     rows.push('<div class="chgrow"><span><b>'+esc(u.username)+'</b> žádá '+dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' o '+REQ_TXT[r.to]+' <b>'+usd(+r.amount)+'</b> ('+moveTxt(r)+'; '+src+').</span>'+
     '<span class="chgbtns"><button class="chip" data-x="payok" data-id="'+u.id+'" data-i="'+i+'">Potvrdit</button><button class="chip" data-x="payrej" data-id="'+u.id+'" data-i="'+i+'">Zamítnout</button></span></div>')})});
