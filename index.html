@@ -180,7 +180,7 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 @media (hover:hover){.seg button[aria-pressed="false"]:hover{background:color-mix(in srgb,var(--c) 45%,transparent);color:#fff}}
 .seg button[aria-pressed="true"]{background:var(--c);color:#fff;box-shadow:0 0 .7em var(--c)}
 @media (max-width:520px){.seg button{font-size:.9em;padding:.3em .62em}}
-.ctrls{display:flex;gap:.6em;flex-wrap:wrap-reverse;justify-content:space-between;margin-bottom:.5em}
+.ctrls{display:flex;gap:.6em;flex-wrap:wrap-reverse;justify-content:space-between;margin-bottom:.5em}.ctrls.end{justify-content:flex-end}
 .chart{width:100%;display:flex;align-items:flex-start}
 .chart svg{display:block;height:auto}
 .chart .yax{flex:0 0 10.9375%;width:10.9375%}
@@ -833,7 +833,7 @@ function viewInv(u,side,st){
 function viewGraf(u,side,st){
   var s=ui[side];
   if(s.unit==="pips")s.unit="pct"; /* Pipy z grafu zrušeny – dříve zvolené Pipy se zobrazí jako % */
-  var head='<div class="ctrls">'+seg(side,"unit",[["pct","%"],["usd","$"],["lot","Lot"]])+seg(side,"per",[["day","Dny"],["week","Týdny"],["month","Měsíce"],["year","Roky"]])+'</div>';
+  var head='<div class="ctrls">'+seg(side,"unit",[["pct","%"],["usd","$"],["lot","Lot"]])+seg(side,"per",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>';
   var all=bucketsAll(u,side,st,s.per),hid=0;
   var b=all.filter(function(x){var ok=s.unit==="usd"?!x.pre&&isFinite(x.profit):s.unit==="pct"?isFinite(x.pct):x.nx>0;if(!ok)hid++;return ok});
   if(!b.length)return head+noData();
@@ -918,7 +918,7 @@ function initCharts(){
 function niceStep(r){if(r<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
 function viewObch(u,side,st){
   var per=ui[side].tper;
-  var head='<div class="ctrls">'+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>';
+  var head='<div class="ctrls end">'+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>';
   if(!st.trades.length)return head+noData();
   var b=buckets(st,per),pcts=b.map(function(x){return x.pct}).filter(isFinite);
   /* počet kalendářních období od začátku vyhodnocení (nebo od prvního obchodu v datech, je-li pozdější) do dneška (včetně rozpracovaného) */
