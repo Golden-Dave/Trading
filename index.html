@@ -369,7 +369,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .dvk input{width:100%;min-width:0;box-sizing:border-box;padding:.35em .45em}@media (max-width:520px){.tile.dvk{padding-left:.6em!important;padding-right:.6em!important}.dvk input{padding:.35em .35em}.dvk input[type=datetime-local]{letter-spacing:-.01em}}
 .dvk .dvb{display:flex;gap:.4em;margin-top:.5em}.dvk .dvb .act{flex:1 1 0;min-width:0;padding-left:.3em;padding-right:.3em;text-align:center}
 .atab .uname{color:var(--gold)}
-.atab .abtns{white-space:nowrap;text-align:center}.atab .abtns .ab2{display:grid;grid-template-columns:repeat(2,5.6em);gap:.35em;justify-content:center;margin-bottom:.35em}.atab .abtns .ab2 .act{width:100%;box-sizing:border-box;text-align:center;padding-left:.3em;padding-right:.3em}.atab .abtns .ab2 .act{margin:0}
+.atab .abtns{white-space:nowrap;text-align:center}.atab .abtns .ab2{display:grid;grid-template-columns:repeat(2,6.2em);gap:.35em;justify-content:center;margin-bottom:.35em}
+.nbtns{display:flex;flex-direction:column;align-items:flex-start;gap:.35em;margin-top:.45em}.nbtns .act{margin:0}.atab .abtns .ab2 .act{width:100%;box-sizing:border-box;text-align:center;padding-left:.3em;padding-right:.3em}.atab .abtns .ab2 .act{margin:0}
 .atab .abtns .ab2+.ab2{margin-bottom:0}
 .act.mini.demo{border-color:#4aa3ff;color:#8cc8ff;background:rgba(74,163,255,.08)}
 .act.mini.demo:not(.on):hover{background:rgba(74,163,255,.25)}.act.danger:hover{background:rgba(255,90,110,.25)}.act.mini.demo.on:hover{background:#3a8ff0}.act.mini.demo.on{background:#2f7fe0;border-color:#8cc8ff;color:#fff;box-shadow:0 0 .8em rgba(74,163,255,.6)}
@@ -450,7 +451,7 @@ var UI_KEY="xauPanel.ui";
 try{var sv=JSON.parse(localStorage.getItem(UI_KEY)||"null");if(sv)["robot","manual"].forEach(function(k){if(sv[k])Object.keys(ui[k]).forEach(function(f){if(typeof sv[k][f]==="string")ui[k][f]=sv[k][f]})})}catch(e){}
 function saveUi(){try{localStorage.setItem(UI_KEY,JSON.stringify(ui))}catch(e){}}
 /* výchozí zobrazení (po přihlášení a po resetu účtu): Investice, graf v % po dnech, statistika denní */
-function resetUi(){["robot","manual"].forEach(function(k){var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.tscope="own";x.dedit=false});saveUi()}
+function resetUi(only){["robot","manual"].forEach(function(k){if(only&&only!==k)return;var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.tscope="own";x.dedit=false});saveUi()}
 var adminOpen=false,adminSel=null,auth=null,fs=null;
 var DEMO=/[?&]demo\b/.test(location.search);
 
@@ -1234,8 +1235,9 @@ app.addEventListener("input",function(e){if(e.target.classList&&e.target.classLi
 var ov=null;
 function ensureOv(){if(!ov){ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("submit",adminSubmit);ov.addEventListener("input",acctDirty)}}
 /* Správa účtů: tlačítko Uložit zezelená, když se v řádku účtu změní hodnota (např. Stav investice nebo PnL) */
-function acctDirty(e){var tr=e.target.closest&&e.target.closest(".atab.accts tr");if(!tr)return;var b=tr.querySelector('[data-x="arow"]');if(!b)return;
-  b.classList.toggle("go",[].some.call(tr.querySelectorAll("input"),function(i){return i.value!==i.defaultValue}))}
+function acctDirty(e){var tr=e.target.closest&&e.target.closest(".atab.accts tr");if(!tr)return;
+  [].forEach.call(tr.querySelectorAll('[data-x="arow"]'),function(b){var sd=b.dataset.side;
+    b.classList.toggle("go",[].some.call(tr.querySelectorAll('input[data-side="'+sd+'"]'),function(i){return i.value!==i.defaultValue}))})}
 function acctLine(m){return '<span class="who">Přihlášen: <b>'+esc(m.username)+'</b>'+(m.isAdmin?' · správce':'')+'</span><span class="who" id="lastUpd">'+esc(lastUpd)+'</span>'}
 /* změny nastavení převodu, které uživatelé uložili a správce ještě nepotvrdil */
 function newChange(u){var c=u.transfer&&u.transfer.lastChange;return !!(c&&c.t&&u.transfer.changeAck!==c.t&&!(u.settings&&u.settings.demo))}  /* Demo účty se nehlásí */
@@ -1417,32 +1419,45 @@ function initInv(u,side){return ledger(u).reduce(function(a,m){return m.init&&m.
 function setInitInv(u,r,m){var mv=ledger(u).filter(function(x){return !x.init});
   if(m>0)mv.unshift({t:"",from:"wallet",to:"manual",amount:Math.round(m*100)/100,init:true});
   if(r>0)mv.unshift({t:"",from:"wallet",to:"robot",amount:Math.round(r*100)/100,init:true});u.transfer.moves=mv}
-/* načte z řádku tabulky začátek, vklad, koeficienty a počáteční investice; vrací text chyby nebo "" */
-function readAcctRow(u,tr){var q=function(c){return tr.querySelector(c)},S=u.settings,ir=q('.aI[data-side="robot"]'),im=q('.aI[data-side="manual"]');
-  var st=q('.aS[data-side="robot"]').value,stm=q('.aS[data-side="manual"]').value,cap=+S.capital||0,cr=+q('.aK[data-side="robot"]').value,cm=+q('.aK[data-side="manual"]').value,r=+ir.value||0,m=+im.value||0;
-  if(!st||!stm||q('.aK[data-side="robot"]').value===""||q('.aK[data-side="manual"]').value===""||!(cr>=0&&cr<=1)||!(cm>=0&&cm<=1))return "Vyplňte začátek a koeficienty v rozsahu 0–1.";
-  if(r<0||m<0)return "Počáteční investice nesmí být záporná.";
-  if(r+m>cap+1e-9)return "Počáteční investice (robot + manuál "+usd(r+m)+") je vyšší než počáteční vklad "+usd(cap)+".";
-  setStart(S,"robot",st);setStart(S,"manual",stm);S.coefRobot=cr;S.coefManual=cm;
-  if(ir.value!==ir.defaultValue||im.value!==im.defaultValue||tr.dataset.reset)setInitInv(u,r,m);return ""}
-function resetAccount(u){var T=u.transfer;T.moves=[];T.reqs=[];T.adjs=[];T.reqLast=null;T.withdrawals=[];if(T.lastChange)T.changeAck=T.lastChange.t}
+/* načte z řádku tabulky začátek, koeficient a počáteční investici jen pro jednu stranu (robot / manual);
+   druhá strana zůstane, jak je uložená. Vrací text chyby nebo "". */
+function setInitSide(u,side,v){var mv=ledger(u).filter(function(x){return !(x.init&&x.to===side)});
+  if(v>0)mv.unshift({t:"",from:"wallet",to:side,amount:Math.round(v*100)/100,init:true});u.transfer.moves=mv}
+function readAcctRow(u,tr,side,reset){var q=function(c){return tr.querySelector(c+'[data-side="'+side+'"]')},S=u.settings,other=side==="robot"?"manual":"robot";
+  var iv=q('.aI'),st=q('.aS').value,kv=q('.aK').value,k=+kv,v=+iv.value||0,cap=+S.capital||0,oInv=initInv(u,other),nm=side==="robot"?"robot":"manuál";
+  if(!st||kv===""||!(k>=0&&k<=1))return "Vyplňte začátek a koeficient ("+nm+") v rozsahu 0–1.";
+  if(v<0)return "Počáteční investice nesmí být záporná.";
+  if(v+oInv>cap+1e-9)return "Počáteční investice (robot + manuál "+usd(v+oInv)+") je vyšší než počáteční vklad "+usd(cap)+".";
+  setStart(S,side,st);if(side==="robot")S.coefRobot=k;else S.coefManual=k;
+  if(iv.value!==iv.defaultValue||reset)setInitSide(u,side,v);return ""}
+/* Reset jedné strany: smaže její převody (i výplaty na účet zadané z ní), žádosti a ruční úpravy; druhá strana zůstane */
+function resetAccount(u,side){var T=u.transfer,mine=function(m){return m.from===side||m.to===side||(m.to==="bank"&&m.via===side)};
+  T.moves=ledger(u).filter(function(m){return !mine(m)});T.reqs=reqs(u).filter(function(r){return !mine(r)});
+  T.adjs=(T.adjs||[]).filter(function(a){return a.side!==side});if(T.reqLast&&mine(T.reqLast))T.reqLast=null;T.withdrawals=[];
+  if(T.lastChange)T.changeAck=T.lastChange.t}
+/* po překreslení Správy účtů vrátí do řádku rozepsané (neuložené) hodnoty dané strany */
+function keepRowVals(id,vals){var tr=ov.querySelector('.atab.accts tr[data-id="'+id+'"]');if(!tr)return;
+  vals.forEach(function(x){var i=tr.querySelector(x[0]);if(i)i.value=x[1]});var f=tr.querySelector("input");if(f)acctDirty({target:f})}
+function rowVals(tr,side){return [].filter.call(tr.querySelectorAll('input[data-side="'+side+'"]'),function(i){return i.value!==i.defaultValue}).map(function(i){return ['.'+[].filter.call(i.classList,function(c){return /^a[A-Z]$/.test(c)})[0]+'[data-side="'+side+'"]',i.value]})}
 function adminAcctsHTML(){
   var two=function(cl,u,side,val){return '<label class="lr"><span>'+(side==="robot"?"R":"M")+'</span><input type="text" inputmode="decimal" autocomplete="off" '+(cl==="aK"?'data-coef':cl==="aP"?'data-num="sdec"':'data-num="dec"')+' class="'+cl+'" data-side="'+side+'" value="'+(Math.round(val*100)/100)+'">'+(cl==="aP"?'<button type="button" class="sgn" title="Změnit znaménko (zisk / ztráta)">±</button>':'')+'</label>'};
   var rows=sortedUsers().map(function(u){var S=u.settings,r=stats(u,"robot"),mm=stats(u,"manual");
-    return '<tr data-id="'+u.id+'"><td><b class="uname">'+esc(u.username)+'</b>'+(u.isAdmin?'<br><small>správce</small>':'')+'</td>'+
+    var ra=resetAsk&&resetAsk.id===u.id?resetAsk.side:"";
+    return '<tr data-id="'+u.id+'"><td><b class="uname">'+esc(u.username)+'</b>'+(u.isAdmin?'<br><small>správce</small>':'')+
+      '<span class="nbtns"><button class="act mini demo'+(S.demo?' on':'')+'" data-x="demo" data-id="'+u.id+'" aria-pressed="'+!!S.demo+'" title="Demo: převody bez potvrzení, v Investici lze měnit vklad a datum">Demo</button>'+
+      (u.id===me().id?'':'<button class="act mini danger" data-x="udel" data-id="'+u.id+'"'+(delAsk===u.id?' disabled':'')+'>Smazat</button>')+'</span></td>'+
      '<td data-l="Začátek vyhodnocení">'+["robot","manual"].map(function(sd){return '<label class="lr"><span>'+(sd==="robot"?"R":"M")+'</span><input type="datetime-local" class="aS" data-side="'+sd+'" value="'+esc(startOf(S,sd))+'"></label>'}).join("")+'</td>'+
      '<td data-l="Koeficient">'+two("aK",u,"robot",+(S.coefRobot!=null?S.coefRobot:S.coef))+two("aK",u,"manual",+(S.coefManual!=null?S.coefManual:S.coef))+'</td>'+
      '<td data-l="Počáteční investice $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
      '<td data-l="Stav investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
      '<td data-l="PnL $" class="lnc">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
-     '<td class="abtns"><span class="ab2"><button class="act mini" data-x="arow" data-id="'+u.id+'">Uložit</button>'+
-      '<button class="act mini demo'+(S.demo?' on':'')+'" data-x="demo" data-id="'+u.id+'" aria-pressed="'+!!S.demo+'" title="Demo: převody bez potvrzení, v Investici lze měnit vklad a datum">Demo</button></span>'+
-      '<span class="ab2"><button class="act mini danger" data-x="rst" data-id="'+u.id+'"'+(resetAsk===u.id?' disabled':'')+'>Reset</button>'+
-      (u.id===me().id?'':'<button class="act mini danger" data-x="udel" data-id="'+u.id+'"'+(delAsk===u.id?' disabled':'')+'>Smazat</button>')+'</span></td></tr>'+
+     '<td class="abtns"><span class="ab2">'+["robot","manual"].map(function(sd){var L=sd==="robot"?"R":"M";
+        return '<button class="act mini" data-x="arow" data-side="'+sd+'" data-id="'+u.id+'" title="Uložit '+(sd==="robot"?"robotické":"manuální")+' obchodování">Uložit '+L+'</button>'+
+          '<button class="act mini danger" data-x="rst" data-side="'+sd+'" data-id="'+u.id+'"'+(ra===sd?' disabled':'')+' title="Reset '+(sd==="robot"?"robotického":"manuálního")+' obchodování">Reset '+L+'</button>'}).join("")+'</span></td></tr>'+
       (delAsk===u.id?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu smazat účet <b>'+esc(u.username)+'</b>? Smažou se jeho nastavení, převody, obchody i uložená hesla. Tuto akci nelze vrátit.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="udelyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="udelno">NE</button></span></td></tr>':'')+
-      (resetAsk===u.id?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat účet <b>'+esc(u.username)+'</b>? Smažou se všechny převody, žádosti a ruční úpravy; do robotického a manuálního obchodování půjde jen zadaná Počáteční investice (k začátku vyhodnocení), zbytek vkladu zůstane v peněžence.</span>'+
-        '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
+      (ra?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat <b>'+(ra==="robot"?"robotické":"manuální")+' obchodování</b> účtu <b>'+esc(u.username)+'</b>? Smažou se jeho převody, žádosti a ruční úpravy; půjde do něj jen zadaná Počáteční investice (k začátku vyhodnocení). '+(ra==="robot"?"Manuální":"Robotické")+' obchodování zůstane beze změny.</span>'+
+        '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-side="'+ra+'" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
   return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Počáteční investice $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
    '<p class="hint">R = robotické, M = manuální obchodování.</p></div>';
 }
@@ -1511,14 +1526,15 @@ async function adminClick(e){
     catch(err){b.disabled=false;return fail(err)}
     delete SEC[xu.id];DB.users=DB.users.filter(function(u){return u.id!==xu.id});if(viewId===xu.id)viewId=null;if(adminSel===xu.id)adminSel=me().id;renderAdmin();renderMain();toast("Účet "+xu.username+" smazán.");return}
   if(x==="rst"){delAsk=null;/* zachová hodnoty rozepsané v řádku (např. nové datum začátku nebo počáteční investici) */
-    var otr=b.closest("tr"),vals=[].map.call(otr.querySelectorAll("input"),function(i){return i.value});resetAsk=b.dataset.id;renderAdmin();
-    var ntr=ov.querySelector('.atab.accts tr[data-id="'+resetAsk+'"]');if(ntr){[].forEach.call(ntr.querySelectorAll("input"),function(i,k){i.value=vals[k]});acctDirty({target:ntr.querySelector("input")})}return}
+    var otr=b.closest("tr"),vals=[].map.call(otr.querySelectorAll("input"),function(i){return i.value});resetAsk={id:b.dataset.id,side:b.dataset.side};renderAdmin();
+    var ntr=ov.querySelector('.atab.accts tr[data-id="'+resetAsk.id+'"]');if(ntr){[].forEach.call(ntr.querySelectorAll("input"),function(i,k){i.value=vals[k]});acctDirty({target:ntr.querySelector("input")})}return}
   if(x==="rstno"){resetAsk=null;return renderAdmin()}
-  if(x==="rstyes"){var ru=DB.users.find(function(u){return u.id===b.dataset.id}),rtr=b.closest("tr")&&b.closest("tr").previousElementSibling;resetAsk=null;if(!ru||!rtr)return renderAdmin();
-    var RS=ru.settings,keep=JSON.stringify(ru.transfer),keepS=JSON.stringify(RS);resetAccount(ru);rtr.dataset.reset="1";resetUi(); /* po návratu ze Správy výchozí zobrazení: Investice, graf %/dny, statistika denní */
-    var rer=readAcctRow(ru,rtr);if(rer){ru.transfer=JSON.parse(keep);ru.settings=JSON.parse(keepS);toast(rer);return renderAdmin()}
+  if(x==="rstyes"){var ru=DB.users.find(function(u){return u.id===b.dataset.id}),rs=b.dataset.side,rtr=b.closest("tr")&&b.closest("tr").previousElementSibling;resetAsk=null;if(!ru||!rtr||!rs)return renderAdmin();
+    if(rtr.classList.contains("raskrow"))rtr=rtr.previousElementSibling;
+    var RS=ru.settings,keep=JSON.stringify(ru.transfer),keepS=JSON.stringify(RS),oth=rowVals(rtr,rs==="robot"?"manual":"robot");resetAccount(ru,rs);resetUi(rs); /* po návratu ze Správy výchozí zobrazení resetované strany */
+    var rer=readAcctRow(ru,rtr,rs,true);if(rer){ru.transfer=JSON.parse(keep);ru.settings=JSON.parse(keepS);toast(rer);return renderAdmin()}
     b.disabled=true;
-    Promise.all([persistSettings(ru),persistTransfer(ru)]).then(function(){renderAdmin();renderMain();setAlert();toast("Účet "+ru.username+" resetován – přepočítáno od "+dmy(new Date(RS.start))+".")}).catch(function(e){fail(e);renderAdmin()});
+    Promise.all([persistSettings(ru),persistTransfer(ru)]).then(function(){renderAdmin();keepRowVals(ru.id,oth);renderMain();setAlert();toast("Účet "+ru.username+": "+(rs==="robot"?"robotické":"manuální")+" obchodování resetováno – přepočítáno od "+dmy(new Date(startOf(RS,rs)))+".")}).catch(function(e){fail(e);renderAdmin()});
     return}
   if(x==="pwshow"){var pt=b.parentNode.querySelector(".pwt");var sh=pt.textContent==="••••••";pt.textContent=sh?pt.dataset.pw:"••••••";b.innerHTML=sh?EYE_OFF:EYE;return}
   if(x==="pwcur"){var cu=DB.users.find(function(u){return u.id===b.dataset.id}),cv=b.parentNode.querySelector(".pwC").value;
@@ -1533,16 +1549,16 @@ async function adminClick(e){
     return}
   if(x==="av"){resetAsk=null;adminView=b.dataset.v;if(adminView==="pw"){secLoadAll().then(function(){if(adminView==="pw")renderAdmin()})}if(adminView==="src")adminSel=me().id;return renderAdmin()}
   if(x==="arow"){var au2=DB.users.find(function(u){return u.id===b.dataset.id}),tr=b.closest("tr");if(!au2||!tr)return;
-    var q=function(c){return tr.querySelector(c)},S2=au2.settings,ie=q('.aI[data-side="robot"]'),ime=q('.aI[data-side="manual"]'),invCh=ie.value!==ie.defaultValue||ime.value!==ime.defaultValue;
-    var er=readAcctRow(au2,tr);if(er){toast(er);return}
+    var as=b.dataset.side||"robot",q=function(c){return tr.querySelector(c)},S2=au2.settings,ie=q('.aI[data-side="'+as+'"]'),invCh=ie.value!==ie.defaultValue,oth2=rowVals(tr,as==="robot"?"manual":"robot");
+    var er=readAcctRow(au2,tr,as);if(er){toast(er);return}
     /* přepsaný Stav investice / PnL = ruční úprava (zisk/ztráta) k okamžiku uložení */
     var now2=new Date().toISOString(),T2=au2.transfer,ch=[];
-    ["robot","manual"].forEach(function(side){var iv=q('.aV[data-side="'+side+'"]'),ip=q('.aP[data-side="'+side+'"]'),st2=stats(au2,side),d=0;
+    [as].forEach(function(side){var iv=q('.aV[data-side="'+side+'"]'),ip=q('.aP[data-side="'+side+'"]'),st2=stats(au2,side),d=0;
       if(iv&&iv.value!==iv.defaultValue&&isFinite(+iv.value))d=+iv.value-st2.current;
       else if(ip&&ip.value!==ip.defaultValue&&isFinite(+ip.value))d=+ip.value-st2.pnl;
       d=Math.round(d*100)/100;if(d){(T2.adjs=T2.adjs||[]).push({t:now2,side:side,delta:d});ch.push((side==="robot"?"robot ":"manuál ")+usd(d,true))}});
     b.disabled=true;
-    Promise.all([persistSettings(au2)].concat(ch.length||invCh?[persistTransfer(au2)]:[])).then(function(){renderAdmin();renderMain();toast("Účet "+au2.username+" uložen."+(ch.length?" Úprava: "+ch.join(", ")+".":""))}).catch(function(e){fail(e);b.disabled=false});
+    Promise.all([persistSettings(au2)].concat(ch.length||invCh?[persistTransfer(au2)]:[])).then(function(){renderAdmin();keepRowVals(au2.id,oth2);renderMain();toast("Účet "+au2.username+": "+(as==="robot"?"robotické":"manuální")+" obchodování uloženo."+(ch.length?" Úprava: "+ch.join(", ")+".":""))}).catch(function(e){fail(e);b.disabled=false});
     return}  /* po zavření Správy účtů se zobrazí vybraný účet */
   if(x==="pw"){adminOpen=false;return renderPw()}
   if(x==="logout")return logout();
