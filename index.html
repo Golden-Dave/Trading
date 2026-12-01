@@ -1461,7 +1461,7 @@ function adminAcctsHTML(){
       (ra?'<tr class="raskrow"><td colspan="7"><span class="rask">Opravdu resetovat <b>'+(ra==="robot"?"robotické":"manuální")+' obchodování</b> účtu <b>'+esc(u.username)+'</b>? Smažou se jeho převody, žádosti a ruční úpravy; půjde do něj jen zadaná Počáteční investice (k začátku vyhodnocení). '+(ra==="robot"?"Manuální":"Robotické")+' obchodování zůstane beze změny.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-side="'+ra+'" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
   return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Vklad $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-   '<p class="hint"><b style="color:var(--blue)">R</b> / modrý rámeček = robotické, <b style="color:var(--orange)">M</b> / oranžový rámeček = manuální obchodování.</p></div>';
+   '<p class="hint"><b style="color:var(--blue)">R</b> / modrý rámeček = robotické, <b style="color:var(--orange)">M</b> / oranžový rámeček = manuální obchody.</p></div>';
 }
 function adminRHistHTML(){
   var TYP=function(r){var st={robot:"robotické",manual:"manuální"};return r.to==="bank"?"Převod na účet":r.from==="wallet"?"Investovat · "+st[r.to]:"Převod do peněženky · "+st[r.from]};
