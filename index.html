@@ -918,10 +918,10 @@ function initCharts(){
 function niceStep(r){if(r<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
 function viewObch(u,side,st){
   var per=ui[side].tper;
-  var head='<div class="ctrls">'+seg(side,"tscope",[["all","Vše"],["own","Vlastní"]])+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>';
+  var head='<div class="ctrls">'+seg(side,"tscope",[["all","Vše"],["own","Od vkladu"]])+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>';
   /* Vše: statistika ze všech obchodů v datech od začátku obchodování zdrojového účtu (stejný výpočet jako
      po začátku vyhodnocení – denní koeficient, % úročená – jako by investice uživatele byla vložená od prvního obchodu).
-     Vlastní: jen obchody od začátku vyhodnocení účtu uživatele. */
+     Od vkladu: jen obchody od začátku vyhodnocení účtu uživatele (data vkladu). */
   if(ui[side].tscope==="all"){
     var all=(u.trades[side]||[]).slice().sort(function(a,b){return new Date(a.t)-new Date(b.t)});
     if(all.length){var B=st.base>0?st.base:1,pm0=all.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
