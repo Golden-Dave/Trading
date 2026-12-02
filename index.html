@@ -498,13 +498,15 @@ async function setUserPw(u,newPw){var cur=(SEC[u.id]||{}).cur;if(!cur)throw {cod
   await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
   var c=await sec.auth().signInWithEmailAndPassword(emailOf(u.username),cur);await c.user.updatePassword(newPw);await sec.auth().signOut();
   await secSave(u.id,{cur:newPw})}
-function persistSettings(u){if(DEMO)return Promise.resolve();return userRef(u.id).update({settings:u.settings}).catch(fail)}
+/* zápis do Firestore: i chyba vyhozená hned při volání (např. neplatná data) skončí hlášením, ne tichým selháním */
+function save(fn){try{return Promise.resolve(fn()).catch(fail)}catch(e){fail(e);return Promise.resolve()}}
+function persistSettings(u){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).update({settings:u.settings})})}
 /* před potvrzením žádosti správcem načte převody uživatele znovu z databáze (uživatel ji mohl mezitím zrušit) */
 async function freshTransfer(u){if(DEMO)return u.transfer;var doc=await userRef(u.id).get(),d=doc.exists?doc.data():{},df=defaults();
   var t=Object.assign(df.transfer,d.transfer&&Array.isArray(d.transfer.moves)?{}:{moves:null},d.transfer||{});
   ["slRobot","slManual","tpRobot","tpManual","slUnit"].forEach(function(k){delete t[k]});u.transfer=t;return t}
-function persistTransfer(u){if(DEMO)return Promise.resolve();return userRef(u.id).update({transfer:u.transfer}).catch(fail)}
-function persistTrades(u,side){if(DEMO)return Promise.resolve();return userRef(u.id).collection("trades").doc(side).set({items:u.trades[side]}).catch(fail)}
+function persistTransfer(u){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).update({transfer:u.transfer})})}
+function persistTrades(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({items:u.trades[side]})})}
 /* účet bez odkazu (založený dřív s prázdnými odkazy) bere data z výchozích odkazů */
 function withUrls(S){if(!S.robotUrl)S.robotUrl=DEF_URL.robot;if(!S.manualUrl)S.manualUrl=DEF_URL.manual;return S}
 async function loadUserFull(doc){
@@ -1340,7 +1342,8 @@ function parseTrades(txt){
     }else if(!other&&isFinite(pips)&&isFinite(lots)&&lots>0){profit=pips*lots}  /* zisk skrytý: u zlata 1 pip × 1 lot = 1 USD */
     else if(other&&col.pct!=null&&r[col.pct]!==""&&isFinite(toNum(r[col.pct]))){profit=0}  /* jiný symbol bez zisku v penězích: počítá se jen jeho % */
     else continue;
-    var o={t:dt.toISOString(),side:/sell|prodej/.test(type)?"sell":"buy",lots:isFinite(lots)?lots:0,pips:isFinite(pips)?Math.round(pips*10)/10:0,profit:Math.round(profit*100)/100,pct:col.pct!=null&&r[col.pct]!==""?toNum(r[col.pct]):undefined};
+    var o={t:dt.toISOString(),side:/sell|prodej/.test(type)?"sell":"buy",lots:isFinite(lots)?lots:0,pips:isFinite(pips)?Math.round(pips*10)/10:0,profit:Math.round(profit*100)/100};
+    if(col.pct!=null&&r[col.pct]!==""&&isFinite(toNum(r[col.pct])))o.pct=toNum(r[col.pct]);  /* bez % pole vůbec nevznikne – Firestore hodnotu undefined odmítne */
     if(odt)o.o=odt.toISOString();
     if(other){o.sym=symb.toUpperCase();o.lots=0;o.pips=0}  /* jiné symboly než XAUUSD se do Lot a Pips nepočítají */
     res.push(o);
@@ -1620,7 +1623,9 @@ async function adminClick(e){
     var ft;try{ft=parseTrades(await file.text())}catch(err){ft=[]}
     if(!ft.length){var em="V souboru "+file.name+" nejsou žádné obchody. Tabulka musí mít sloupce s časem a ziskem nebo pipy.";msg(em,fsd);toast(em);return}
     var fb=sel.trades[fsd].length;sel.trades[fsd]=ft;sel.settings[fsd+"Src"]="file";
-    await persistSettings(sel);await persistTrades(sel,fsd);await shareSource(sel,fsd);stampUpd();renderAdmin();renderMain();
+    var flbl=b.textContent;b.disabled=true;b.textContent="Ukládám…";
+    try{await persistSettings(sel);await persistTrades(sel,fsd);await shareSource(sel,fsd)}catch(err){fail(err)}
+    b.disabled=false;b.textContent=flbl;stampUpd();renderAdmin();renderMain();
     var fm="Ručně aktualizováno ("+nm+"): "+ft.length+" obchodů ze souboru "+file.name+", dříve "+fb+".";msg(fm,fsd);toast(fm);return;
   }
 }
