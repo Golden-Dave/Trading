@@ -510,7 +510,33 @@ async function freshTransfer(u){if(DEMO)return u.transfer;var doc=await userRef(
   var t=Object.assign(df.transfer,d.transfer&&Array.isArray(d.transfer.moves)?{}:{moves:null},d.transfer||{});
   ["slRobot","slManual","tpRobot","tpManual","slUnit"].forEach(function(k){delete t[k]});u.transfer=t;return t}
 function persistTransfer(u){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).update({transfer:u.transfer})})}
-function persistTrades(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({items:u.trades[side]})})}
+function persistTrades(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({items:u.trades[side],extra:xtra(u)[side]||[]})})}
+/* obchody doplněné ručně ze souboru CSV k automatickému zdroji (u.extra.robot / u.extra.manual) – ukládají se k obchodům v poli extra */
+function persistExtra(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({extra:xtra(u)[side]||[]},{merge:true})})}
+function xtra(u){return u.extra||(u.extra={robot:[],manual:[]})}
+function byT(a,b){return new Date(a.t)-new Date(b.t)}
+function lastT(tr){var m=0;(tr||[]).forEach(function(o){var x=new Date(o.t).getTime();if(x>m)m=x});return m}
+/* k obchodům ze zdroje přidá ručně doplněné obchody, které jsou novější než poslední obchod zdroje;
+   starší (zdroj je mezitím už obsahuje) se z doplněných vyřadí */
+function withExtra(u,side,base){var X=xtra(u),ex=X[side]||[];if(!ex.length)return base;
+  var lt=lastT(base),keep=ex.filter(function(o){return new Date(o.t).getTime()>lt});
+  if(keep.length!==ex.length){X[side]=keep;u._xdirty=true}
+  return keep.length?base.concat(keep).sort(byT):base}
+/* Doplní % výnosu obchodům bez něj (CSV z veřejného výpisu nemá sloupec Gain): zůstatek zdrojového účtu se odvodí
+   z posledního dne s procenty (zisk dne / % dne), dál se posouvá o zisky. % se počítá vůči zůstatku na začátku dne,
+   stejně jako u automatického zdroje. Když stávající data procenta nemají, nic se nedoplňuje. */
+function fillPct(base,add){
+  var has=function(o){return typeof o.pct==="number"&&isFinite(o.pct)};
+  if(!add.some(function(o){return !has(o)})||!base.length||!base.every(has))return;
+  var b=base.slice().sort(byT),days={},order=[];
+  b.forEach(function(o){var d=new Date(o.t),k=d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();if(!days[k]){days[k]={p:0,g:0};order.push(k)}days[k].p+=+o.profit||0;days[k].g+=o.pct});
+  var bal=NaN,after=0;
+  for(var i=order.length-1;i>=0;i--){var D=days[order[i]];if(Math.abs(D.g)>1e-9&&D.p/D.g>0){bal=D.p/D.g*100+D.p+after;break}after+=D.p}
+  if(!(bal>0))return;
+  var dk="",ds=bal;
+  add.slice().sort(byT).forEach(function(o){var d=new Date(o.t),k=d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();if(k!==dk){dk=k;ds=bal}
+    if(!has(o))o.pct=Math.round((+o.profit||0)/ds*100*1e5)/1e5;bal+=+o.profit||0});
+}
 /* účet bez odkazu (založený dřív s prázdnými odkazy) bere data z výchozích odkazů */
 function withUrls(S){if(!S.robotUrl)S.robotUrl=DEF_URL.robot;if(!S.manualUrl)S.manualUrl=DEF_URL.manual;return S}
 async function loadUserFull(doc){
@@ -518,7 +544,8 @@ async function loadUserFull(doc){
   var u={id:doc.id,username:d.username,isAdmin:!!d.isAdmin,settings:withUrls(Object.assign(df.settings,d.settings||{})),transfer:Object.assign(df.transfer,d.transfer&&Array.isArray(d.transfer.moves)?{}:{moves:null},d.transfer||{}),trades:{robot:[],manual:[]}};
   ["slRobot","slManual","tpRobot","tpManual","slUnit"].forEach(function(k){delete u.transfer[k]}); /* Stop loss zrušen */
   var ts=await userRef(doc.id).collection("trades").get();
-  ts.forEach(function(t){if(u.trades[t.id])u.trades[t.id]=t.data().items||[]});
+  ts.forEach(function(t){if(u.trades[t.id]){var td=t.data();u.trades[t.id]=td.items||[];xtra(u)[t.id]=Array.isArray(td.extra)?td.extra:[]}});
+  ["robot","manual"].forEach(function(sd){u.trades[sd]=withExtra(u,sd,u.trades[sd])});
   return u;
 }
 function errText(e){
@@ -1596,7 +1623,7 @@ async function adminClick(e){
   if(x==="del")return arm(b,"del","Opravdu smazat "+sel.username+"?",async function(){
     try{await userRef(sel.id).collection("trades").doc("robot").delete();await userRef(sel.id).collection("trades").doc("manual").delete();await userRef(sel.id).delete()}catch(err){return fail(err)}
     DB.users=DB.users.filter(function(u){return u.id!==sel.id});if(viewId===sel.id)viewId=null;adminSel=me().id;renderAdmin();renderMain();toast("Účet "+sel.username+" smazán.")});
-  if(x==="clr"){var side=b.dataset.side;return arm(b,"clr"+side,"Opravdu smazat ("+(side==="robot"?"robot":"manuál")+")?",async function(){sel.trades[side]=[];await persistTrades(sel,side);renderAdmin();renderMain();toast("Obchody smazány.")})}
+  if(x==="clr"){var side=b.dataset.side;return arm(b,"clr"+side,"Opravdu smazat ("+(side==="robot"?"robot":"manuál")+")?",async function(){sel.trades[side]=[];xtra(sel)[side]=[];await persistTrades(sel,side);renderAdmin();renderMain();toast("Obchody smazány.")})}
   if(x==="export"){var s=JSON.stringify({app:"xau-usd",created:new Date().toISOString(),users:DB.users.map(function(u){return {username:u.username,settings:u.settings,transfer:u.transfer,trades:u.trades}})});
     var dd=new Date(),fn="xau-zaloha-"+dd.getFullYear()+"-"+pad(dd.getMonth()+1)+"-"+pad(dd.getDate())+"-"+pad(dd.getHours())+pad(dd.getMinutes())+".json";
     /* telefon: nabídka Sdílet → „Uložit do Souborů“, aby bylo jasné, kam se záloha uloží */
@@ -1630,11 +1657,18 @@ async function adminClick(e){
     if(!file){toast("Nejdřív klikněte do kolonky a vyberte soubor CSV.");return}
     var ft;try{ft=parseTrades(await file.text())}catch(err){ft=[]}
     if(!ft.length){var em="V souboru "+file.name+" nejsou žádné obchody. Tabulka musí mít sloupce s časem a ziskem nebo pipy.";msg(em,fsd);toast(em);return}
-    var fb=sel.trades[fsd].length;sel.trades[fsd]=ft;sel.settings[fsd+"Src"]="file";
+    /* soubor obchody jen doplní: přidají se ty, které jsou novější než poslední načtený obchod, a dostanou % výnosu
+       stejně jako obchody z automatického zdroje; automatické stahování běží dál a doplněné obchody nahradí, až je bude mít */
+    var cur=sel.trades[fsd]||[],lt=lastT(cur),add=ft.filter(function(o){return new Date(o.t).getTime()>lt}).sort(byT);
+    if(!add.length){var nm0="Soubor "+file.name+" neobsahuje žádné obchody novější než poslední načtený"+(lt?" ("+dmy(new Date(lt))+" "+pad(new Date(lt).getHours())+":"+pad(new Date(lt).getMinutes())+")":"")+". Nic se nezměnilo.";msg(nm0,fsd);toast(nm0);return}
+    fillPct(cur,add);
+    var fb=cur.length,fileMode=sel.settings[fsd+"Src"]==="file";
+    if(fileMode)sel.trades[fsd]=cur.concat(add).sort(byT);
+    else{var X=xtra(sel);X[fsd]=(X[fsd]||[]).filter(function(o){return new Date(o.t).getTime()<=lt}).concat(add);sel.trades[fsd]=cur.concat(add).sort(byT)}
     busy["updf"+fsd]=1;b.disabled=true;b.classList.add("busy");
-    try{await persistSettings(sel);await persistTrades(sel,fsd);await shareSource(sel,fsd)}catch(err){fail(err)}
+    try{if(fileMode)await persistTrades(sel,fsd);else await persistExtra(sel,fsd);await shareSource(sel,fsd)}catch(err){fail(err)}
     delete busy["updf"+fsd];stampUpd();renderAdmin();renderMain();
-    var fm="Ručně aktualizováno ("+nm+"): "+ft.length+" obchodů ze souboru "+file.name+", dříve "+fb+".";msg(fm,fsd);toast(fm);return;
+    var d0=new Date(add[0].t),fm="Doplněno ("+nm+"): "+add.length+" nových obchodů ze souboru "+file.name+" (od "+dmy(d0)+" "+pad(d0.getHours())+":"+pad(d0.getMinutes())+"), celkem "+sel.trades[fsd].length+", dříve "+fb+".";msg(fm,fsd);toast(fm);return;
   }
 }
 async function fetchTrades(url){
@@ -1645,13 +1679,13 @@ async function fetchTrades(url){
 /* Obchody načtené z odkazu se neukládají do databáze – při každém otevření a každou celou hodinu se načtou znovu. */
 /* Zdroje dat jsou společné pro všechny účty: odkazy, ruční nahrání souboru i jeho obchody se přenesou na každý účet.
    Účty se liší jen začátkem vyhodnocení, kapitálem, koeficienty a převodem. */
-function srcKey(u,side){var S=u.settings,t=u.trades[side]||[];return [S[side+"Url"],S[side+"Src"]||"",S[side+"Src"]==="file"?t.length+"|"+(t.length?t[t.length-1].t:""):""].join("¦")}
+function srcKey(u,side){var S=u.settings,t=u.trades[side]||[],x=xtra(u)[side]||[];return [S[side+"Url"],S[side+"Src"]||"",S[side+"Src"]==="file"?t.length+"|"+(t.length?t[t.length-1].t:""):"",x.length+"|"+lastT(x)].join("¦")}
 async function shareSource(from,side,only){
   var jobs=[];
   DB.users.forEach(function(u){if(u===from||(only&&only!==u))return;if(srcKey(u,side)===srcKey(from,side))return;
-    var S=u.settings,F=from.settings;S[side+"Url"]=F[side+"Url"];
+    var S=u.settings,F=from.settings;S[side+"Url"]=F[side+"Url"];xtra(u)[side]=(xtra(from)[side]||[]).slice();
     if(F[side+"Src"]==="file"){S[side+"Src"]="file";u.trades[side]=from.trades[side].slice();jobs.push(persistTrades(u,side))}
-    else{delete S[side+"Src"];u.trades[side]=from.trades[side].slice()}
+    else{delete S[side+"Src"];u.trades[side]=from.trades[side].slice();jobs.push(persistExtra(u,side))}
     jobs.push(persistSettings(u))});
   await Promise.all(jobs);
 }
@@ -1661,11 +1695,11 @@ async function refreshFrom(sel,side,url){
   try{t=await fetchTrades(url)}
   catch(err){return {ok:false,msg:"Odkaz se nepodařilo načíst automaticky. Web odkazu (např. Myfxbook) nepovoluje čtení z jiné stránky. Použijte odkaz na soubor s obchody v repozitáři, nebo nahrajte soubor CSV v části Ruční aktualizace."}}
   if(!t.length)return {ok:false,msg:"Odkaz se načetl, ale nejsou v něm žádné obchody v tabulce s časem a ziskem nebo pipy."};
-  var before=sel.trades[side].length;sel.trades[side]=t;
+  var before=sel.trades[side].length;sel.trades[side]=withExtra(sel,side,t);if(sel._xdirty){sel._xdirty=false;await persistExtra(sel,side)}
   if(sel.settings[side+"Src"]==="file"){delete sel.settings[side+"Src"];await persistSettings(sel)}
   await shareSource(sel,side);
   stampUpd();renderAdmin();renderMain();
-  var m="Aktualizováno ("+(side==="robot"?"robot":"manuál")+"): "+t.length+" obchodů, dříve "+before+".";
+  var nx=sel.trades[side].length-t.length,m="Aktualizováno ("+(side==="robot"?"robot":"manuál")+"): "+t.length+" obchodů"+(nx>0?" + "+nx+" ručně doplněných":"")+", dříve "+before+".";
   msg(m,side);toast(m);return {ok:true};
 }
 var lastUpd="",hourTimer=null;
@@ -1679,9 +1713,10 @@ async function autoRefresh(){
       if(!/^https?:\/\//i.test(url)||u.settings[side+"Src"]==="file")continue;
       if(!(url in cache)){try{cache[url]=await fetchTrades(url)}catch(e){cache[url]=null}}
       var t=cache[url];if(!t||!t.length)continue;any=true;
-      var cur=u.trades[side]||[];
-      if(cur.length===t.length&&cur.length&&cur[cur.length-1].t===t[t.length-1].t)continue;
-      u.trades[side]=t;changed=true;
+      var cur=u.trades[side]||[],nt=withExtra(u,side,t);
+      if(u._xdirty){u._xdirty=false;persistExtra(u,side)}
+      if(cur.length===nt.length&&cur.length&&cur[cur.length-1].t===nt[nt.length-1].t)continue;
+      u.trades[side]=nt;changed=true;
     }}
   if(any)stampUpd();
   loadGaps();
