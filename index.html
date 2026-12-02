@@ -1324,13 +1324,15 @@ function parseTrades(txt){
         if(/^swap/.test(c))col.swap=j;
         if(/close.?price/.test(c))col.cprice=j;else if(/open.?price/.test(c))col.oprice=j;else if(/^price$|^cena$/.test(c))col.price.push(j);
       });
+      /* tabulka otevřených obchodů (má Open Date, ale žádné datum uzavření) – obchody ještě neskončily, nenačítají se */
+      col.open=col.close==null&&low.some(function(c){return /open.?(time|date)/.test(c)});
       if(col.close==null&&col.time.length>1)col.close=col.time[col.time.length-1];
       if(col.close==null)col.close=col.time[0];
       if(col.oprice==null&&col.price.length)col.oprice=col.price[0];
       if(col.cprice==null&&col.price.length>1)col.cprice=col.price[col.price.length-1];
       continue;
     }
-    if(!col)continue;
+    if(!col||col.open)continue;
     var type=col.type!=null?String(r[col.type]||"").toLowerCase():"";
     if(col.type!=null&&!/buy|sell|nákup|prodej/.test(type))continue;
     var symb=col.sym!=null?String(r[col.sym]||"").trim():"",other=col.sym!=null&&!/xau|gold/i.test(symb);
