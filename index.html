@@ -331,6 +331,10 @@ div.f{display:flex;flex-direction:column;gap:.3em;font-size:.82em;color:var(--mu
 .hint.sec{grid-column:1/-1;margin:0}
 input.pick{cursor:pointer;text-overflow:ellipsis}
 .act:disabled{opacity:.6;cursor:wait}
+/* probíhající aktualizace: tlačítko zeleně bliká */
+.act.busy,.act.busy:disabled{opacity:1;border-color:#3dffa0;color:#3dffa0;animation:updblink .9s ease-in-out infinite}
+@keyframes updblink{50%{background:#15b866;color:#04140b;box-shadow:0 0 .8em rgba(53,242,154,.6)}}
+@media (prefers-reduced-motion:reduce){.act.busy{animation-duration:2.4s}}
 .agrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;margin-top:14px}
 /* Správa: menu a okna */
 .rs{font-weight:700}.rs.ok{color:var(--win,#35f29a)}.rs.rej{color:var(--loss)}.rs.cn{color:var(--muted)}.rhist small{color:var(--muted);margin-left:.3em}
@@ -1478,14 +1482,16 @@ function adminRHistHTML(){
     '<td data-l="Částka" style="text-align:right">'+usd(r.amount)+'</td><td data-l="Výsledek">'+(ST[r.status]||esc(r.status))+' <small>'+fmt(r.done)+'</small></td></tr>'}).join("")+
    '</tbody></table></div><p class="hint">Záznam se vede od 29. 11. 2026.</p></div>';
 }
+var busy={}; /* právě probíhající aktualizace (upd|updf + strana) – tlačítko bliká i po překreslení */
+function bz(k){return busy[k]?' busy" disabled="':""}
 function adminSrcHTML(){var S=me().settings;
   return '<div class="box"><div class="grid2">'+
     '<h4 class="sec">Automatické aktualizace</h4>'+
-    '<div class="f"><span class="lrow"><label for="eRU">Odkaz – Robotické obchody</label><button type="button" class="act mini" data-x="upd" data-side="robot">Aktualizovat</button></span><input type="url" id="eRU" value="'+esc(S.robotUrl)+'" placeholder="https://…"></div>'+
-    '<div class="f"><span class="lrow"><label for="eMU">Odkaz – Manuální obchody</label><button type="button" class="act mini" data-x="upd" data-side="manual">Aktualizovat</button></span><input type="url" id="eMU" value="'+esc(S.manualUrl)+'" placeholder="https://…"></div>'+
+    '<div class="f"><span class="lrow"><label for="eRU">Odkaz – Robotické obchody</label><button type="button" class="act mini'+bz("updrobot")+'" data-x="upd" data-side="robot">Aktualizovat</button></span><input type="url" id="eRU" value="'+esc(S.robotUrl)+'" placeholder="https://…"></div>'+
+    '<div class="f"><span class="lrow"><label for="eMU">Odkaz – Manuální obchody</label><button type="button" class="act mini'+bz("updmanual")+'" data-x="upd" data-side="manual">Aktualizovat</button></span><input type="url" id="eMU" value="'+esc(S.manualUrl)+'" placeholder="https://…"></div>'+
     '<h4 class="sec">Ruční aktualizace</h4>'+
-    '<div class="f"><span class="lrow"><label for="fT_robot">Soubor CSV – Robotické obchody</label><button type="button" class="act mini" data-x="updf" data-side="robot">Aktualizovat</button></span><input type="text" class="pick" id="fT_robot" data-side="robot" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_robot" data-side="robot" accept=".csv,text/csv" hidden></div>'+
-    '<div class="f"><span class="lrow"><label for="fT_manual">Soubor CSV – Manuální obchody</label><button type="button" class="act mini" data-x="updf" data-side="manual">Aktualizovat</button></span><input type="text" class="pick" id="fT_manual" data-side="manual" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_manual" data-side="manual" accept=".csv,text/csv" hidden></div>'+
+    '<div class="f"><span class="lrow"><label for="fT_robot">Soubor CSV – Robotické obchody</label><button type="button" class="act mini'+bz("updfrobot")+'" data-x="updf" data-side="robot">Aktualizovat</button></span><input type="text" class="pick" id="fT_robot" data-side="robot" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_robot" data-side="robot" accept=".csv,text/csv" hidden></div>'+
+    '<div class="f"><span class="lrow"><label for="fT_manual">Soubor CSV – Manuální obchody</label><button type="button" class="act mini'+bz("updfmanual")+'" data-x="updf" data-side="manual">Aktualizovat</button></span><input type="text" class="pick" id="fT_manual" data-side="manual" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_manual" data-side="manual" accept=".csv,text/csv" hidden></div>'+
    '</div><div class="grid2 smsgs"><p class="hint" id="iMsg_robot">'+esc(srcMsg.robot)+'</p><p class="hint" id="iMsg_manual">'+esc(srcMsg.manual)+'</p></div></div>';
 }
 function adminBkHTML(){
@@ -1611,9 +1617,9 @@ async function adminClick(e){
     var us=b.dataset.side,uu=val(us==="robot"?"eRU":"eMU").trim();
     if(!/^https?:\/\//i.test(uu)){toast("Nejdřív zadejte odkaz začínající https://");return}
     if(sel.settings[us==="robot"?"robotUrl":"manualUrl"]!==uu){sel.settings[us==="robot"?"robotUrl":"manualUrl"]=uu;persistSettings(sel)}
-    var lbl=b.textContent;b.disabled=true;b.textContent="Načítám…";
-    var res=await refreshFrom(sel,us,uu);
-    b.disabled=false;b.textContent=lbl;
+    busy["upd"+us]=1;b.disabled=true;b.classList.add("busy");
+    var res;try{res=await refreshFrom(sel,us,uu)}catch(err){res={ok:false,msg:"Aktualizace se nezdařila: "+errText(err)}}
+    delete busy["upd"+us];renderAdmin();
     if(!res.ok){var t=msg(res.msg,us);toast(res.msg);if(t)t.scrollIntoView({behavior:"smooth",block:"center"})}
     return;
   }
@@ -1623,9 +1629,9 @@ async function adminClick(e){
     var ft;try{ft=parseTrades(await file.text())}catch(err){ft=[]}
     if(!ft.length){var em="V souboru "+file.name+" nejsou žádné obchody. Tabulka musí mít sloupce s časem a ziskem nebo pipy.";msg(em,fsd);toast(em);return}
     var fb=sel.trades[fsd].length;sel.trades[fsd]=ft;sel.settings[fsd+"Src"]="file";
-    var flbl=b.textContent;b.disabled=true;b.textContent="Ukládám…";
+    busy["updf"+fsd]=1;b.disabled=true;b.classList.add("busy");
     try{await persistSettings(sel);await persistTrades(sel,fsd);await shareSource(sel,fsd)}catch(err){fail(err)}
-    b.disabled=false;b.textContent=flbl;stampUpd();renderAdmin();renderMain();
+    delete busy["updf"+fsd];stampUpd();renderAdmin();renderMain();
     var fm="Ručně aktualizováno ("+nm+"): "+ft.length+" obchodů ze souboru "+file.name+", dříve "+fb+".";msg(fm,fsd);toast(fm);return;
   }
 }
