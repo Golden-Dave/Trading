@@ -1245,7 +1245,10 @@ app.addEventListener("click",function(e){
     if(!me().isAdmin&&!u.settings.demo)u.transfer.lastChange={t:mv.t,kind:"move",from:fr,to:to,amount:amt};  /* Demo účet: bez hlášení správci */
     persistTransfer(u);renderMain();toast("Převedeno "+usd(amt)+" ("+moveTxt(mv,true)+").")}
 });
-app.addEventListener("submit",function(e){if(e.target.closest(".prevf"))e.preventDefault()});
+app.addEventListener("submit",function(e){if(e.target.closest(".prevf"))e.preventDefault();
+  /* Demo vklad: formulář se nikdy neodesílá (jinak by se načetla úvodní stránka) – Enter uloží jako tlačítko Uložit */
+  var dv=e.target.closest(".dvk");if(dv){e.preventDefault();var sb=dv.querySelector('[data-a="dvsave"]');if(sb)sb.click()}});
+app.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.closest(".dvk")){e.preventDefault();var sb=e.target.closest(".dvk").querySelector('[data-a="dvsave"]');if(sb)sb.click()}});
 /* Převod: tlačítko Proveď zezelená, když je zadaná částka */
 function updDirty(){var T=viewed().transfer;
   app.querySelectorAll(".prevf").forEach(function(f){
