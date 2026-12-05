@@ -474,6 +474,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .acctmain{display:grid;gap:12px;align-content:start}
 .acctbox .about{width:auto;padding:0}
 .acctback{justify-self:start}
+/* tlačítka v okně Účet: Změnit heslo a Odhlásit vedle sebe, Napsat správci pod Změnit heslo */
+.acctbtns{display:grid;grid-template-columns:max-content max-content;gap:10px;justify-content:start}.acctbtns .act{justify-self:stretch;margin:0}
 .msgbox{display:grid;gap:10px}.msgbox textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:6em;font:inherit;padding:.5em .7em}
 .msgbox .act.go{background:#15b866;border-color:#3dffa0;color:#04140b}
 .msgsent .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-bottom:4px}
@@ -1489,7 +1491,7 @@ function acctMsgHTML(m){
 function renderAcct(){
   ensureOv();var m=me();
   ov.innerHTML='<div class="pwbox acctbox" role="dialog" aria-label="Účet"><div class="acctmain"><h3>Účet</h3>'+acctLine(m)+
-   '<div class="row"><button class="act" data-x="pw">Změnit heslo</button>'+(m.isAdmin?'':'<button class="act" data-x="msgopen">Napsat správci</button>')+'<button class="act" data-x="logout">Odhlásit</button></div>'+
+   '<div class="row acctbtns"><button class="act" data-x="pw">Změnit heslo</button><button class="act" data-x="logout">Odhlásit</button>'+(m.isAdmin?'':'<button class="act" data-x="msgopen">Napsat správci</button>')+'</div>'+
    (m.isAdmin?'':acctMsgHTML(m))+'</div>'+ABOUT+'<button class="act acctback" data-x="close">Zpět</button></div>';
 }
 function renderPw(){
