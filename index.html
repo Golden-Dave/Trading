@@ -1482,9 +1482,12 @@ function changesHTML(){var l=DB.users.filter(function(u){return newChange(u)&&!u
 var acctMsg=false;
 function msgs(u){var T=u.transfer;if(!Array.isArray(T.msgs))T.msgs=[];return T.msgs}
 function unreadMsgs(u){return msgs(u).filter(function(x){return !x.read})}
+/* eviduje se jen poslední přečtená zpráva a všechny nepřečtené – starší přečtené se odstraní */
+function pruneMsgs(u){var l=msgs(u),last=null;l.forEach(function(x){if(x.read&&(!last||x.t>last.t))last=x});
+  var keep=l.filter(function(x){return !x.read||x===last});if(keep.length!==l.length)u.transfer.msgs=keep;return u.transfer.msgs}
 function hm(d){return dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function acctMsgHTML(m){
-  var sent=msgs(m).slice(-5).reverse().map(function(x){return '<li><span class="msgmeta">'+hm(new Date(x.t))+' · '+(x.read?'<span class="ok">přečteno '+dmy(new Date(x.read))+'</span>':'<span class="wait">zatím nepřečteno</span>')+'</span><span class="msgtxt">'+esc(x.text)+'</span></li>'}).join("");
+  var sent=pruneMsgs(m).slice().reverse().map(function(x){return '<li><span class="msgmeta">'+hm(new Date(x.t))+' · '+(x.read?'<span class="ok">přečteno '+dmy(new Date(x.read))+'</span>':'<span class="wait">zatím nepřečteno</span>')+'</span><span class="msgtxt">'+esc(x.text)+'</span></li>'}).join("");
   return '<div class="msgbox">'+(acctMsg?'<label class="f" for="mTxt">Zpráva správci</label><textarea id="mTxt" rows="4" maxlength="2000" placeholder="Napište zprávu…"></textarea>'+
     '<div class="row"><button class="act go" data-x="msgsend">Odeslat</button><button class="act ghost" data-x="msgcancel">Zrušit</button></div>':'')+
     (sent?'<div class="msgsent"><div class="k">Odeslané zprávy</div><ul>'+sent+'</ul></div>':'')+'</div>'}
@@ -1771,10 +1774,10 @@ async function adminClick(e){
   if(x==="msgcancel"){acctMsg=false;return renderAcct()}
   if(x==="msgsend"){var mu=me(),tx=(document.getElementById("mTxt")||{}).value||"";tx=tx.trim();
     if(!tx){toast("Napište text zprávy.");return}
-    msgs(mu).push({t:new Date().toISOString(),text:tx.slice(0,2000),read:null});if(mu.transfer.msgs.length>50)mu.transfer.msgs=mu.transfer.msgs.slice(-50);
+    msgs(mu).push({t:new Date().toISOString(),text:tx.slice(0,2000),read:null});pruneMsgs(mu);if(mu.transfer.msgs.length>50)mu.transfer.msgs=mu.transfer.msgs.slice(-50);
     b.disabled=true;persistTransfer(mu).then(function(){acctMsg=false;renderAcct();toast("Zpráva odeslána správci.")});return}
   if(x==="msgread"){var ru=DB.users.find(function(u){return u.id===b.dataset.id}),rt=b.dataset.t;if(!ru)return;b.disabled=true;
-    freshTransfer(ru).then(function(){var mm=msgs(ru).find(function(q){return q.t===rt});if(mm&&!mm.read){mm.read=new Date().toISOString();persistTransfer(ru)}renderAdmin();setAlert()}).catch(function(e){fail(e);b.disabled=false});return}
+    freshTransfer(ru).then(function(){var mm=msgs(ru).find(function(q){return q.t===rt});if(mm&&!mm.read){mm.read=new Date().toISOString();pruneMsgs(ru);persistTransfer(ru)}renderAdmin();setAlert()}).catch(function(e){fail(e);b.disabled=false});return}
   if(x==="demo"){var du=DB.users.find(function(u){return u.id===b.dataset.id});if(!du)return;du.settings.demo=!du.settings.demo;b.disabled=true;
     persistSettings(du).then(function(){renderAdmin();renderMain();toast("Účet "+du.username+": režim Demo "+(du.settings.demo?"zapnut – převody bez potvrzení, v Investici lze měnit vklad a datum.":"vypnut."))});return}
   if(x==="udel"){delAsk=b.dataset.id;resetAsk=null;return renderAdmin()}
