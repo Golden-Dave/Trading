@@ -445,8 +445,6 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .ctbtn:hover{background:rgba(53,242,154,.22)}
 .ctbtn.low{border-color:#ffc233;color:#ffc233;background:rgba(255,194,51,.12)}
 .ctbtn.zero{border-color:#ff4d61;color:#ff4d61;background:rgba(255,77,97,.14)}
-.cttest{display:block;margin:.6em auto 0;white-space:nowrap}@media (max-width:700px){.cttest{margin-left:0}}
-.cttest.wait{border-color:#3dffa0;color:#3dffa0;animation:updblink .9s ease-in-out infinite}
 .ctnote{margin:.8em 0 0;font-size:13px;color:var(--muted)}
 @media (max-width:700px){.pwtab td.ctcell{border-left:0;text-align:left}}
 @media (max-width:700px){.pwtab thead{display:none}.pwtab,.pwtab tbody,.pwtab tr,.pwtab td{display:block}.pwtab tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
@@ -1647,7 +1645,7 @@ function adminPwHTML(m){
 }
 /* Pojistka (Copy Trading): jeden společný odpočet 30 dní. Termín je v secrets/{id správce}.ctDeadline, odeslání zapíše GitHub Actions
    (workflow copy-trading.yml) do ctSent. Email a Heslo účtu u providera jsou v secrets/{uid}.ctEmail / ctPass. */
-var CT_DAYS=30,CT_RUN_URL="https://github.com/Golden-Dave/Trading/actions/workflows/copy-trading.yml";
+var CT_DAYS=30;
 function ctState(){var best=null;Object.keys(SEC).forEach(function(k){var x=SEC[k]||{};if(x.ctDeadline&&(!best||x.ctDeadline>best.ctDeadline))best=x});return best}
 function ctLeft(){var b=ctState();return b?new Date(b.ctDeadline).getTime()-Date.now():null}
 function ctText(){var b=ctState(),ms=ctLeft();if(ms==null)return "Spustit "+CT_DAYS+" dní";
@@ -1655,10 +1653,7 @@ function ctText(){var b=ctState(),ms=ctLeft();if(ms==null)return "Spustit "+CT_D
   var m=Math.ceil(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
   return d?d+" d "+h+" h":h?h+" h "+mi+" min":mi+" min"}
 function ctBtn(){var ms=ctLeft(),cl=ms==null?"":ms<=0?" zero":ms<3*864e5?" low":"";
-  /* zkušební odeslání hned: zapíše žádost (ctSendNow) do secrets správce, GitHub Actions ji vyřídí při nejbližší kontrole (do pár minut) */
-  var x=SEC[me().id]||{},wait=x.ctSendNow&&x.ctSendNowDone!==x.ctSendNow;
-  return '<button type="button" class="act ctbtn'+cl+'" data-x="ctreset" title="Kliknutím nastavíte znovu '+CT_DAYS+' dní">'+ctText()+'</button>'+
-   '<button type="button" class="act mini cttest'+(wait?' wait':'')+'" data-x="'+(wait?'ctrun':'cttest')+'" title="'+(wait?'Čeká na kontrolu na GitHubu – kliknutím otevřete stránku, kde ji spustíte hned (Run workflow)':'Odešle zprávu Copy Trading hned všem účtům s vyplněným Emailem')+'">'+(wait?'Odesílá se…':'Odeslat hned')+'</button>'}
+  return '<button type="button" class="act ctbtn'+cl+'" data-x="ctreset" title="Kliknutím nastavíte znovu '+CT_DAYS+' dní">'+ctText()+'</button>'}
 function ctTick(){var b=document.querySelector(".ctbtn");if(!b)return;if(b.textContent!==ctText())b.parentNode.innerHTML=ctBtn()}
 setInterval(ctTick,30000);
 function ctChange(e){var t=e.target;if(!t.classList||!(t.classList.contains("ctE")||t.classList.contains("ctP")))return;
@@ -1811,16 +1806,6 @@ async function adminClick(e){
     b.disabled=true;
     Promise.all([persistSettings(ru),persistTransfer(ru)]).then(function(){renderAdmin();keepRowVals(ru.id,oth);renderMain();setAlert();toast("Účet "+ru.username+": "+(rs==="robot"?"robotické":"manuální")+" obchodování resetováno – přepočítáno od "+dmy(new Date(startOf(RS,rs)))+".")}).catch(function(e){fail(e);renderAdmin()});
     return}
-  if(x==="cttest"){var tm=me(),tx=SEC[tm.id]||{};
-    if(tx.ctSendNow&&tx.ctSendNowDone!==tx.ctSendNow){toast("Zkušební odeslání už čeká – GitHub ho vyřídí do pár minut.");return}
-    var cnt=Object.keys(SEC).filter(function(k){return ((SEC[k]||{}).ctEmail||"").trim()}).length;
-    if(!cnt){toast("Žádný účet nemá vyplněný Email – není komu poslat.");return}
-    return arm(b,"cttest","Opravdu poslat ("+cnt+")?",function(){var t0=new Date().toISOString();
-      /* naplánované kontroly GitHub často spouští se zpožděním (i desítky minut) – proto se rovnou otevře stránka,
-         kde stačí kliknout Run workflow a zprávy odejdou do minuty */
-      try{window.open(CT_RUN_URL,"_blank","noopener")}catch(e){}
-      secSave(tm.id,{ctSendNow:t0}).then(function(){renderAdmin();toast(secErr?"Uložení se nezdařilo – chybí pravidla Firestore.":"Odeslání zadáno ("+cnt+"). Na otevřené stránce GitHubu klikněte Run workflow → Run workflow – zprávy odejdou do minuty.")})})}
-  if(x==="ctrun"){try{window.open(CT_RUN_URL,"_blank","noopener")}catch(e){}return}
   if(x==="ctreset"){var cm=me();var dl=new Date(Date.now()+CT_DAYS*864e5).toISOString();
     /* starší termíny jiných správců se zruší, aby platil jen tento */
     var ps=Object.keys(SEC).filter(function(k){return k!==cm.id&&(SEC[k]||{}).ctDeadline}).map(function(k){return secSave(k,{ctDeadline:null,ctSent:null})});

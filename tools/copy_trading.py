@@ -6,7 +6,6 @@ Aplikace ukládá do Firestore (kolekce secrets):
 Když termín uplyne, odešle se každému účtu s vyplněným Emailem zpráva "Copy Trading"
 (text: Email, pod ním Heslo) ze schránky na Seznamu. Odeslání se zapíše do ctSent,
 takže se zprávy neposílají opakovaně; kliknutím na odpočet v aplikaci se vše nastaví znovu.
-Tlačítko „Odeslat hned“ zapíše secrets/{id správce}.ctSendNow – zprávy se pak pošlou při nejbližší kontrole (zkouška).
 Do výpisu běhu se nikdy nevypisují adresy ani hesla (výpisy mohou být veřejné).
 
 Tajné údaje repozitáře (Settings → Secrets and variables → Actions):
@@ -34,7 +33,7 @@ def main():
     now = datetime.now(timezone.utc)
 
     docs = [(d.id, d.to_dict() or {}) for d in db.collection("secrets").stream()]
-    rc = send_now(db, docs, now)
+    rc = 0
     holders = [(i, x) for i, x in docs if x.get("ctDeadline")]
     if not holders:
         print("Pojistka není spuštěná (žádný termín).")
@@ -92,28 +91,6 @@ def send_all(user, pw, todo):
                 fails += 1
                 warn(f"Zprávu pro jeden účet se nepodařilo odeslat ({type(e).__name__}).")
     return ok, fails
-
-def send_now(db, docs, now):
-    """Zkušební odeslání hned (tlačítko „Odeslat hned“ v aplikaci): správce zapíše ctSendNow, tady se vyřídí jednou."""
-    rc = 0
-    for hid, h in docs:
-        req = h.get("ctSendNow")
-        if not req or h.get("ctSendNowDone") == req:
-            continue
-        user, pw = smtp_login()
-        if not user:
-            print("::error::Zkušební odeslání: chybí SEZNAM_EMAIL / SEZNAM_PASSWORD.")
-            return 1
-        todo = [(i, x) for i, x in docs if (x.get("ctEmail") or "").strip()]
-        try:
-            ok, fails = send_all(user, pw, todo)
-        except Exception as e:  # např. špatné heslo ke schránce
-            print(f"::error::Zkušební odeslání se nepodařilo ({type(e).__name__}).")
-            ok, fails = [], len(todo)
-        db.collection("secrets").document(hid).update({"ctSendNowDone": req, "ctSendNowRes": {"ok": len(ok), "fail": fails, "t": now.isoformat()}})
-        print(f"Zkušební odeslání: odesláno {len(ok)} zpráv, nepodařilo se {fails}.")
-        rc = 1 if fails else rc
-    return rc
 
 if __name__ == "__main__":
     sys.exit(main())

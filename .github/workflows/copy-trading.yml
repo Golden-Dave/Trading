@@ -1,10 +1,10 @@
 name: Pojistka Copy Trading
-# Každých 5 minut (GitHub běhy obvykle o pár minut zpozdí) zkontroluje odpočet pojistky v aplikaci (Správa → Hesla účtů → Pojistka).
+# Každou hodinu (GitHub běhy často zpozdí) zkontroluje odpočet pojistky v aplikaci (Správa → Hesla účtů → Pojistka).
 # Když dojde na 0, pošle majitelům účtů jejich přihlašovací údaje k providerovi (zpráva "Copy Trading").
 # Podrobnosti a potřebné tajné údaje: tools/copy_trading.py
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
