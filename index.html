@@ -402,7 +402,10 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .oplist{display:grid;gap:8px}
 .opbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .opbtn:hover{border-color:var(--hi)}
-.opbtn[aria-pressed="true"]{border-color:var(--hi);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 .8em color-mix(in srgb,var(--c) 45%,transparent)}
+.opbtn[aria-pressed="true"]{border-color:var(--pc,var(--hi));background:color-mix(in srgb,var(--pc,var(--c)) 16%,transparent);box-shadow:0 0 .8em color-mix(in srgb,var(--pc,var(--c)) 45%,transparent)}
+.opbtn .opn{display:flex;align-items:center;gap:10px;color:var(--pc,var(--fg))}.opbtn:hover{border-color:var(--pc,var(--hi))}
+.pdot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--pc);box-shadow:0 0 .5em var(--pc)}
+.pcol{color:var(--pc);text-shadow:0 0 .5em color-mix(in srgb,var(--pc) 55%,transparent)}
 .optag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--muted);white-space:nowrap}
 .optag.wait{background:rgba(53,242,154,.15);color:#3dffa0}
 .slrow{display:flex;align-items:center;gap:14px;padding:6px 0}
@@ -904,11 +907,13 @@ function demoVkladTile(u,side,st){
 /* Profil a Stop loss (Investice, robotické obchodování). Změna od uživatele je jen žádost (transfer.optReqs [{t,side,key,value}]),
    kterou uvidí správce ve Správě a potvrdí nebo zamítne; do té doby platí původní hodnota. Správce a Demo účet mění hned.
    Platné hodnoty: transfer.opts[side] = {profile, sl}; výsledek poslední žádosti: transfer.optLast[side+"_"+key]. */
-var PROFILES=[["kons","Konzervativní"],["vyv","Vyvážený"],["dyn","Dynamický"],["agr","Agresivní"],["ext","Extrémní"]];
+/* barva profilu: Konzervativní zelená (smaragd), Vyvážený tyrkysová, Dynamický jantarová, Agresivní oranžová, Extrémní karmínová */
+var PROFILES=[["kons","Konzervativní","#2ee59d"],["vyv","Vyvážený","#22d3ee"],["dyn","Dynamický","#ffc233"],["agr","Agresivní","#ff8a1f"],["ext","Extrémní","#e8173f"]];
+function profColor(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[2]:""}
 var OPT_SIDES=["robot"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
 function optTxt(key,v){return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
-function optHtml(key,v){return v==null||v===""?"—":key==="profile"?esc(profName(v)):num(+v,0)+'<span class="un">%</span>'}
+function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':num(+v,0)+'<span class="un">%</span>'}
 function optWhat(key){return key==="profile"?"profil":"stop loss"}
 function optsOf(u,side){var o=u.transfer.opts;return o&&o[side]||{}}
 function optReqs(u){var T=u.transfer;if(!Array.isArray(T.optReqs))T.optReqs=[];return T.optReqs}
@@ -934,7 +939,7 @@ function renderOpt(){
   var u=viewed();if(!optSt||!u)return closeOpt();
   var side=optSt.side,key=optSt.key,cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),need=optNeedsOk(u),ttl=key==="profile"?"Profil":"Stop loss",body;
   if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
-    return '<button type="button" class="opbtn" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span>'+p[1]+'</span>'+
+    return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+'</span>'+
       (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===p[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
   else{var v=r?+r.value:cur!=null?+cur:0;
     body='<div class="slrow"><input type="range" class="slr" min="0" max="100" step="1" value="'+v+'" aria-label="Stop loss v %">'+
