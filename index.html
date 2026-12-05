@@ -1139,6 +1139,7 @@ function viewObch(u,side,st){
   var pm={};st.trades.forEach(function(t){var k=periodStart(new Date(t.t),per).getTime(),m=pm[k]||(pm[k]={hi:0,lo:0,dl:[]});
     var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):(st.base>0?t.adj/st.base*100:NaN);
     if(isFinite(pv)){m.hi=Math.max(m.hi,pv);m.lo=Math.min(m.lo,pv)}
+    var lt=(+t.lots||0)*(t.f==null?1:t.f);if(!t.sym&&lt>0)m.lmax=Math.max(m.lmax||0,lt);
     if(t.o){var du=new Date(t.t)-new Date(t.o);if(du>=0)m.dl.push(du)}});
   var mk=Object.keys(pm),cm=pm[curKey]||{hi:0,lo:0,dl:[]},avgOf=function(f){return mk.length?mk.reduce(function(a,k){return a+f(pm[k])},0)/mk.length:NaN};
   /* Pozice čas: medián doby držení – vlevo medián obchodů probíhajícího období,
@@ -1146,6 +1147,9 @@ function viewObch(u,side,st){
   var med=function(a){if(!a.length)return NaN;var s=a.slice().sort(function(x,y){return x-y}),i=s.length>>1;return s.length%2?s[i]:(s[i-1]+s[i])/2};
   var curMed=med(cm.dl),medAll=med(mk.map(function(k){return med(pm[k].dl)}).filter(isFinite));
   var hiAvg=avgOf(function(m){return m.hi}),loAvg=avgOf(function(m){return m.lo});
+  /* Loty: vlevo součet lotů probíhajícího období, vpravo průměr na období; Max. lot: největší pozice (jen XAUUSD, s koeficientem) */
+  var lotTxt=function(v){return isFinite(v)?num(v,2):"—"},lotSum=b.reduce(function(a,x){return a+(x.lots||0)},0);
+  var lmk=mk.filter(function(k){return pm[k].lmax>0}),lmAvg=lmk.length?lmk.reduce(function(a,k){return a+pm[k].lmax},0)/lmk.length:NaN;
   var sp=function(v){return '<span class="'+cls(v)+'">'+u1(v,"%")+'</span>'};
   return head+'<div class="tiles big six pairs">'+
    pairTile("Obchody",String(cur?cur.n:0),num(b.length?st.trades.length/b.length:NaN,1))+
@@ -1154,6 +1158,8 @@ function viewObch(u,side,st){
    pairTile("Pozice čas",isFinite(curMed)?durTxt(curMed):"—",isFinite(medAll)?durTxt(medAll):"—","Medián")+
    pairTile("Max. zisk",sp(cm.hi),sp(hiAvg))+
    pairTile("Max. ztráta",sp(cm.lo),sp(loAvg))+
+   pairTile("Loty",lotTxt(cur?cur.lots:0),lotTxt(b.length?lotSum/b.length:NaN))+
+   pairTile("Max. lot",lotTxt(cm.lmax||0),lotTxt(lmAvg))+
    '</div>';
 }
 /* dlaždice Statistiky: vlevo hodnota za probíhající období, vpravo průměr */
