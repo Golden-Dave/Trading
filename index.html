@@ -474,6 +474,14 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .acctmain{display:grid;gap:12px;align-content:start}
 .acctbox .about{width:auto;padding:0}
 .acctback{justify-self:start}
+.msgbox{display:grid;gap:10px}.msgbox textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:6em;font:inherit;padding:.5em .7em}
+.msgbox .act.go{background:#15b866;border-color:#3dffa0;color:#04140b}
+.msgsent .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-bottom:4px}
+.msgsent ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:16em;overflow:auto}
+.msgsent li{border:1px solid var(--line);border-radius:10px;padding:7px 10px;display:grid;gap:3px}
+.msgmeta{font-size:12px;color:var(--muted)}.msgmeta .ok{color:#3dffa0}.msgmeta .wait{color:var(--gold)}
+.msgtxt{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.msgrow .msgtxt{margin-top:4px;color:var(--fg)}
 .acctbox{box-sizing:border-box;width:100%;grid-template-columns:minmax(0,1fr)}
 .acctbox>*{min-width:0}
 .acctbox .about{overflow-wrap:break-word}
@@ -765,7 +773,7 @@ function render(){
 }
 /* Nápis XAU/USD zčervená, když má správce ve Správě účtů důležitou zprávu (chybějící obchody od aplikace
    nebo změnu nastavení od jiného uživatele). */
-function hasAlert(){var m=me();return !!(m&&m.isAdmin&&((gapInfo&&gapInfo.gaps&&gapInfo.gaps.length)||DB.users.some(newChange)||DB.users.some(function(u){return reqs(u).length>0||optReqs(u).length>0})))}
+function hasAlert(){var m=me();return !!(m&&m.isAdmin&&((gapInfo&&gapInfo.gaps&&gapInfo.gaps.length)||DB.users.some(newChange)||DB.users.some(function(u){return reqs(u).length>0||optReqs(u).length>0||(!u.isAdmin&&unreadMsgs(u).length>0)})))}
 function setAlert(){var t=document.querySelector(".scene:not(.authscene) .titleimg");if(t)t.classList.toggle("alert",hasAlert())}
 /* Nápis XAU/USD kreslený jako vektorový neon (ostrý v každé velikosti): rozmazaná záře, barevná linka a světlé jádro */
 /* Obrys písmen je předem převedený z písma Montserrat ExtraBold na jednu křivku bez překrývajících se tahů. */
@@ -1459,12 +1467,27 @@ function optReqHTML(){var rows=[];DB.users.forEach(function(u){optReqs(u).forEac
       esc(optTxt(r.key,optsOf(u,r.side)[r.key]))+' → <b>'+esc(optTxt(r.key,r.value))+'</b>.</span>'+
     '<span class="chgbtns"><button class="chip" data-x="optok" data-id="'+u.id+'" data-i="'+i+'">Potvrdit</button><button class="chip" data-x="optrej" data-id="'+u.id+'" data-i="'+i+'">Zamítnout</button></span></div>')})});
   return rows.length?'<div class="chgbox"><h4>Žádosti o změnu nastavení</h4>'+rows.join("")+'</div>':""}
+function msgsHTML(){var rows=[];DB.users.forEach(function(u){if(u.isAdmin)return;unreadMsgs(u).forEach(function(x){
+    rows.push('<div class="chgrow msgrow"><span><b>'+esc(u.username)+'</b> píše '+hm(new Date(x.t))+':<span class="msgtxt">'+esc(x.text)+'</span></span><button class="chip" data-x="msgread" data-id="'+u.id+'" data-t="'+esc(x.t)+'">Přečteno</button></div>')})});
+  return rows.length?'<div class="chgbox"><h4>Zprávy od uživatelů</h4>'+rows.join("")+'</div>':""}
 function changesHTML(){var l=DB.users.filter(function(u){return newChange(u)&&!u.settings.demo});if(!l.length)return "";
   return '<div class="chgbox"><h4>Změny nastavení</h4>'+l.map(function(u){return '<div class="chgrow"><span>'+changeText(u)+'</span><button class="chip" data-x="ack" data-id="'+u.id+'">Beru na vědomí</button></div>'}).join("")+'</div>'}
+/* Zprávy správci: uživatel (ne správce) píše v okně Účet; zprávy jsou v transfer.msgs [{t,text,read}] jeho účtu.
+   Správce je vidí ve Správě (rozsvítí se upozornění) a označí jako přečtené. */
+var acctMsg=false;
+function msgs(u){var T=u.transfer;if(!Array.isArray(T.msgs))T.msgs=[];return T.msgs}
+function unreadMsgs(u){return msgs(u).filter(function(x){return !x.read})}
+function hm(d){return dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function acctMsgHTML(m){
+  var sent=msgs(m).slice(-5).reverse().map(function(x){return '<li><span class="msgmeta">'+hm(new Date(x.t))+' · '+(x.read?'<span class="ok">přečteno '+dmy(new Date(x.read))+'</span>':'<span class="wait">zatím nepřečteno</span>')+'</span><span class="msgtxt">'+esc(x.text)+'</span></li>'}).join("");
+  return '<div class="msgbox">'+(acctMsg?'<label class="f" for="mTxt">Zpráva správci</label><textarea id="mTxt" rows="4" maxlength="2000" placeholder="Napište zprávu…"></textarea>'+
+    '<div class="row"><button class="act go" data-x="msgsend">Odeslat</button><button class="act ghost" data-x="msgcancel">Zrušit</button></div>':'')+
+    (sent?'<div class="msgsent"><div class="k">Odeslané zprávy</div><ul>'+sent+'</ul></div>':'')+'</div>'}
 function renderAcct(){
   ensureOv();var m=me();
   ov.innerHTML='<div class="pwbox acctbox" role="dialog" aria-label="Účet"><div class="acctmain"><h3>Účet</h3>'+acctLine(m)+
-   '<div class="row"><button class="act" data-x="pw">Změnit heslo</button><button class="act" data-x="logout">Odhlásit</button></div></div>'+ABOUT+'<button class="act acctback" data-x="close">Zpět</button></div>';
+   '<div class="row"><button class="act" data-x="pw">Změnit heslo</button>'+(m.isAdmin?'':'<button class="act" data-x="msgopen">Napsat správci</button>')+'<button class="act" data-x="logout">Odhlásit</button></div>'+
+   (m.isAdmin?'':acctMsgHTML(m))+'</div>'+ABOUT+'<button class="act acctback" data-x="close">Zpět</button></div>';
 }
 function renderPw(){
   ensureOv();
@@ -1582,7 +1605,7 @@ function renderAdmin(){
 function sortedUsers(){var m=me();return DB.users.slice().sort(function(a,b){if(m&&a.id===m.id)return -1;if(m&&b.id===m.id)return 1;return a.username.localeCompare(b.username,"cs",{sensitivity:"base"})})}
 function adminMenuHTML(){
   var B=function(v,t,s){return '<button type="button" class="mbtn" data-x="av" data-v="'+v+'"><b>'+t+'</b><small>'+s+'</small></button>'};
-  return gapsHTML()+payHTML()+optReqHTML()+changesHTML()+'<div class="amenu">'+
+  return gapsHTML()+msgsHTML()+payHTML()+optReqHTML()+changesHTML()+'<div class="amenu">'+
    B("pw","Hesla účtů","přehled účtů a změna hesla")+
    B("new","Založení účtu","nový účet krok za krokem")+
    B("accts","Správa účtů","všechny účty, vklady, koeficienty, stav investice a PnL")+
@@ -1740,7 +1763,15 @@ function msg(m,side){side=side==="manual"?"manual":"robot";srcMsg[side]=m;var el
 async function adminClick(e){
   var b=e.target.closest("button");if(!b)return;var x=b.dataset.x;if(!x)return;e.preventDefault();
   var sel=DB.users.find(function(u){return u.id===adminSel});
-  if(x==="close"){return closeOv()}
+  if(x==="close"){acctMsg=false;return closeOv()}
+  if(x==="msgopen"){acctMsg=true;renderAcct();var ta=document.getElementById("mTxt");if(ta)ta.focus();return}
+  if(x==="msgcancel"){acctMsg=false;return renderAcct()}
+  if(x==="msgsend"){var mu=me(),tx=(document.getElementById("mTxt")||{}).value||"";tx=tx.trim();
+    if(!tx){toast("Napište text zprávy.");return}
+    msgs(mu).push({t:new Date().toISOString(),text:tx.slice(0,2000),read:null});if(mu.transfer.msgs.length>50)mu.transfer.msgs=mu.transfer.msgs.slice(-50);
+    b.disabled=true;persistTransfer(mu).then(function(){acctMsg=false;renderAcct();toast("Zpráva odeslána správci.")});return}
+  if(x==="msgread"){var ru=DB.users.find(function(u){return u.id===b.dataset.id}),rt=b.dataset.t;if(!ru)return;b.disabled=true;
+    freshTransfer(ru).then(function(){var mm=msgs(ru).find(function(q){return q.t===rt});if(mm&&!mm.read){mm.read=new Date().toISOString();persistTransfer(ru)}renderAdmin();setAlert()}).catch(function(e){fail(e);b.disabled=false});return}
   if(x==="demo"){var du=DB.users.find(function(u){return u.id===b.dataset.id});if(!du)return;du.settings.demo=!du.settings.demo;b.disabled=true;
     persistSettings(du).then(function(){renderAdmin();renderMain();toast("Účet "+du.username+": režim Demo "+(du.settings.demo?"zapnut – převody bez potvrzení, v Investici lze měnit vklad a datum.":"vypnut."))});return}
   if(x==="udel"){delAsk=b.dataset.id;resetAsk=null;return renderAdmin()}
