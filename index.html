@@ -250,7 +250,15 @@ label.mixlab{display:block;line-height:1.5;font-size:min(13px,1em)}
 .prevf .mvgrid{margin-top:1.2em;align-items:end}
 .prevf .pvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 .content:has(.prevf){display:flex;flex-direction:column}.prevf{flex:1;min-height:0;display:flex;flex-direction:column}
-.prevf .pvsp{visibility:hidden;pointer-events:none}
+.prevf .pvghost{visibility:hidden;pointer-events:none;display:inline-flex}
+/* Převod na účet přes celou šířku (místo dřívějšího tlačítka Historie) */
+.prevf .pvtiles .tile.pvf:nth-child(5){grid-column:1/-1}
+/* Historie převodů přímo ve stojánku: vyplní volné místo pod přepínačem, obsah se posouvá uvnitř */
+.prevf .pvhist{flex:1;min-height:9em;position:relative;margin-top:.5em;border:1px solid color-mix(in srgb,var(--hi) 38%,transparent);border-radius:.9em;background:rgba(0,0,0,.5)}
+.prevf .pvhin{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.6em .8em}
+.prevf .pvhist .tlsum{padding:0 0 .5em;font-size:max(11px,.85em)}
+.prevf .pvhist .tlt{font-size:max(11px,.9em)}.prevf .pvhist .tlt th{background:#05070f;font-size:max(10px,.7em)}
+.prevf .pvhist .tlempty{margin:1em 0;color:var(--muted);text-align:center}
 .prevf .pvtiles .tile{min-height:0;padding:.75em .95em}
 /* převody ve stylu dlaždic Statistiky: popisek a částka vlevo, tlačítko Proveď vpravo */
 .prevf .pvtiles .tile.pvf{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.25em .6em;padding:.6em .7em .6em .95em;cursor:text}
@@ -486,13 +494,13 @@ var FIREBASE_CONFIG = {
 "use strict";
 var EMAIL_DOMAIN="users.xau-panel.app";
 var DB={users:[]},session=null,viewId=null,needSetup=false,creatingAdmin=false,loginErr="";
-var ui={robot:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own"},manual:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own"}};
+var ui={robot:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own",pview:"cur"},manual:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own",pview:"cur"}};
 /* poslední volby (záložka, jednotka, období) si pamatuje tento prohlížeč */
 var UI_KEY="xauPanel.ui";
 try{var sv=JSON.parse(localStorage.getItem(UI_KEY)||"null");if(sv)["robot","manual"].forEach(function(k){if(sv[k])Object.keys(ui[k]).forEach(function(f){if(typeof sv[k][f]==="string")ui[k][f]=sv[k][f]})})}catch(e){}
 function saveUi(){try{localStorage.setItem(UI_KEY,JSON.stringify(ui))}catch(e){}}
 /* výchozí zobrazení (po přihlášení a po resetu účtu): Investice, graf v % po dnech, statistika denní */
-function resetUi(only){["robot","manual"].forEach(function(k){if(only&&only!==k)return;var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.tscope="own";x.dedit=false});saveUi()}
+function resetUi(only){["robot","manual"].forEach(function(k){if(only&&only!==k)return;var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.tscope="own";x.pview="cur";x.dedit=false});saveUi()}
 var adminOpen=false,adminSel=null,auth=null,fs=null;
 var DEMO=/[?&]demo\b/.test(location.search);
 
@@ -884,7 +892,7 @@ function winTile(st,side){
   return '<div class="tile wintile"><div class="wl"><div class="k">Winrate</div><div class="v"><span class="'+(st.wins>st.losses?"pos":st.wins<st.losses?"neg":"")+'">'+u1(st.winrate,"%")+'</span></div></div>'+pie+'</div>';
 }
 function tile(k,v,s,wide){return '<div class="tile'+(wide?' wide':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>'}
-function seg(side,key,opts){return '<div class="seg" role="group">'+opts.map(function(o){return '<button data-side="'+side+'" data-k="'+key+'" data-v="'+o[0]+'" aria-pressed="'+(ui[side][key]===o[0])+'">'+o[1]+'</button>'}).join("")+'</div>'}
+function seg(side,key,opts){return '<div class="seg" role="group">'+opts.map(function(o){return '<button type="button" data-side="'+side+'" data-k="'+key+'" data-v="'+o[0]+'" aria-pressed="'+(ui[side][key]===o[0])+'">'+o[1]+'</button>'}).join("")+'</div>'}
 
 /* Demo: v Investici lze měnit vklad stánku a datum začátku (kliknutím na dlaždici Vklad) */
 function demoVkladTile(u,side,st){
@@ -1131,9 +1139,17 @@ function payInfo(u,side){var rel=function(r){return r.from===side||r.to===side||
   if(l.status==="ok")return '<p class="payinfo ok">'+what+' '+usd(+l.amount)+' administrátor potvrdil '+dmy(new Date(l.done||l.t))+'.</p>';
   return ''}
 function viewPrev(u,side,st){
-  var T=u.transfer,wb=walletBal(u),nm=side==="robot"?"robotického":"manuálního";
-  /* neviditelná kopie přepínačů ze Statistiky – dlaždice Převodu pak stojí ve stejné výšce jako dlaždice Statistiky vedle */
-  var sp='<div class="ctrls pvsp" aria-hidden="true">'+(seg(side,"tscope",[["all","Vše"],["own","Od vkladu"]])+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])).replace(/<button data-side="\w+" data-k="\w+" data-v="\w+"/g,'<button type="button" tabindex="-1" disabled')+'</div>';
+  var T=u.transfer,wb=walletBal(u),nm=side==="robot"?"robotického":"manuálního",hv=ui[side].pview==="hist";
+  /* vlevo přepínač Aktuální / Historie; vpravo neviditelná kopie přepínače ze Statistiky – dlaždice Převodu
+     pak stojí ve stejné výšce jako dlaždice Statistiky vedle */
+  var sp='<div class="ctrls pvsp">'+seg(side,"pview",[["cur","Aktuální"],["hist","Historie"]])+
+    '<span class="pvghost" aria-hidden="true">'+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]]).replace(/<button type="button" data-side="\w+" data-k="\w+" data-v="\w+"/g,'<button type="button" tabindex="-1" disabled')+'</span></div>';
+  if(hv){var h=histData(u,side);
+    return '<form class="prevf" data-side="'+side+'" novalidate>'+sp+
+     '<div class="pvhist"><div class="pvhin">'+
+      '<div class="tlsum"><span>Investice <b class="'+cls(st.pnl)+'">'+usd(st.current)+'</b></span><span>Z peněženky <b>'+usd(h.inn)+'</b></span><span>Do peněženky <b>'+usd(h.out)+'</b></span><span>Na účet <b>'+usd(h.bank)+'</b></span></div>'+
+      (h.rows?'<table class="tlt hist"><thead><tr><th>Datum</th><th>Převod</th><th>Částka</th></tr></thead><tbody>'+h.rows+'</tbody></table>':'<p class="tlempty">Zatím žádné převody.</p>')+
+     '</div></div></form>'}
   return '<form class="prevf" data-side="'+side+'" novalidate>'+sp+
    '<div class="tiles big six pvtiles">'+
     tile("Peněženka",'<span>'+u1(wb,"$")+'</span>',reserved(u,"wallet")?'z toho čeká na převod '+usd(reserved(u,"wallet")):'')+
@@ -1141,7 +1157,6 @@ function viewPrev(u,side,st){
     mvReqField(u,"Převod do peněženky","mvOut",side,"wallet","Z "+nm+" obchodování do peněženky")+
     mvReqField(u,"Investovat","mvIn","wallet",side,"Z peněženky do "+nm+" obchodování")+
     mvReqField(u,"Převod na účet","mvBank","wallet","bank","Z peněženky na bankovní účet")+
-    '<button type="button" class="tile histbtn" data-a="hist" data-side="'+side+'">HISTORIE</button>'+
    '</div>'+payInfo(u,side)+
    '</form>';
 }
@@ -1278,10 +1293,9 @@ function unlockScroll(){if(!scrollLocks||--scrollLocks)return;var b=document.bod
 function closeList(){tlState=null;if(tlEl){tlEl.remove();tlEl=null;unlockScroll()}document.removeEventListener("keydown",tlKey)}
 function tlKey(e){if(e.key==="Escape")closeList()}
 /* Historie převodů (peněženka, stánky, účet) – okno ve stejném stylu jako výpis obchodů */
-function renderHist(){
-  if(!tlState||!tlState.hist)return;var u=viewed();if(!u)return closeList();
+function histData(u,side){
   /* jen převody daného stánku (z peněženky do stánku a ze stánku do peněženky), podle toho, odkud se historie otevřela */
-  var side=tlState.side,S=u.settings,start=new Date(startOf(S,side)),N={wallet:"Peněženka",robot:"Robotické",manual:"Manuální",bank:"Účet"},nm=side==="robot"?"robotického":"manuálního";
+  var S=u.settings,start=new Date(startOf(S,side)),N={wallet:"Peněženka",robot:"Robotické",manual:"Manuální",bank:"Účet"},nm=side==="robot"?"robotického":"manuálního";
   /* převody stánku (peněženka <-> stánek) a výběry na účet zadané z tohoto stánku (starší výběry bez údaje o stánku v obou) */
   var ev=ledger(u).filter(function(m){return m.from===side||m.to===side||(m.to==="bank"&&(!m.via||m.via===side))}).map(function(m){return {t:m.init?start.getTime():new Date(m.t).getTime(),txt:m.init?"Počáteční vklad":"",from:m.from,to:m.to,a:m.to===side?+m.amount:-m.amount}});
   (u.transfer.adjs||[]).forEach(function(x){if(x.side===side&&+x.delta)ev.push({t:new Date(x.t).getTime(),txt:"Úprava správcem (zisk/ztráta)",a:+x.delta})});
@@ -1290,6 +1304,10 @@ function renderHist(){
   var inn=0,out=0,bank=0;ev.forEach(function(e){if(e.to==="bank")bank-=e.a;else if(e.a>0)inn+=e.a;else out-=e.a});
   var fmt=function(t){var d=new Date(t);return dmyShort(d)+'<br>'+pad(d.getHours())+':'+pad(d.getMinutes())};
   var rows=ev.map(function(e){return '<tr><td>'+(e.txt?dmyShort(new Date(e.t)):fmt(e.t))+'</td><td>'+(e.txt?esc(e.txt):e.to==="bank"?"Převod na účet":e.from==="wallet"?"Investováno":"Převod do peněženky")+'</td><td class="'+cls(e.a)+'">'+usd(e.a,true)+'</td></tr>'}).join("");
+  return {rows:rows,inn:inn,out:out,bank:bank}}
+function renderHist(){
+  if(!tlState||!tlState.hist)return;var u=viewed();if(!u)return closeList();
+  var side=tlState.side,h=histData(u,side),rows=h.rows,inn=h.inn,out=h.out,bank=h.bank;
   if(!tlEl){lockScroll();tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
