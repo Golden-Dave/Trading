@@ -437,6 +437,17 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 /* políčko pro heslo je široké na 10 znaků, tlačítko stojí hned za ním; Odhlásit je pod jménem správce */
 .pwch{display:flex;gap:.4em;align-items:center;flex-wrap:wrap}.pwch input{width:calc(10ch + 1.2em);min-width:0;flex:none;padding:.35em .6em;box-sizing:border-box}
 .pwout{margin-top:.35em}
+/* Hesla účtů: Email a Heslo účtu u providera, společný odpočet pojistky */
+.admin.av-pw{max-width:1500px}
+.pwtab input.ctE,.pwtab input.ctP{width:100%;min-width:9em;padding:.35em .6em;box-sizing:border-box}
+.pwtab td.ctcell{text-align:center;vertical-align:middle;border-left:1px solid var(--line)}
+.ctbtn{min-width:7.5em;padding:.7em 1em;font-family:var(--f-mono);font-size:15px;white-space:nowrap;border-color:#3dffa0;color:#3dffa0;background:rgba(53,242,154,.1)}
+.ctbtn:hover{background:rgba(53,242,154,.22)}
+.ctbtn.low{border-color:#ffc233;color:#ffc233;background:rgba(255,194,51,.12)}
+.ctbtn.zero{border-color:#ff4d61;color:#ff4d61;background:rgba(255,77,97,.14)}
+.ctchk{display:block;margin-top:.45em;font-size:11px;color:var(--muted);white-space:nowrap}
+.ctnote{margin:.8em 0 0;font-size:13px;color:var(--muted)}
+@media (max-width:700px){.pwtab td.ctcell{border-left:0;text-align:left}}
 @media (max-width:700px){.pwtab thead{display:none}.pwtab,.pwtab tbody,.pwtab tr,.pwtab td{display:block}.pwtab tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
   .pwtab td{border:0;padding:.25em 0}.pwtab td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
 .linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
@@ -1413,7 +1424,7 @@ app.addEventListener("input",function(e){if(e.target.classList&&e.target.classLi
 
 /* ---------- password change ---------- */
 var ov=null;
-function ensureOv(){if(!ov){ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("submit",adminSubmit);ov.addEventListener("input",acctDirty)}}
+function ensureOv(){if(!ov){ov=document.createElement("div");ov.className="overlay";document.body.appendChild(ov);ov.addEventListener("click",adminClick);ov.addEventListener("click",pickClick);ov.addEventListener("keydown",pickClick);ov.addEventListener("change",pickChange);ov.addEventListener("change",ctChange);ov.addEventListener("submit",adminSubmit);ov.addEventListener("input",acctDirty)}}
 /* Správa účtů: tlačítko Uložit zezelená, když se v řádku účtu změní hodnota (např. Stav investice nebo PnL) */
 function acctDirty(e){var tr=e.target.closest&&e.target.closest(".atab.accts tr");if(!tr)return;
   [].forEach.call(tr.querySelectorAll('[data-x="arow"]'),function(b){var sd=b.dataset.side;
@@ -1580,16 +1591,42 @@ function adminMenuHTML(){
 }
 function adminPwHTML(m){
   var pw=function(v){return v?'<span class="pwv"><span class="pwt" data-pw="'+esc(v)+'">••••••</span><button type="button" class="eye mini" data-x="pwshow" aria-label="Zobrazit heslo" title="Zobrazit heslo">'+EYE+'</button></span>':'<small class="muted">neznámé</small>'};
-  var rows=sortedUsers().map(function(u){var x=SEC[u.id]||{};
+  var us=sortedUsers(),n=us.length;
+  var rows=us.map(function(u,i){var x=SEC[u.id]||{};
     return '<tr data-id="'+u.id+'"><td data-l="Účet"><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+(u.id===m.id?'<div class="pwout"><button class="act mini" data-x="logout">Odhlásit</button></div>':'')+'</td>'+
      '<td data-l="Současné heslo">'+pw(x.cur)+'</td>'+
      '<td data-l="Změna hesla">'+(x.cur?
         '<span class="pwch"><input type="text" class="pwN" placeholder="nové heslo" title="Nové heslo – alespoň 6 znaků" maxlength="64" autocomplete="off"><button class="act mini" data-x="pwset" data-id="'+u.id+'">Změnit</button></span>'
-       :'<span class="pwch"><input type="text" class="pwC" placeholder="heslo účtu" title="Současné heslo účtu" autocomplete="off"><button class="act mini" data-x="pwcur" data-id="'+u.id+'">Uložit heslo</button></span>')+'</td></tr>'}).join("");
+       :'<span class="pwch"><input type="text" class="pwC" placeholder="heslo účtu" title="Současné heslo účtu" autocomplete="off"><button class="act mini" data-x="pwcur" data-id="'+u.id+'">Uložit heslo</button></span>')+'</td>'+
+     '<td data-l="Email"><input type="text" class="ctE" data-id="'+u.id+'" value="'+esc(x.ctEmail||"")+'" placeholder="email" autocomplete="off" spellcheck="false"></td>'+
+     '<td data-l="Heslo"><input type="text" class="ctP" data-id="'+u.id+'" value="'+esc(x.ctPass||"")+'" placeholder="heslo" autocomplete="off" spellcheck="false"></td>'+
+     (i===0?'<td data-l="Pojistka" class="ctcell" rowspan="'+n+'">'+ctBtn()+'</td>':'')+'</tr>'}).join("");
   return '<div class="box">'+(secErr?'<p class="payinfo rej">Hesla nejde načíst ani uložit – ve Firebase chybí pravidla pro kolekci <b>secrets</b> ('+esc(secErr)+'). Viz návod.</p>':'')+
-   '<div class="tscroll"><table class="atab pwtab"><thead><tr><th>Účet</th><th>Současné heslo</th><th>Změna hesla</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '<div class="tscroll"><table class="atab pwtab"><thead><tr><th>Účet</th><th>Současné heslo</th><th>Změna hesla</th><th>Email</th><th>Heslo</th><th>Pojistka</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '<p class="hint ctnote">Email a Heslo jsou přihlašovací údaje k účtu u providera (nesouvisí s přístupem do této aplikace) – ukládají se hned po vyplnění. '+
+   'Když odpočet <b>Pojistky</b> dojde na 0, odešle se každému účtu s vyplněným Emailem zpráva „Copy Trading“ s jeho Emailem a Heslem. Kliknutím na odpočet se znovu nastaví 30 dní.</p>'+
    '</div>';
 }
+/* Pojistka (Copy Trading): jeden společný odpočet 30 dní. Termín je v secrets/{id správce}.ctDeadline, odeslání zapíše GitHub Actions
+   (workflow copy-trading.yml) do ctSent. Email a Heslo účtu u providera jsou v secrets/{uid}.ctEmail / ctPass. */
+var CT_DAYS=30;
+function ctState(){var best=null;Object.keys(SEC).forEach(function(k){var x=SEC[k]||{};if(x.ctDeadline&&(!best||x.ctDeadline>best.ctDeadline))best=x});return best}
+function ctLeft(){var b=ctState();return b?new Date(b.ctDeadline).getTime()-Date.now():null}
+function ctText(){var b=ctState(),ms=ctLeft();if(ms==null)return "Spustit "+CT_DAYS+" dní";
+  if(ms<=0)return "0"+(b.ctSent?" · odesláno":"");
+  var m=Math.ceil(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
+  return d?d+" d "+h+" h":h?h+" h "+mi+" min":mi+" min"}
+function ctBtn(){var ms=ctLeft(),cl=ms==null?"":ms<=0?" zero":ms<3*864e5?" low":"";
+  var st=ctState(),ck=st&&st.ctChecked?new Date(st.ctChecked):null;
+  return '<button type="button" class="act ctbtn'+cl+'" data-x="ctreset" title="Kliknutím nastavíte znovu '+CT_DAYS+' dní">'+ctText()+'</button>'+
+   (st?'<small class="ctchk">'+(ck?'kontrola '+dmy(ck)+' '+pad(ck.getHours())+':'+pad(ck.getMinutes()):'automatická kontrola zatím neproběhla')+'</small>':'')}
+function ctTick(){var b=document.querySelector(".ctbtn");if(!b)return;if(b.textContent!==ctText())b.parentNode.innerHTML=ctBtn()}
+setInterval(ctTick,30000);
+function ctChange(e){var t=e.target;if(!t.classList||!(t.classList.contains("ctE")||t.classList.contains("ctP")))return;
+  var id=t.dataset.id,u=DB.users.find(function(x){return x.id===id});if(!u)return;
+  var k=t.classList.contains("ctE")?"ctEmail":"ctPass",v=t.value.trim();if(((SEC[id]||{})[k]||"")===v)return;
+  if(k==="ctEmail"&&v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast("Email účtu "+u.username+" nevypadá jako e-mailová adresa – neuloženo.");t.focus();return}
+  var d={};d[k]=v;secSave(id,d).then(function(){toast(secErr?"Uložení se nezdařilo – chybí pravidla Firestore.":(k==="ctEmail"?"Email":"Heslo")+" účtu "+u.username+" uloženo.")})}
 function adminNewHTML(){var df=defaults().settings;
   var st=function(n,t,inner){return '<div class="step"><span class="sn">'+n+'</span><div class="sb"><b>'+t+'</b>'+inner+'</div></div>'};
   return '<form id="fNew" class="box steps">'+
@@ -1727,6 +1764,10 @@ async function adminClick(e){
     b.disabled=true;
     Promise.all([persistSettings(ru),persistTransfer(ru)]).then(function(){renderAdmin();keepRowVals(ru.id,oth);renderMain();setAlert();toast("Účet "+ru.username+": "+(rs==="robot"?"robotické":"manuální")+" obchodování resetováno – přepočítáno od "+dmy(new Date(startOf(RS,rs)))+".")}).catch(function(e){fail(e);renderAdmin()});
     return}
+  if(x==="ctreset"){var cm=me();var dl=new Date(Date.now()+CT_DAYS*864e5).toISOString();
+    /* starší termíny jiných správců se zruší, aby platil jen tento */
+    var ps=Object.keys(SEC).filter(function(k){return k!==cm.id&&(SEC[k]||{}).ctDeadline}).map(function(k){return secSave(k,{ctDeadline:null,ctSent:null})});
+    b.disabled=true;Promise.all(ps.concat([secSave(cm.id,{ctDeadline:dl,ctSent:null})])).then(function(){renderAdmin();toast(secErr?"Uložení se nezdařilo – chybí pravidla Firestore.":"Pojistka nastavena znovu na "+CT_DAYS+" dní (do "+dmy(new Date(dl))+").")});return}
   if(x==="pwshow"){var pt=b.parentNode.querySelector(".pwt");var sh=pt.textContent==="••••••";pt.textContent=sh?pt.dataset.pw:"••••••";b.innerHTML=sh?EYE_OFF:EYE;return}
   if(x==="pwcur"){var cu=DB.users.find(function(u){return u.id===b.dataset.id}),cv=b.parentNode.querySelector(".pwC").value;
     if(!cu||cv.length<6){toast("Zadejte současné heslo účtu (min. 6 znaků).");return}
