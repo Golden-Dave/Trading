@@ -409,7 +409,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .optag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--muted);white-space:nowrap}
 .optag.wait{background:rgba(53,242,154,.15);color:#3dffa0}
 .slrow{display:flex;align-items:center;gap:14px;padding:6px 0}
-.opbox input.slr{flex:1 1 auto;width:auto;min-width:0;height:28px;margin:0;accent-color:var(--hi);cursor:pointer}
+.opbox input.slr{flex:1 1 auto;width:auto;min-width:0;height:28px;margin:0;accent-color:var(--pc,var(--hi));cursor:pointer}
+.opbox .slrow input.sln{color:var(--pc);border-color:color-mix(in srgb,var(--pc) 70%,transparent)}.opbox .slv>span{color:var(--pc)}
 .slv{flex:none;display:flex;align-items:baseline;gap:4px;font-family:var(--f-mono);font-size:22px;font-weight:600}
 .opbox input.sln{width:3.3em;flex:none;text-align:right;font:inherit;padding:4px 8px}
 .obtn .vrow>:last-child{margin-left:0}
@@ -910,10 +911,12 @@ function demoVkladTile(u,side,st){
 /* barva profilu: Konzervativní zelená (smaragd), Vyvážený tyrkysová, Dynamický jantarová, Agresivní oranžová, Extrémní karmínová */
 var PROFILES=[["kons","Konzervativní","#2ee59d"],["vyv","Vyvážený","#22d3ee"],["dyn","Dynamický","#ffc233"],["agr","Agresivní","#ff8a1f"],["ext","Extrémní","#e8173f"]];
 function profColor(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[2]:""}
+/* Stop loss ve stejných barvách: 0–20 % zelená, 21–40 tyrkysová, 41–60 jantarová, 61–80 oranžová, 81–100 karmínová */
+function slColor(v){v=+v;return PROFILES[v<=20?0:v<=40?1:v<=60?2:v<=80?3:4][2]}
 var OPT_SIDES=["robot"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
 function optTxt(key,v){return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
-function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':num(+v,0)+'<span class="un">%</span>'}
+function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
 function optWhat(key){return key==="profile"?"profil":"stop loss"}
 function optsOf(u,side){var o=u.transfer.opts;return o&&o[side]||{}}
 function optReqs(u){var T=u.transfer;if(!Array.isArray(T.optReqs))T.optReqs=[];return T.optReqs}
@@ -942,7 +945,7 @@ function renderOpt(){
     return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+'</span>'+
       (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===p[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
   else{var v=r?+r.value:cur!=null?+cur:0;
-    body='<div class="slrow"><input type="range" class="slr" min="0" max="100" step="1" value="'+v+'" aria-label="Stop loss v %">'+
+    body='<div class="slrow" style="--pc:'+slColor(v)+'"><input type="range" class="slr" min="0" max="100" step="1" value="'+v+'" aria-label="Stop loss v %">'+
       '<label class="slv"><input type="text" class="sln" inputmode="numeric" data-num="int" autocomplete="off" maxlength="3" value="'+v+'" aria-label="Stop loss v %"><span>%</span></label></div>'+
       '<p class="ophint">Celé číslo od 0 do 100 %. Platí teď: <b>'+optHtml(key,cur)+'</b>.</p>'}
   var info=r?'<p class="payinfo wait">Čeká se na potvrzení od administrátora: '+esc(optTxt(key,r.value))+'.</p>':
@@ -952,7 +955,8 @@ function renderOpt(){
   if(!optEl){lockScroll();optEl=document.createElement("div");optEl.className="tl";document.body.appendChild(optEl);
     optEl.addEventListener("click",optClick);
     optEl.addEventListener("input",function(e){var t=e.target,o=t.classList.contains("slr")?optEl.querySelector(".sln"):t.classList.contains("sln")?optEl.querySelector(".slr"):null;
-      if(!o)return;if(t.classList.contains("sln")&&+t.value>100)t.value="100";if(t.value!=="")o.value=t.value});
+      if(!o)return;if(t.classList.contains("sln")&&+t.value>100)t.value="100";if(t.value!=="")o.value=t.value;
+      var rw=optEl.querySelector(".slrow");if(rw&&t.value!=="")rw.style.setProperty("--pc",slColor(t.value))});
     optEl.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList.contains("sln")){e.preventDefault();var b=optEl.querySelector('[data-o="slsave"]');if(b)b.click()}});
     document.addEventListener("keydown",optKey)}
   optEl.innerHTML='<div class="tlbox opbox '+side+'" role="dialog" aria-modal="true" aria-label="'+ttl+'"><div class="tlhead"><h3>'+ttl+'</h3><button type="button" class="tlx" data-o="close" aria-label="Zavřít">×</button></div>'+
