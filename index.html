@@ -376,6 +376,33 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .dtag{margin-left:.5em;padding:.1em .5em;border-radius:6px;background:rgba(74,163,255,.18);color:#8cc8ff;font-size:.8em;letter-spacing:.04em}
 .dvk .dvrow{display:grid;grid-template-columns:minmax(0,1fr);gap:.4em;margin-top:.3em}.dvk label{display:flex;flex-direction:column;gap:.2em;font-size:.75em;color:var(--muted);min-width:0}
 .dvk input{width:100%;min-width:0;box-sizing:border-box;padding:.35em .45em}@media (max-width:520px){.tile.dvk{padding-left:.6em!important;padding-right:.6em!important}.dvk input{padding:.35em .35em}.dvk input[type=datetime-local]{letter-spacing:-.01em}}
+/* Investice se šesti dlaždicemi (Profil, Stop loss): řádky se rozdělí do výšky stojánku */
+.tiles.big.six.inv{margin-top:0;gap:.6em}
+.tiles.big.six.inv .tile{padding:.45em .95em}
+.tiles.big.six.inv .tile .v{font-size:1.5em;margin-top:.05em}
+.tiles.big.six.inv .wintile .pie{height:3.7em;width:3.7em;margin:-.3em 0}
+.obtn{font:inherit;color:inherit;text-align:left;cursor:pointer}.obtn:hover{border-color:var(--hi)}
+.tiles.big .tile.obtn .s{font-size:.78em;margin-top:.15em;line-height:1.25}
+.tile .owait{color:#3dffa0}.tile .orej{color:var(--red,#ff5a6a)}
+.tile.obtn.wait{border-color:#3dffa0;animation:optwait 1.6s ease-in-out infinite}
+@keyframes optwait{50%{box-shadow:inset 0 0 1.2em rgba(53,242,154,.25),0 0 .6em rgba(53,242,154,.35)}}
+@media (prefers-reduced-motion:reduce){.tile.obtn.wait{animation:none}}
+.opbox{width:min(440px,100%)}
+.opbody{padding:0 18px 4px;overflow:auto;min-height:0}
+.oplist{display:grid;gap:8px}
+.opbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.opbtn:hover{border-color:var(--hi)}
+.opbtn[aria-pressed="true"]{border-color:var(--hi);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 .8em color-mix(in srgb,var(--c) 45%,transparent)}
+.optag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--muted);white-space:nowrap}
+.optag.wait{background:rgba(53,242,154,.15);color:#3dffa0}
+.slrow{display:flex;align-items:center;gap:14px;padding:6px 0}
+.opbox input.slr{flex:1 1 auto;width:auto;min-width:0;height:28px;margin:0;accent-color:var(--hi);cursor:pointer}
+.slv{flex:none;display:flex;align-items:baseline;gap:4px;font-family:var(--f-mono);font-size:22px;font-weight:600}
+.opbox input.sln{width:3.3em;flex:none;text-align:right;font:inherit;padding:4px 8px}
+.obtn .vrow>:last-child{margin-left:0}
+.ophint{margin:.6em 0 0;font-size:13px;color:var(--muted)}
+.opbody .payinfo{font-size:14px}
+.opbtns{display:flex;gap:8px;margin-left:auto}
 .dvk .dvb{display:flex;gap:.4em;margin-top:.5em}.dvk .dvb .act{flex:1 1 0;min-width:0;padding-left:.3em;padding-right:.3em;text-align:center}
 .atab .uname{color:var(--gold)}
 .atab .abtns{white-space:nowrap;text-align:center}.atab .abtns .ab2{display:grid;grid-template-columns:repeat(2,6.2em);gap:.35em;justify-content:center;margin-bottom:.35em}
@@ -710,7 +737,7 @@ function render(){
 }
 /* Nápis XAU/USD zčervená, když má správce ve Správě účtů důležitou zprávu (chybějící obchody od aplikace
    nebo změnu nastavení od jiného uživatele). */
-function hasAlert(){var m=me();return !!(m&&m.isAdmin&&((gapInfo&&gapInfo.gaps&&gapInfo.gaps.length)||DB.users.some(newChange)||DB.users.some(function(u){return reqs(u).length>0})))}
+function hasAlert(){var m=me();return !!(m&&m.isAdmin&&((gapInfo&&gapInfo.gaps&&gapInfo.gaps.length)||DB.users.some(newChange)||DB.users.some(function(u){return reqs(u).length>0||optReqs(u).length>0})))}
 function setAlert(){var t=document.querySelector(".scene:not(.authscene) .titleimg");if(t)t.classList.toggle("alert",hasAlert())}
 /* Nápis XAU/USD kreslený jako vektorový neon (ostrý v každé velikosti): rozmazaná záře, barevná linka a světlé jádro */
 /* Obrys písmen je předem převedený z písma Montserrat ExtraBold na jednu křivku bez překrývajících se tahů. */
@@ -862,12 +889,93 @@ function demoVkladTile(u,side,st){
     '<label><span>Od data</span><input type="datetime-local" class="dvD" value="'+esc(startOf(u.settings,side))+'"></label></div>'+
     '<div class="dvb"><button type="button" class="act mini go" data-a="dvsave" data-side="'+side+'">Uložit</button><button type="button" class="act mini" data-a="dvcancel" data-side="'+side+'">Zrušit</button></div></form>';
   return '<button type="button" class="tile dvbtn" data-a="dvedit" data-side="'+side+'" title="Demo: kliknutím změníte vklad a datum"><div class="k">Vklad <span class="dtag">Demo</span></div><div class="v"><span class="vrow"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div></button>'}
+/* Profil a Stop loss (Investice, robotické obchodování). Změna od uživatele je jen žádost (transfer.optReqs [{t,side,key,value}]),
+   kterou uvidí správce ve Správě a potvrdí nebo zamítne; do té doby platí původní hodnota. Správce a Demo účet mění hned.
+   Platné hodnoty: transfer.opts[side] = {profile, sl}; výsledek poslední žádosti: transfer.optLast[side+"_"+key]. */
+var PROFILES=[["kons","Konzervativní"],["vyv","Vyvážený"],["dyn","Dynamický"],["agr","Agresivní"],["ext","Extrémní"]];
+var OPT_SIDES=["robot"];
+function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
+function optTxt(key,v){return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
+function optHtml(key,v){return v==null||v===""?"—":key==="profile"?esc(profName(v)):num(+v,0)+'<span class="un">%</span>'}
+function optWhat(key){return key==="profile"?"profil":"stop loss"}
+function optsOf(u,side){var o=u.transfer.opts;return o&&o[side]||{}}
+function optReqs(u){var T=u.transfer;if(!Array.isArray(T.optReqs))T.optReqs=[];return T.optReqs}
+function optReqOf(u,side,key){return optReqs(u).find(function(r){return r.side===side&&r.key===key})||null}
+function optLastOf(u,side,key){var L=u.transfer.optLast;return L&&L[side+"_"+key]||null}
+function setOptLast(u,r,status,now){var T=u.transfer;T.optLast=Object.assign({},T.optLast||{});T.optLast[r.side+"_"+r.key]={t:r.t,value:r.value,status:status,done:now}}
+function clearOptLast(u,side,key){var T=u.transfer;if(T.optLast&&T.optLast[side+"_"+key]){T.optLast=Object.assign({},T.optLast);delete T.optLast[side+"_"+key]}}
+function applyOpt(u,side,key,v){var T=u.transfer;T.opts=Object.assign({},T.opts||{});T.opts[side]=Object.assign({},T.opts[side]||{});T.opts[side][key]=v}
+function dropOptReq(u,side,key){var l=optReqs(u),i=l.findIndex(function(r){return r.side===side&&r.key===key});if(i>=0)l.splice(i,1)}
+/* změnu potvrzuje správce – ne u správce samotného a ne u Demo účtu */
+function optNeedsOk(u){return !me().isAdmin&&!(u.settings&&u.settings.demo)}
+function optTile(u,side,key){
+  var cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),s="";
+  if(r)s='<div class="s owait">Čeká na potvrzení: '+esc(optTxt(key,r.value))+'</div>';
+  else if(l&&l.status==="rej")s='<div class="s orej">Změnu na '+esc(optTxt(key,l.value))+' administrátor zamítl</div>';
+  return '<button type="button" class="tile obtn'+(r?' wait':'')+'" data-a="opt" data-side="'+side+'" data-key="'+key+'" title="Kliknutím změníte '+optWhat(key)+'">'+
+   '<div class="k">'+(key==="profile"?"Profil":"Stop loss")+'</div><div class="v"><span class="vrow"><span>'+optHtml(key,cur)+'</span></span></div>'+s+'</button>'}
+/* okno pro výběr profilu / nastavení stop lossu */
+var optSt=null,optEl=null;
+function optKey(e){if(e.key==="Escape")closeOpt()}
+function closeOpt(){optSt=null;if(optEl){optEl.remove();optEl=null;unlockScroll()}document.removeEventListener("keydown",optKey)}
+function renderOpt(){
+  var u=viewed();if(!optSt||!u)return closeOpt();
+  var side=optSt.side,key=optSt.key,cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),need=optNeedsOk(u),ttl=key==="profile"?"Profil":"Stop loss",body;
+  if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
+    return '<button type="button" class="opbtn" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span>'+p[1]+'</span>'+
+      (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===p[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
+  else{var v=r?+r.value:cur!=null?+cur:0;
+    body='<div class="slrow"><input type="range" class="slr" min="0" max="100" step="1" value="'+v+'" aria-label="Stop loss v %">'+
+      '<label class="slv"><input type="text" class="sln" inputmode="numeric" data-num="int" autocomplete="off" maxlength="3" value="'+v+'" aria-label="Stop loss v %"><span>%</span></label></div>'+
+      '<p class="ophint">Celé číslo od 0 do 100 %. Platí teď: <b>'+optHtml(key,cur)+'</b>.</p>'}
+  var info=r?'<p class="payinfo wait">Čeká se na potvrzení od administrátora: '+esc(optTxt(key,r.value))+'.</p>':
+    l&&l.status==="rej"?'<p class="payinfo rej">Změnu na '+esc(optTxt(key,l.value))+' ze dne '+dmy(new Date(l.t))+' administrátor zamítl.</p>':
+    l&&l.status==="ok"?'<p class="payinfo ok">Změnu na '+esc(optTxt(key,l.value))+' administrátor potvrdil '+dmy(new Date(l.done||l.t))+'.</p>':'';
+  var hint=need?'<p class="ophint">Změna začne platit až po potvrzení administrátorem.</p>':(u.settings&&u.settings.demo)?'<p class="ophint">Demo účet: změna platí hned.</p>':'';
+  if(!optEl){lockScroll();optEl=document.createElement("div");optEl.className="tl";document.body.appendChild(optEl);
+    optEl.addEventListener("click",optClick);
+    optEl.addEventListener("input",function(e){var t=e.target,o=t.classList.contains("slr")?optEl.querySelector(".sln"):t.classList.contains("sln")?optEl.querySelector(".slr"):null;
+      if(!o)return;if(t.classList.contains("sln")&&+t.value>100)t.value="100";if(t.value!=="")o.value=t.value});
+    optEl.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList.contains("sln")){e.preventDefault();var b=optEl.querySelector('[data-o="slsave"]');if(b)b.click()}});
+    document.addEventListener("keydown",optKey)}
+  optEl.innerHTML='<div class="tlbox opbox '+side+'" role="dialog" aria-modal="true" aria-label="'+ttl+'"><div class="tlhead"><h3>'+ttl+'</h3><button type="button" class="tlx" data-o="close" aria-label="Zavřít">×</button></div>'+
+   '<div class="opbody">'+body+info+hint+'</div>'+
+   '<div class="tlfoot">'+(r?'<button type="button" class="act ghost" data-o="cancel">Zrušit žádost</button>':'<span></span>')+
+   '<span class="opbtns">'+(key==="sl"?'<button type="button" class="act go" data-o="slsave">Uložit</button>':'')+'<button type="button" class="act" data-o="close">Zavřít</button></span></div></div>';
+  var f=optEl.querySelector(key==="sl"?".sln":'.opbtn[aria-pressed="true"]')||optEl.querySelector(".opbtn");if(f)f.focus();
+}
+function optClick(e){
+  if(e.target===optEl)return closeOpt();
+  var b=e.target.closest("[data-o]");if(!b||!optSt)return;var o=b.dataset.o,u=viewed(),side=optSt.side,key=optSt.key;
+  if(o==="close")return closeOpt();
+  if(o==="cancel"){var r0=optReqOf(u,side,key);if(r0){dropOptReq(u,side,key);persistTransfer(u);toast("Žádost o změnu ("+optWhat(key)+": "+optTxt(key,r0.value)+") byla zrušena.")}closeOpt();return renderMain()}
+  var v;
+  if(o==="pick")v=b.dataset.v;
+  if(o==="slsave"){var s=optEl.querySelector(".sln").value.trim();
+    if(!/^\d{1,3}$/.test(s)||+s>100){toast("Zadejte celé číslo od 0 do 100.");optEl.querySelector(".sln").focus();return}v=+s}
+  if(v===undefined)return;
+  setOpt(u,side,key,v);
+}
+function setOpt(u,side,key,v){
+  var cur=optsOf(u,side)[key],r=optReqOf(u,side,key),now=new Date().toISOString();
+  if(optNeedsOk(u)){
+    if(v===cur){if(r){dropOptReq(u,side,key);persistTransfer(u);toast("Žádost o změnu byla zrušena – platí "+optTxt(key,cur)+".")}else toast("Beze změny – platí "+optTxt(key,cur)+".");closeOpt();return renderMain()}
+    if(r&&r.value===v){closeOpt();return toast("Tato změna už čeká na potvrzení od administrátora.")}
+    dropOptReq(u,side,key);optReqs(u).push({t:now,side:side,key:key,value:v});clearOptLast(u,side,key);persistTransfer(u);
+    closeOpt();renderMain();return toast("Žádost odeslána ("+optWhat(key)+": "+optTxt(key,v)+") – čeká se na potvrzení od administrátora.")}
+  /* správce a Demo účet: platí hned; případná čekající žádost uživatele tím zaniká */
+  if(v===cur&&!r){closeOpt();return toast("Beze změny – platí "+optTxt(key,cur)+".")}
+  applyOpt(u,side,key,v);dropOptReq(u,side,key);clearOptLast(u,side,key);persistTransfer(u);
+  closeOpt();renderMain();toast((key==="profile"?"Profil":"Stop loss")+" nastaven: "+optTxt(key,v)+".");
+}
 function viewInv(u,side,st){
-  return '<div class="tiles big">'+
+  var opt=OPT_SIDES.indexOf(side)>=0;
+  return '<div class="tiles big'+(opt?' six inv':'')+'">'+
    (u.settings.demo?demoVkladTile(u,side,st):tile("Vklad",'<span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span>'))+
    tile("Stav investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>')+
    winTile(st,side)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
+   (opt?optTile(u,side,"profile")+optTile(u,side,"sl"):'')+
    '</div>';
 }
 function viewGraf(u,side,st){
@@ -1219,6 +1327,7 @@ app.addEventListener("click",function(e){
   if(a==="menu"){if(me().isAdmin){adminOpen=true;adminView="menu";adminSel=adminSel||me().id;return renderAdmin()}return renderAcct()}
   if(a==="admin"){adminOpen=true;adminView="menu";adminSel=adminSel||me().id;return renderAdmin()}
   if(a==="back"){viewId=null;return renderMain()}
+  if(a==="opt"){optSt={side:t.dataset.side,key:t.dataset.key};return renderOpt()}
   if(a==="dvedit"){ui[t.dataset.side].dedit=true;return renderMain()}
   if(a==="dvcancel"){ui[t.dataset.side].dedit=false;return renderMain()}
   if(a==="dvsave"){var du=viewed(),ds=t.dataset.side,fm=t.closest("form"),va=+fm.querySelector(".dvA").value,vd=fm.querySelector(".dvD").value;
@@ -1299,6 +1408,12 @@ function payHTML(){var rows=[];DB.users.forEach(function(u){reqs(u).forEach(func
     rows.push('<div class="chgrow"><span><b>'+esc(u.username)+'</b> žádá '+dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' o '+REQ_TXT[r.to]+' <b>'+usd(+r.amount)+'</b> ('+moveTxt(r)+'; '+src+').</span>'+
     '<span class="chgbtns"><button class="chip" data-x="payok" data-id="'+u.id+'" data-i="'+i+'">Potvrdit</button><button class="chip" data-x="payrej" data-id="'+u.id+'" data-i="'+i+'">Zamítnout</button></span></div>')})});
   return rows.length?'<div class="chgbox"><h4>Žádosti o převod</h4>'+rows.join("")+'</div>':""}
+/* žádosti uživatelů o změnu profilu / stop lossu */
+function optReqHTML(){var rows=[];DB.users.forEach(function(u){optReqs(u).forEach(function(r,i){var d=new Date(r.t),nm=r.side==="robot"?"robotického":"manuálního";
+    rows.push('<div class="chgrow"><span><b>'+esc(u.username)+'</b> žádá '+dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' o změnu '+(r.key==="profile"?"profilu":"stop lossu")+' '+nm+' obchodování: '+
+      esc(optTxt(r.key,optsOf(u,r.side)[r.key]))+' → <b>'+esc(optTxt(r.key,r.value))+'</b>.</span>'+
+    '<span class="chgbtns"><button class="chip" data-x="optok" data-id="'+u.id+'" data-i="'+i+'">Potvrdit</button><button class="chip" data-x="optrej" data-id="'+u.id+'" data-i="'+i+'">Zamítnout</button></span></div>')})});
+  return rows.length?'<div class="chgbox"><h4>Žádosti o změnu nastavení</h4>'+rows.join("")+'</div>':""}
 function changesHTML(){var l=DB.users.filter(function(u){return newChange(u)&&!u.settings.demo});if(!l.length)return "";
   return '<div class="chgbox"><h4>Změny nastavení</h4>'+l.map(function(u){return '<div class="chgrow"><span>'+changeText(u)+'</span><button class="chip" data-x="ack" data-id="'+u.id+'">Beru na vědomí</button></div>'}).join("")+'</div>'}
 function renderAcct(){
@@ -1422,7 +1537,7 @@ function renderAdmin(){
 function sortedUsers(){var m=me();return DB.users.slice().sort(function(a,b){if(m&&a.id===m.id)return -1;if(m&&b.id===m.id)return 1;return a.username.localeCompare(b.username,"cs",{sensitivity:"base"})})}
 function adminMenuHTML(){
   var B=function(v,t,s){return '<button type="button" class="mbtn" data-x="av" data-v="'+v+'"><b>'+t+'</b><small>'+s+'</small></button>'};
-  return gapsHTML()+payHTML()+changesHTML()+'<div class="amenu">'+
+  return gapsHTML()+payHTML()+optReqHTML()+changesHTML()+'<div class="amenu">'+
    B("pw","Hesla účtů","přehled účtů a změna hesla")+
    B("new","Založení účtu","nový účet krok za krokem")+
    B("accts","Správa účtů","všechny účty, vklady, koeficienty, stav investice a PnL")+
@@ -1619,6 +1734,17 @@ async function adminClick(e){
         ledger(pu).push({t:now,from:r.from,to:r.to,amount:amt,via:r.via})}
       pu.transfer.reqLast={t:r.t,from:r.from,to:r.to,amount:amt,status:x==="payok"?"ok":"rej",done:now};logReq(pu,r,x==="payok"?"ok":"rej");list.splice(ri,1);persistTransfer(pu);
       toast(x==="payok"?"Převod "+usd(amt)+" potvrzen ("+moveTxt(r)+").":"Žádost zamítnuta.");
+      renderAdmin();renderMain();setAlert()}).catch(function(e){fail(e);b.disabled=false});
+    return}
+  if(x==="optok"||x==="optrej"){var ou=DB.users.find(function(u){return u.id===b.dataset.id}),o0=ou&&optReqs(ou)[+b.dataset.i];
+    if(!o0){renderAdmin();return setAlert()}
+    b.disabled=true;
+    freshTransfer(ou).then(function(){
+      var ol=optReqs(ou),oi=ol.findIndex(function(r){return r.t===o0.t&&r.side===o0.side&&r.key===o0.key&&r.value===o0.value}),r=ol[oi];
+      if(!r){toast("Žádost už neplatí – uživatel "+ou.username+" ji mezitím zrušil nebo změnil. Seznam žádostí je aktualizovaný.");renderAdmin();renderMain();return setAlert()}
+      var now=new Date().toISOString();if(x==="optok")applyOpt(ou,r.side,r.key,r.value);
+      setOptLast(ou,r,x==="optok"?"ok":"rej",now);ol.splice(oi,1);persistTransfer(ou);
+      toast(x==="optok"?"Změna potvrzena ("+ou.username+": "+optWhat(r.key)+" "+optTxt(r.key,r.value)+").":"Žádost o změnu zamítnuta.");
       renderAdmin();renderMain();setAlert()}).catch(function(e){fail(e);b.disabled=false});
     return}
   if(x==="ack"){var au=DB.users.find(function(u){return u.id===b.dataset.id});if(au&&au.transfer.lastChange){au.transfer.changeAck=au.transfer.lastChange.t;persistTransfer(au)}renderAdmin();return setAlert()}
