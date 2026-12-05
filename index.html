@@ -766,7 +766,8 @@ function addEyes(root){
 new MutationObserver(function(){addEyes()}).observe(document.body,{childList:true,subtree:true});
 function val(id){return document.getElementById(id).value}
 function setErr(id,m){var el=document.getElementById(id);if(el)el.textContent=m}
-function busy(form,on){var b=form.querySelector("button");if(b){b.disabled=on;b.style.opacity=on?.6:1}}
+/* odesílací tlačítko formuláře (ne oko u hesla) – během čekání je vypnuté a ztlumené */
+function busy(form,on){var b=form.querySelector('button:not([type="button"])')||form.querySelector("button");if(b){b.disabled=on;b.style.opacity=on?.6:1}}
 function render(){
   if(!session)return needSetup?renderSetup():renderLogin();
   renderMain();
@@ -824,12 +825,14 @@ function renderLogin(){
   loginErr="";
   document.getElementById("fLogin").addEventListener("submit",async function(e){e.preventDefault();
     var n=val("lU").trim();if(!validName(n)){setErr("lErr","Nesprávné jméno nebo heslo.");return}
-    busy(e.target,true);
-    var lp=val("lP");
-    try{var lc=await auth.signInWithEmailAndPassword(emailOf(n),lp);resetUi();
+    busy(e.target,true);setErr("lErr","");
+    var lp=val("lP"),lb=e.target.querySelector('button:not([type="button"])'),lt0=lb?lb.textContent:"";if(lb)lb.textContent="Přihlašuji…";
+    /* když Firebase dlouho neodpoví (zaseknutá karta, výpadek), ať uživatel ví, co dělat */
+    var slow=setTimeout(function(){setErr("lErr","Přihlášení trvá neobvykle dlouho. Obnovte stránku (Ctrl+F5) a zkuste to znovu, případně zavřete ostatní karty s aplikací.")},15000);
+    try{var lc=await auth.signInWithEmailAndPassword(emailOf(n),lp);clearTimeout(slow);resetUi();
       /* uloží současné heslo; výchozí jen když ještě není (účty založené před ukládáním hesel) */
       secRef(lc.user.uid).get().then(function(d){var x=d.exists?d.data():{},o={cur:lp};if(!x.def)o.def=lp;return secSave(lc.user.uid,o)}).catch(function(){})}
-    catch(err){busy(e.target,false);setErr("lErr",errText(err))}
+    catch(err){clearTimeout(slow);if(lb)lb.textContent=lt0;busy(e.target,false);setErr("lErr",errText(err))}
   });
 }
 /* Jednorázové vyčištění manuálních obchodů na všech účtech (žádosti správce 24. 11. a 27. 11. 2026 – při další žádosti stačí změnit datum v RESET_MANUAL): smažou se uložené obchody
