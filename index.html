@@ -249,6 +249,8 @@ label.mixlab{display:block;line-height:1.5;font-size:min(13px,1em)}
 /* převody: dvě pole vedle sebe, výběr na účet pod nimi; tlačítko Proveď je uvnitř pole */
 .prevf .mvgrid{margin-top:1.2em;align-items:end}
 .prevf .pvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.content:has(.prevf){display:flex;flex-direction:column}.prevf{flex:1;min-height:0;display:flex;flex-direction:column}
+.prevf .pvsp{visibility:hidden;pointer-events:none}
 .prevf .pvtiles .tile{min-height:0;padding:.75em .95em}
 /* převody ve stylu dlaždic Statistiky: popisek a částka vlevo, tlačítko Proveď vpravo */
 .prevf .pvtiles .tile.pvf{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.25em .6em;padding:.6em .7em .6em .95em;cursor:text}
@@ -1128,8 +1130,10 @@ function payInfo(u,side){var rel=function(r){return r.from===side||r.to===side||
   return ''}
 function viewPrev(u,side,st){
   var T=u.transfer,wb=walletBal(u),nm=side==="robot"?"robotického":"manuálního";
-  return '<form class="prevf" data-side="'+side+'" novalidate>'+
-   '<div class="tiles big pvtiles">'+
+  /* neviditelná kopie přepínačů ze Statistiky – dlaždice Převodu pak stojí ve stejné výšce jako dlaždice Statistiky vedle */
+  var sp='<div class="ctrls pvsp" aria-hidden="true">'+(seg(side,"tscope",[["all","Vše"],["own","Od vkladu"]])+seg(side,"tper",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])).replace(/<button data-side="\w+" data-k="\w+" data-v="\w+"/g,'<button type="button" tabindex="-1" disabled')+'</div>';
+  return '<form class="prevf" data-side="'+side+'" novalidate>'+sp+
+   '<div class="tiles big six pvtiles">'+
     tile("Peněženka",'<span>'+u1(wb,"$")+'</span>',reserved(u,"wallet")?'z toho čeká na převod '+usd(reserved(u,"wallet")):'')+
     tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>',reserved(u,side)?'z toho čeká na převod '+usd(reserved(u,side)):'')+
     mvReqField(u,"Převod do peněženky","mvOut",side,"wallet","Z "+nm+" obchodování do peněženky")+
