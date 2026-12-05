@@ -63,6 +63,10 @@ button.titleimg{border:0;padding:0;cursor:pointer}
   .frame{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 4%,#000 97%,transparent 100%),linear-gradient(to right,transparent 0,#000 9%,#000 91%,transparent 100%);
     -webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 4%,#000 97%,transparent 100%),linear-gradient(to right,transparent 0,#000 9%,#000 91%,transparent 100%);mask-composite:intersect}
   .titleimg{-webkit-mask-image:radial-gradient(ellipse 60% 58% at 50% 40%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 60% 58% at 50% 40%,#000 60%,transparent 100%)}
+  /* mezera mezi nápisem XAU/USD a chocholem rytíře robotického stojánku je poloviční – stojánky se posunou nahoru
+     (nápis zůstane nad nimi, aby šel dál otevřít Účet / Správu) */
+  .scene:not(.authscene) .stands{margin-top:-23px}
+  .scene:not(.authscene) .titleimg{z-index:2}
 }
 @media (prefers-reduced-motion:no-preference){.titleimg{animation:flick 7s infinite}}
 @keyframes flick{0%,93%,100%{opacity:1}94%{opacity:.8}95%{opacity:1}97%{opacity:.88}}
