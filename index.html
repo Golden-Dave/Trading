@@ -433,6 +433,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .atab.accts input{min-width:4.6em}
 .atab .rask{color:#ffb0b0;margin-right:1em}.atab .raskb{display:inline-flex;gap:.5em;vertical-align:middle}.atab .raskb .act{padding:4px 16px;font-size:13px}
 @media (max-width:700px){.atab.accts tr.raskrow{margin-top:-8px;padding:0;overflow:hidden}.atab.accts tr.raskrow td{display:block;padding:.7em .8em;font-size:.9em}.atab .rask{display:block;margin:0}.atab .raskb{display:flex;justify-content:flex-end;margin-top:.6em}}
+/* nadpisy sloupců na střed (kromě Účet) – stejně jako ve Správě účtů */
+.pwtab th:not(:first-child){text-align:center}
 .pwtab td{vertical-align:middle}.pwv{display:inline-flex;align-items:center;gap:.3em;font-family:var(--f-mono)}.pwv .eye.mini{position:static;transform:none;top:auto;right:auto;width:1.8em;height:1.8em;padding:.25em;background:none;border:0;color:var(--muted);cursor:pointer}
 /* políčko pro heslo je široké na 10 znaků, tlačítko stojí hned za ním; Odhlásit je pod jménem správce */
 .pwch{display:flex;gap:.4em;align-items:center;flex-wrap:wrap}.pwch input{width:calc(10ch + 1.2em);min-width:0;flex:none;padding:.35em .6em;box-sizing:border-box}
