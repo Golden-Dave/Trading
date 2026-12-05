@@ -1725,8 +1725,8 @@ function adminRHistHTML(){
     '<td data-l="Částka" style="text-align:right">'+usd(r.amount)+'</td><td data-l="Výsledek">'+(ST[r.status]||esc(r.status))+' <small>'+fmt(r.done)+'</small></td></tr>'}).join("")+
    '</tbody></table></div><p class="hint">Záznam se vede od 29. 11. 2026.</p></div>';
 }
-var busy={}; /* právě probíhající aktualizace (upd|updf + strana) – tlačítko bliká i po překreslení */
-function bz(k){return busy[k]?' busy" disabled="':""}
+var updBusy={}; /* právě probíhající (pozor: jméno busy patří funkci busy() u formulářů) – aktualizace (upd|updf + strana) – tlačítko bliká i po překreslení */
+function bz(k){return updBusy[k]?' busy" disabled="':""}
 function adminSrcHTML(){var S=me().settings;
   return '<div class="box"><div class="grid2">'+
     '<h4 class="sec">Automatické aktualizace</h4>'+
@@ -1889,9 +1889,9 @@ async function adminClick(e){
     var us=b.dataset.side,uu=val(us==="robot"?"eRU":"eMU").trim();
     if(!/^https?:\/\//i.test(uu)){toast("Nejdřív zadejte odkaz začínající https://");return}
     if(sel.settings[us==="robot"?"robotUrl":"manualUrl"]!==uu){sel.settings[us==="robot"?"robotUrl":"manualUrl"]=uu;persistSettings(sel)}
-    busy["upd"+us]=1;b.disabled=true;b.classList.add("busy");
+    updBusy["upd"+us]=1;b.disabled=true;b.classList.add("busy");
     var res;try{res=await refreshFrom(sel,us,uu)}catch(err){res={ok:false,msg:"Aktualizace se nezdařila: "+errText(err)}}
-    delete busy["upd"+us];renderAdmin();
+    delete updBusy["upd"+us];renderAdmin();
     if(!res.ok){var t=msg(res.msg,us);toast(res.msg);if(t)t.scrollIntoView({behavior:"smooth",block:"center"})}
     return;
   }
@@ -1908,9 +1908,9 @@ async function adminClick(e){
     var fb=cur.length,fileMode=sel.settings[fsd+"Src"]==="file";
     if(fileMode)sel.trades[fsd]=cur.concat(add).sort(byT);
     else{var X=xtra(sel);X[fsd]=(X[fsd]||[]).filter(function(o){return new Date(o.t).getTime()<=lt}).concat(add);sel.trades[fsd]=cur.concat(add).sort(byT)}
-    busy["updf"+fsd]=1;b.disabled=true;b.classList.add("busy");
+    updBusy["updf"+fsd]=1;b.disabled=true;b.classList.add("busy");
     try{if(fileMode)await persistTrades(sel,fsd);else await persistExtra(sel,fsd);await shareSource(sel,fsd)}catch(err){fail(err)}
-    delete busy["updf"+fsd];stampUpd();renderAdmin();renderMain();
+    delete updBusy["updf"+fsd];stampUpd();renderAdmin();renderMain();
     var d0=new Date(add[0].t),fm="Doplněno ("+nm+"): "+add.length+" nových obchodů ze souboru "+file.name+" (od "+dmy(d0)+" "+pad(d0.getHours())+":"+pad(d0.getMinutes())+"), celkem "+sel.trades[fsd].length+", dříve "+fb+".";msg(fm,fsd);toast(fm);return;
   }
 }
