@@ -538,7 +538,7 @@ var DEF_URL={robot:"https://golden-dave.github.io/Trading/data/gold-evolution.cs
 function defaults(){
   var d=new Date();d.setDate(1);d.setHours(0,0,0,0);
   return {settings:{start:toLocalInput(d),capital:1000,coef:0.8,coefRobot:0.8,coefManual:1,robotUrl:DEF_URL.robot,manualUrl:DEF_URL.manual},
-    transfer:{robotPct:50,withdraw:"",wdSide:"robot",withdrawals:[],moves:[]}};
+    transfer:{robotPct:50,withdraw:"",wdSide:"robot",withdrawals:[],moves:[],opts:{robot:{profile:"kons",sl:20}}}};
 }
 /* začátek vyhodnocení zvlášť pro robotické (settings.startRobot) a manuální (settings.startManual) obchodování;
    starší účty mají jen společné settings.start, které platí pro oba. settings.start = dřívější z obou (pro přehledy). */
@@ -943,7 +943,9 @@ function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?
 function optTxt(key,v){return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
 function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
 function optWhat(key){return key==="profile"?"profil":"stop loss"}
-function optsOf(u,side){var o=u.transfer.opts;return o&&o[side]||{}}
+/* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
+var OPT_DEF={profile:"kons",sl:20};
+function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});return r}
 function optReqs(u){var T=u.transfer;if(!Array.isArray(T.optReqs))T.optReqs=[];return T.optReqs}
 function optReqOf(u,side,key){return optReqs(u).find(function(r){return r.side===side&&r.key===key})||null}
 function optLastOf(u,side,key){var L=u.transfer.optLast;return L&&L[side+"_"+key]||null}
