@@ -1627,8 +1627,6 @@ function adminPwHTML(m){
      (i===0?'<td data-l="Pojistka" class="ctcell" rowspan="'+n+'">'+ctBtn()+'</td>':'')+'</tr>'}).join("");
   return '<div class="box">'+(secErr?'<p class="payinfo rej">Hesla nejde načíst ani uložit – ve Firebase chybí pravidla pro kolekci <b>secrets</b> ('+esc(secErr)+'). Viz návod.</p>':'')+
    '<div class="tscroll"><table class="atab pwtab"><thead><tr><th>Účet</th><th>Současné heslo</th><th>Změna hesla</th><th>Email</th><th>Heslo</th><th>Pojistka</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-   '<p class="hint ctnote">Email a Heslo jsou přihlašovací údaje k účtu u providera (nesouvisí s přístupem do této aplikace) – ukládají se hned po vyplnění. '+
-   'Když odpočet <b>Pojistky</b> dojde na 0, odešle se každému účtu s vyplněným Emailem zpráva „Copy Trading“ s jeho Emailem a Heslem. Kliknutím na odpočet se znovu nastaví 30 dní.</p>'+
    '</div>';
 }
 /* Pojistka (Copy Trading): jeden společný odpočet 30 dní. Termín je v secrets/{id správce}.ctDeadline, odeslání zapíše GitHub Actions
