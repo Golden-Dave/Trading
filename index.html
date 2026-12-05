@@ -422,7 +422,9 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .atab .rask{color:#ffb0b0;margin-right:1em}.atab .raskb{display:inline-flex;gap:.5em;vertical-align:middle}.atab .raskb .act{padding:4px 16px;font-size:13px}
 @media (max-width:700px){.atab.accts tr.raskrow{margin-top:-8px;padding:0;overflow:hidden}.atab.accts tr.raskrow td{display:block;padding:.7em .8em;font-size:.9em}.atab .rask{display:block;margin:0}.atab .raskb{display:flex;justify-content:flex-end;margin-top:.6em}}
 .pwtab td{vertical-align:middle}.pwv{display:inline-flex;align-items:center;gap:.3em;font-family:var(--f-mono)}.pwv .eye.mini{position:static;transform:none;top:auto;right:auto;width:1.8em;height:1.8em;padding:.25em;background:none;border:0;color:var(--muted);cursor:pointer}
-.pwch{display:flex;gap:.4em;align-items:center;flex-wrap:wrap}.pwch input{min-width:9em;flex:1 1 9em;padding:.35em .5em}
+/* políčko pro heslo je široké na 10 znaků, tlačítko stojí hned za ním; Odhlásit je pod jménem správce */
+.pwch{display:flex;gap:.4em;align-items:center;flex-wrap:wrap}.pwch input{width:calc(10ch + 1.2em);min-width:0;flex:none;padding:.35em .6em;box-sizing:border-box}
+.pwout{margin-top:.35em}
 @media (max-width:700px){.pwtab thead{display:none}.pwtab,.pwtab tbody,.pwtab tr,.pwtab td{display:block}.pwtab tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
   .pwtab td{border:0;padding:.25em 0}.pwtab td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
 .linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
@@ -1552,11 +1554,11 @@ function adminMenuHTML(){
 function adminPwHTML(m){
   var pw=function(v){return v?'<span class="pwv"><span class="pwt" data-pw="'+esc(v)+'">••••••</span><button type="button" class="eye mini" data-x="pwshow" aria-label="Zobrazit heslo" title="Zobrazit heslo">'+EYE+'</button></span>':'<small class="muted">neznámé</small>'};
   var rows=sortedUsers().map(function(u){var x=SEC[u.id]||{};
-    return '<tr data-id="'+u.id+'"><td data-l="Účet"><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+'</td>'+
+    return '<tr data-id="'+u.id+'"><td data-l="Účet"><b>'+esc(u.username)+'</b>'+(u.isAdmin?' <small>(správce)</small>':'')+(u.id===m.id?'<div class="pwout"><button class="act mini" data-x="logout">Odhlásit</button></div>':'')+'</td>'+
      '<td data-l="Současné heslo">'+pw(x.cur)+'</td>'+
      '<td data-l="Změna hesla">'+(x.cur?
-        '<span class="pwch"><input type="text" class="pwN" placeholder="nové heslo (min. 6)" autocomplete="off"><button class="act mini" data-x="pwset" data-id="'+u.id+'">Změnit</button>'+(u.id===m.id?'<button class="act mini" data-x="logout">Odhlásit</button>':'')+'</span>'
-       :'<span class="pwch"><input type="text" class="pwC" placeholder="současné heslo účtu" autocomplete="off"><button class="act mini" data-x="pwcur" data-id="'+u.id+'">Uložit heslo</button>'+(u.id===m.id?'<button class="act mini" data-x="logout">Odhlásit</button>':'')+'</span>')+'</td></tr>'}).join("");
+        '<span class="pwch"><input type="text" class="pwN" placeholder="nové heslo" title="Nové heslo – alespoň 6 znaků" maxlength="64" autocomplete="off"><button class="act mini" data-x="pwset" data-id="'+u.id+'">Změnit</button></span>'
+       :'<span class="pwch"><input type="text" class="pwC" placeholder="heslo účtu" title="Současné heslo účtu" autocomplete="off"><button class="act mini" data-x="pwcur" data-id="'+u.id+'">Uložit heslo</button></span>')+'</td></tr>'}).join("");
   return '<div class="box">'+(secErr?'<p class="payinfo rej">Hesla nejde načíst ani uložit – ve Firebase chybí pravidla pro kolekci <b>secrets</b> ('+esc(secErr)+'). Viz návod.</p>':'')+
    '<div class="tscroll"><table class="atab pwtab"><thead><tr><th>Účet</th><th>Současné heslo</th><th>Změna hesla</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
    '</div>';
