@@ -544,7 +544,7 @@ var DEF_URL={robot:"https://golden-dave.github.io/Trading/data/gold-evolution.cs
 function defaults(){
   var d=new Date();d.setDate(1);d.setHours(0,0,0,0);
   return {settings:{start:toLocalInput(d),capital:1000,coef:0.8,coefRobot:0.8,coefManual:1,robotUrl:DEF_URL.robot,manualUrl:DEF_URL.manual},
-    transfer:{robotPct:50,withdraw:"",wdSide:"robot",withdrawals:[],moves:[],opts:{robot:{profile:"kons",sl:20}}}};
+    transfer:{robotPct:50,withdraw:"",wdSide:"robot",withdrawals:[],moves:[],opts:{robot:{profile:"kons",sl:20},manual:{profile:"kons",sl:20}}}};
 }
 /* začátek vyhodnocení zvlášť pro robotické (settings.startRobot) a manuální (settings.startManual) obchodování;
    starší účty mají jen společné settings.start, které platí pro oba. settings.start = dřívější z obou (pro přehledy). */
@@ -936,7 +936,7 @@ function demoVkladTile(u,side,st){
     '<label><span>Od data</span><input type="datetime-local" class="dvD" value="'+esc(startOf(u.settings,side))+'"></label></div>'+
     '<div class="dvb"><button type="button" class="act mini go" data-a="dvsave" data-side="'+side+'">Uložit</button><button type="button" class="act mini" data-a="dvcancel" data-side="'+side+'">Zrušit</button></div></form>';
   return '<button type="button" class="tile dvbtn" data-a="dvedit" data-side="'+side+'" title="Demo: kliknutím změníte vklad a datum"><div class="k">Vklad <span class="dtag">Demo</span></div><div class="v"><span class="vrow"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div></button>'}
-/* Profil a Stop loss (Investice, robotické obchodování). Změna od uživatele je jen žádost (transfer.optReqs [{t,side,key,value}]),
+/* Profil a Stop loss (Investice, robotické i manuální obchodování). Změna od uživatele je jen žádost (transfer.optReqs [{t,side,key,value}]),
    kterou uvidí správce ve Správě a potvrdí nebo zamítne; do té doby platí původní hodnota. Správce a Demo účet mění hned.
    Platné hodnoty: transfer.opts[side] = {profile, sl}; výsledek poslední žádosti: transfer.optLast[side+"_"+key]. */
 /* barva profilu: Konzervativní zelená (smaragd), Vyvážený tyrkysová, Dynamický jantarová, Agresivní oranžová, Extrémní karmínová */
@@ -944,7 +944,7 @@ var PROFILES=[["kons","Konzervativní","#2ee59d"],["vyv","Vyvážený","#22d3ee"
 function profColor(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[2]:""}
 /* Stop loss ve stejných barvách: 0–20 % zelená, 21–40 tyrkysová, 41–60 jantarová, 61–80 oranžová, 81–100 karmínová */
 function slColor(v){v=+v;return PROFILES[v<=20?0:v<=40?1:v<=60?2:v<=80?3:4][2]}
-var OPT_SIDES=["robot"];
+var OPT_SIDES=["robot","manual"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
 function optTxt(key,v){return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
 function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
