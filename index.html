@@ -482,7 +482,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .acctback{justify-self:start}
 /* tlačítka v okně Účet: Změnit heslo a Odhlásit vedle sebe, Napsat správci pod Změnit heslo */
 .acctbtns{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:10px;justify-content:start}
-@media (max-width:599px){.acctbtns{grid-template-columns:1fr 1fr}.acctbtns .act,.ctubox{padding-left:.5em;padding-right:.5em}}.acctbtns .act{justify-self:stretch;margin:0}
+@media (max-width:599px){.acctbtns{grid-template-columns:repeat(2,minmax(0,1fr))}.acctbtns .act,.ctubox{padding-left:.3em;padding-right:.3em;text-align:center;justify-content:center;font-size:min(1em,4.2vw);white-space:nowrap;overflow:hidden}}.acctbtns .act{justify-self:stretch;margin:0}
 /* okénko Pojistka v okně Účet: stejně vysoké jako tlačítka vedle (jeden řádek, stejné odsazení a písmo),
    barvy jako tlačítko Pojistky u správce – zelená, poslední 3 dny žlutá, na nule červená */
 .ctubox{display:flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;padding:.5em 1em;border:1px solid #3dffa0;border-radius:.6em;background:rgba(53,242,154,.1);color:#3dffa0;font-weight:700;line-height:inherit;white-space:nowrap}
