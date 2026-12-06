@@ -257,8 +257,6 @@ label.mixlab{display:block;line-height:1.5;font-size:min(13px,1em)}
 .prevf .pvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 .content:has(.prevf){display:flex;flex-direction:column}.prevf{flex:1;min-height:0;display:flex;flex-direction:column}
 .prevf .pvghost{visibility:hidden;pointer-events:none;display:inline-flex}
-/* Převod na účet přes celou šířku (místo dřívějšího tlačítka Historie) */
-.prevf .pvtiles .tile.pvf:nth-child(5){grid-column:1/-1}
 /* Historie převodů přímo ve stojánku: vyplní volné místo pod přepínačem, obsah se posouvá uvnitř */
 .prevf .pvhist{flex:1;min-height:9em;position:relative;margin-top:.5em;border:1px solid color-mix(in srgb,var(--hi) 38%,transparent);border-radius:.9em;background:rgba(0,0,0,.5)}
 .prevf .pvhin{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.6em .8em}
