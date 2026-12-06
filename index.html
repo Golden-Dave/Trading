@@ -503,9 +503,9 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 </head><body><div class="wrap" id="app"></div>
 <div id="toastHost"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
 <script>
 /* =====================================================================
    NASTAVENÍ FIREBASE
@@ -580,7 +580,14 @@ function persistSettings(u){if(DEMO)return Promise.resolve();return save(functio
 async function freshTransfer(u){if(DEMO)return u.transfer;var doc=await userRef(u.id).get(),d=doc.exists?doc.data():{},df=defaults();
   var t=Object.assign(df.transfer,d.transfer&&Array.isArray(d.transfer.moves)?{}:{moves:null},d.transfer||{});
   ["slRobot","slManual","tpRobot","tpManual","slUnit"].forEach(function(k){delete t[k]});u.transfer=t;return t}
-function persistTransfer(u){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).update({transfer:u.transfer})})}
+/* Běžný uživatel (ne správce, ne Demo účet) smí podle pravidel Firestore měnit jen tato pole převodu:
+   žádosti o převod a o změnu profilu/stop lossu, jejich výsledky a zprávy správci. Převody (moves), úpravy, nastavení
+   a potvrzené hodnoty mění jen správce. Proto se u něj zapisují jen tato pole (cestou transfer.<pole>). */
+var USER_TRANSFER_KEYS=["reqs","reqLast","reqLog","optReqs","optLast","msgs"];
+function persistTransfer(u){if(DEMO)return Promise.resolve();
+  var m=me();if(m&&!m.isAdmin&&!(u.settings&&u.settings.demo)){var d={};USER_TRANSFER_KEYS.forEach(function(k){var v=u.transfer[k];d["transfer."+k]=v===undefined?null:v});
+    return save(function(){return userRef(u.id).update(d)})}
+  return save(function(){return userRef(u.id).update({transfer:u.transfer})})}
 function persistTrades(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({items:u.trades[side],extra:xtra(u)[side]||[]})})}
 /* obchody doplněné ručně ze souboru CSV k automatickému zdroji (u.extra.robot / u.extra.manual) – ukládají se k obchodům v poli extra */
 function persistExtra(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({extra:xtra(u)[side]||[]},{merge:true})})}
@@ -1654,7 +1661,8 @@ function adminPwHTML(m){
 /* Pojistka (Copy Trading): jeden společný odpočet 30 dní. Termín je v secrets/{id správce}.ctDeadline, odeslání zapíše GitHub Actions
    (workflow copy-trading.yml) do ctSent. Email a Heslo účtu u providera jsou v secrets/{uid}.ctEmail / ctPass. */
 var CT_DAYS=30;
-function ctState(){var best=null;Object.keys(SEC).forEach(function(k){var x=SEC[k]||{};if(x.ctDeadline&&(!best||x.ctDeadline>best.ctDeadline))best=x});return best}
+/* platí jen termín uložený u správce – do svého dokumentu secrets smí zapisovat i běžný uživatel */
+function ctState(){var m=me(),x=m&&m.isAdmin?SEC[m.id]:null;return x&&x.ctDeadline?x:null}
 function ctLeft(){var b=ctState();return b?new Date(b.ctDeadline).getTime()-Date.now():null}
 function ctText(){var b=ctState(),ms=ctLeft();if(ms==null)return "Spustit "+CT_DAYS+" dní";
   if(ms<=0)return "0"+(b.ctSent?" · odesláno":"");
@@ -1815,9 +1823,7 @@ async function adminClick(e){
     Promise.all([persistSettings(ru),persistTransfer(ru)]).then(function(){renderAdmin();keepRowVals(ru.id,oth);renderMain();setAlert();toast("Účet "+ru.username+": "+(rs==="robot"?"robotické":"manuální")+" obchodování resetováno – přepočítáno od "+dmy(new Date(startOf(RS,rs)))+".")}).catch(function(e){fail(e);renderAdmin()});
     return}
   if(x==="ctreset"){var cm=me();var dl=new Date(Date.now()+CT_DAYS*864e5).toISOString();
-    /* starší termíny jiných správců se zruší, aby platil jen tento */
-    var ps=Object.keys(SEC).filter(function(k){return k!==cm.id&&(SEC[k]||{}).ctDeadline}).map(function(k){return secSave(k,{ctDeadline:null,ctSent:null})});
-    b.disabled=true;Promise.all(ps.concat([secSave(cm.id,{ctDeadline:dl,ctSent:null})])).then(function(){renderAdmin();toast(secErr?"Uložení se nezdařilo – chybí pravidla Firestore.":"Pojistka nastavena znovu na "+CT_DAYS+" dní (do "+dmy(new Date(dl))+").")});return}
+    b.disabled=true;secSave(cm.id,{ctDeadline:dl,ctSent:null}).then(function(){renderAdmin();toast(secErr?"Uložení se nezdařilo – chybí pravidla Firestore.":"Pojistka nastavena znovu na "+CT_DAYS+" dní (do "+dmy(new Date(dl))+").")});return}
   if(x==="pwshow"){var pt=b.parentNode.querySelector(".pwt");var sh=pt.textContent==="••••••";pt.textContent=sh?pt.dataset.pw:"••••••";b.innerHTML=sh?EYE_OFF:EYE;return}
   if(x==="pwcur"){var cu=DB.users.find(function(u){return u.id===b.dataset.id}),cv=b.parentNode.querySelector(".pwC").value;
     if(!cu||cv.length<6){toast("Zadejte současné heslo účtu (min. 6 znaků).");return}

@@ -34,11 +34,14 @@ def main():
 
     docs = [(d.id, d.to_dict() or {}) for d in db.collection("secrets").stream()]
     rc = 0
-    holders = [(i, x) for i, x in docs if x.get("ctDeadline")]
-    if not holders:
-        print("Pojistka není spuštěná (žádný termín).")
+    # platí jen termín v dokumentu správce (meta/admin.uid) – do svého dokumentu secrets smí zapisovat i běžný
+    # uživatel, a nesmí tak pojistku spustit ani oddálit
+    adm = db.collection("meta").document("admin").get()
+    hid = (adm.to_dict() or {}).get("uid") if adm.exists else None
+    h = dict(docs).get(hid) or {}
+    if not h.get("ctDeadline"):
+        print("Pojistka není spuštěná (žádný termín u správce).")
         return rc
-    hid, h = max(holders, key=lambda p: parse(p[1]["ctDeadline"]))
     dl = parse(h["ctDeadline"])
     ref = db.collection("secrets").document(hid)
     if now < dl:
