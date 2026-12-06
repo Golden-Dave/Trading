@@ -164,7 +164,7 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .tile{border:1px solid color-mix(in srgb,var(--hi) 38%,transparent);border-radius:.9em;padding:.7em .9em;background:rgba(0,0,0,.5);min-width:0;box-shadow:inset 0 0 1.2em color-mix(in srgb,var(--c) 18%,transparent)}
 .tile .un,.mv .un{margin-left:.3ch}
 .nc,.tile .k .nc,th .nc{text-transform:none}
-.tile .vrow{display:flex;justify-content:space-between;align-items:baseline;gap:0 .3em;flex-wrap:nowrap;white-space:nowrap}.tile .vrow>:last-child{margin-left:auto}
+.tile .vrow{display:flex;justify-content:space-between;align-items:baseline;gap:0 .3em;flex-wrap:nowrap;white-space:nowrap}.tile .vrow>:last-child{margin-left:auto}.tile .vrow>:only-child{margin-left:0}
 .tile .vrow.stack{flex-direction:column;align-items:flex-start;gap:.1em}
 .tile .vrow.stack>:last-child{margin-left:0}
 .wintile{display:flex;align-items:center;justify-content:space-between;gap:.6em}
@@ -257,6 +257,9 @@ label.mixlab{display:block;line-height:1.5;font-size:min(13px,1em)}
 .prevf .pvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 .content:has(.prevf){display:flex;flex-direction:column}.prevf{flex:1;min-height:0;display:flex;flex-direction:column}
 .prevf .pvghost{visibility:hidden;pointer-events:none;display:inline-flex}
+/* telefon: stojánky jsou pod sebou, zarovnání se Statistikou vedle není potřeba – neviditelný přepínač by jen přidal prázdný řádek
+   (výška stojánku se řídí nejvyšší záložkou, takže by zbytečně zvětšil všechny záložky) */
+@media (max-width:759px){.prevf .pvghost{display:none}}
 /* Historie převodů přímo ve stojánku: vyplní volné místo pod přepínačem, obsah se posouvá uvnitř */
 .prevf .pvhist{flex:1;min-height:9em;position:relative;margin-top:.5em;border:1px solid color-mix(in srgb,var(--hi) 38%,transparent);border-radius:.9em;background:rgba(0,0,0,.5)}
 .prevf .pvhin{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.6em .8em}
@@ -1213,8 +1216,8 @@ function viewPrev(u,side,st){
      '</div></div></form>'}
   return '<form class="prevf" data-side="'+side+'" novalidate>'+sp+
    '<div class="tiles big six pvtiles">'+
-    tile("Peněženka",'<span>'+u1(wb,"$")+'</span>',reserved(u,"wallet")?'z toho čeká na převod '+usd(reserved(u,"wallet")):'')+
-    tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>',reserved(u,side)?'z toho čeká na převod '+usd(reserved(u,side)):'')+
+    tile("Peněženka",'<span class="vrow"><span>'+u1(wb,"$")+'</span></span>',reserved(u,"wallet")?'z toho čeká na převod '+usd(reserved(u,"wallet")):'')+
+    tile("Investice",'<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span></span>',reserved(u,side)?'z toho čeká na převod '+usd(reserved(u,side)):'')+
     mvReqField(u,"Převod do peněženky","mvOut",side,"wallet","Z "+nm+" obchodování do peněženky")+
     mvReqField(u,"Investovat","mvIn","wallet",side,"Z peněženky do "+nm+" obchodování")+
     mvReqField(u,"Převod na účet","mvBank","wallet","bank","Z peněženky na bankovní účet")+
