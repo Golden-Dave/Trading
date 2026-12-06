@@ -482,8 +482,11 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .acctback{justify-self:start}
 /* tlačítka v okně Účet: Změnit heslo a Odhlásit vedle sebe, Napsat správci pod Změnit heslo */
 .acctbtns{display:grid;grid-template-columns:max-content max-content;gap:10px;justify-content:start}.acctbtns .act{justify-self:stretch;margin:0}
-.ctubox{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:.3em .9em;border:1px solid #3dffa0;border-radius:.6em;background:rgba(53,242,154,.1);color:#3dffa0}
-.ctubox .k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}.ctubox .v{font-family:var(--f-mono);font-weight:700;font-size:15px;white-space:nowrap}
+/* okénko Pojistka v okně Účet: stejně vysoké jako tlačítka vedle (jeden řádek, stejné odsazení a písmo),
+   barvy jako tlačítko Pojistky u správce – zelená, poslední 3 dny žlutá, na nule červená */
+.ctubox{display:flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;padding:.5em 1em;border:1px solid #3dffa0;border-radius:.6em;background:rgba(53,242,154,.1);color:#3dffa0;font-weight:700;line-height:inherit;white-space:nowrap}
+.acctbtns>*{align-self:stretch}.acctbtns [data-x="logout"]{justify-self:start}
+.ctubox .k{font-size:.72em;letter-spacing:.06em;text-transform:uppercase;opacity:.85}.ctubox .v{font-family:var(--f-mono)}
 .ctubox.low{border-color:#ffc233;color:#ffc233;background:rgba(255,194,51,.12)}.ctubox.zero{border-color:#ff4d61;color:#ff4d61;background:rgba(255,77,97,.14)}
 .msgbox{display:grid;gap:10px}.msgbox textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:6em;font:inherit;padding:.5em .7em}
 .msgbox .act.go{background:#15b866;border-color:#3dffa0;color:#04140b}
