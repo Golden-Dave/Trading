@@ -481,7 +481,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .acctbox .about{width:auto;padding:0}
 .acctback{justify-self:start}
 /* tlačítka v okně Účet: Změnit heslo a Odhlásit vedle sebe, Napsat správci pod Změnit heslo */
-.acctbtns{display:grid;grid-template-columns:max-content max-content;gap:10px;justify-content:start}.acctbtns .act{justify-self:stretch;margin:0}
+.acctbtns{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:10px;justify-content:start}
+@media (max-width:599px){.acctbtns{grid-template-columns:1fr 1fr}.acctbtns .act,.ctubox{padding-left:.5em;padding-right:.5em}}.acctbtns .act{justify-self:stretch;margin:0}
 /* okénko Pojistka v okně Účet: stejně vysoké jako tlačítka vedle (jeden řádek, stejné odsazení a písmo),
    barvy jako tlačítko Pojistky u správce – zelená, poslední 3 dny žlutá, na nule červená */
 .ctubox{display:flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;padding:.5em 1em;border:1px solid #3dffa0;border-radius:.6em;background:rgba(53,242,154,.1);color:#3dffa0;font-weight:700;line-height:inherit;white-space:nowrap}
@@ -1681,7 +1682,9 @@ function ctSyncUsers(dl){if(DEMO)return Promise.resolve();
   return Promise.all(DB.users.filter(function(u){return !u.isAdmin&&u.ctDeadline!==dl}).map(function(u){u.ctDeadline=dl;
     return userRef(u.id).update({ctDeadline:dl}).catch(function(e){console.warn("ctSync",e)})}))}
 function ctUserBox(u){var ms=u.ctDeadline?new Date(u.ctDeadline).getTime()-Date.now():null,cl=ms==null?"":ms<=0?" zero":ms<3*864e5?" low":"";
-  return '<div class="ctubox'+cl+'" title="Odpočet pojistky"><span class="k">Pojistka</span><span class="v">'+(ms==null?"—":ctDur(ms))+'</span></div>'}
+  return '<div class="ctubox'+cl+'" title="Odpočet pojistky"><span class="k">Pojistka</span><span class="v">'+(ms==null?"—":ctDays(ms))+'</span></div>'}
+/* u běžných účtů jen celé dny */
+function ctDays(ms){if(ms<=0)return "0";var d=Math.floor(ms/864e5);return d?d+" d":"< 1 d"}
 function ctBtn(){var ms=ctLeft(),cl=ms==null?"":ms<=0?" zero":ms<3*864e5?" low":"";
   return '<button type="button" class="act ctbtn'+cl+'" data-x="ctreset" title="Kliknutím nastavíte znovu '+CT_DAYS+' dní">'+ctText()+'</button>'}
 function ctTick(){var b=document.querySelector(".ctbtn");if(b&&b.textContent!==ctText())b.parentNode.innerHTML=ctBtn();
