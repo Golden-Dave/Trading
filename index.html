@@ -874,6 +874,15 @@ async function resetManual(adm){
 /* Totéž pro robotické obchody: 14. 12. 2026 přechod ze signálu Gold Evolution (12034345) na vlastní MT5 účet 12367287
    (data/robot.csv, stahuje se přes API Myfxbooku na GitHubu). Při další žádosti stačí změnit datum v RESET_ROBOT. */
 var RESET_ROBOT="2026-12-14";
+/* Jednorázové smazání zpráv správci (transfer.msgs) na všech účtech – žádost správce 14. 12. 2026 („začínáme znovu“).
+   Při další žádosti stačí změnit datum v RESET_MSGS. */
+var RESET_MSGS="2026-12-14";
+async function resetMsgs(adm){
+  await Promise.all(DB.users.map(function(u){u.transfer.msgs=[];
+    return save(function(){return userRef(u.id).update({"transfer.msgs":[]})})}));
+  adm.settings.resetMsgs=RESET_MSGS;await persistSettings(adm);
+  toast("Odeslané zprávy smazány na všech účtech.");
+}
 async function resetRobot(adm){
   await Promise.all(DB.users.map(function(u){
     u.trades.robot=[];delete u.settings.robotSrc;u.settings.robotUrl=DEF_URL.robot;
@@ -898,6 +907,7 @@ async function onAuth(user){
       var mm=DB.users.find(function(u){return u.id===user.uid});
       if(mm&&mm.settings.resetManual!==RESET_MANUAL)await resetManual(mm);
       if(mm&&mm.settings.resetRobot!==RESET_ROBOT)await resetRobot(mm);
+      if(mm&&mm.settings.resetMsgs!==RESET_MSGS)await resetMsgs(mm);
       if(mm)shareAll(mm).catch(fail)}
     session=user.uid;render();autoRefresh();scheduleHourly();
     if(mine.isAdmin)secRef(user.uid).get().then(function(d){var x=d.exists?d.data():{};SEC[user.uid]=Object.assign(SEC[user.uid]||{},x);if(x.ctDeadline)return ctSyncUsers(x.ctDeadline)}).catch(function(){});
