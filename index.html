@@ -548,7 +548,7 @@ function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString
 function emailOf(n){return n.toLowerCase()+"@"+EMAIL_DOMAIN}
 function validName(n){return /^[a-z0-9._-]{3,30}$/i.test(n)}
 /* výchozí zdroje dat pro každý účet – automaticky aktualizované soubory v repozitáři */
-var DEF_URL={robot:"https://golden-dave.github.io/Trading/data/gold-evolution.csv",manual:"https://golden-dave.github.io/Trading/data/manual.csv"};
+var DEF_URL={robot:"https://golden-dave.github.io/Trading/data/robot.csv",manual:"https://golden-dave.github.io/Trading/data/manual.csv"};
 function defaults(){
   var d=new Date();d.setDate(1);d.setHours(0,0,0,0);
   return {settings:{start:toLocalInput(d),capital:1000,coef:0.8,coefRobot:0.8,coefManual:1,robotUrl:DEF_URL.robot,manualUrl:DEF_URL.manual},
@@ -869,6 +869,16 @@ async function resetManual(adm){
     return Promise.all([userRef(u.id).collection("trades").doc("manual").delete().catch(fail),persistSettings(u)])}));
   toast("Manuální obchody smazány na všech účtech, načítám je znovu.");
 }
+/* Totéž pro robotické obchody: 14. 12. 2026 přechod ze signálu Gold Evolution (12034345) na vlastní MT5 účet 12367287
+   (data/robot.csv, stahuje se přes API Myfxbooku na GitHubu). Při další žádosti stačí změnit datum v RESET_ROBOT. */
+var RESET_ROBOT="2026-12-14";
+async function resetRobot(adm){
+  await Promise.all(DB.users.map(function(u){
+    u.trades.robot=[];delete u.settings.robotSrc;u.settings.robotUrl=DEF_URL.robot;
+    if(u===adm)u.settings.resetRobot=RESET_ROBOT;
+    return Promise.all([userRef(u.id).collection("trades").doc("robot").delete().catch(fail),persistSettings(u)])}));
+  toast("Robotické obchody smazány na všech účtech, načítám je z nového účtu.");
+}
 async function onAuth(user){
   if(creatingAdmin)return;
   adminOpen=false;if(ov){ov.remove();ov=null}
@@ -885,6 +895,7 @@ async function onAuth(user){
     if(mine.isAdmin){var all=await fs.collection("users").get();DB.users=await Promise.all(all.docs.map(loadUserFull));
       var mm=DB.users.find(function(u){return u.id===user.uid});
       if(mm&&mm.settings.resetManual!==RESET_MANUAL)await resetManual(mm);
+      if(mm&&mm.settings.resetRobot!==RESET_ROBOT)await resetRobot(mm);
       if(mm)shareAll(mm).catch(fail)}
     session=user.uid;render();autoRefresh();scheduleHourly();
     if(mine.isAdmin)secRef(user.uid).get().then(function(d){var x=d.exists?d.data():{};SEC[user.uid]=Object.assign(SEC[user.uid]||{},x);if(x.ctDeadline)return ctSyncUsers(x.ctDeadline)}).catch(function(){});

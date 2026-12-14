@@ -1,5 +1,5 @@
-name: Aktualizace obchodů – manuál (API)
-# Každých 15 minut stáhne nové obchody manuálního účtu přes oficiální API Myfxbooku a uloží je do data/.
+name: Aktualizace obchodů – manuál a robot (API)
+# Každých 15 minut stáhne nové obchody manuálního (12352311) a robotického (12367287) účtu přes oficiální API Myfxbooku a uloží je do data/.
 # API vrací jen posledních cca 40 obchodů, proto častěji. Běh ve :43 je hotový před celou hodinou,
 # kdy si data načítá aplikace (GitHub naplánované běhy obvykle o několik minut zpozdí).
 # Výpis CSV z Myfxbooku nahraný do složky imports/ se při nahrání sloučí do data/manual.csv a smaže.
@@ -32,11 +32,17 @@ jobs:
           MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
           MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
         run: python3 tools/api_update.py 12352311 data/manual.csv
+      - name: Stáhnout obchody a křivku růstu – robot
+        env:
+          MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
+          MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
+        run: python3 tools/api_update.py 12367287 data/robot.csv
       - name: Uložit změny
         run: |
           git add data/manual.csv data/manual-growth.csv data/manual-gaps.json
+          for f in data/robot.csv data/robot-growth.csv data/robot-gaps.json; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then echo "Žádné nové obchody."; exit 0; fi
-          git -c user.name="GitHub Actions" -c user.email="actions@github.com" commit -m "Aktualizace obchodů (manuál, API)"
+          git -c user.name="GitHub Actions" -c user.email="actions@github.com" commit -m "Aktualizace obchodů (API)"
           for i in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep 5
