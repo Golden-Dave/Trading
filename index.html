@@ -24,6 +24,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .wrap{max-width:1680px;margin:0 auto}
+/* počítač: celé o kus výš, aby se stojánky (všechny záložky stejně vysoké jako Statistika) vešly bez posuvníku */
+@media (min-width:760px){body{padding-block:0 4px}.scene:not(.authscene){margin-top:-12px}}
 /* na širokém, ale nízkém okně se panel zmenší tak, aby se vešel na výšku bez posouvání (28px = okraje stránky) */
 @media (min-width:760px){.wrap{max-width:max(880px,min(1680px,calc((100vh - 28px)*16/9)));max-width:max(880px,min(1680px,calc((100dvh - 28px)*16/9)))}}
 
@@ -1272,7 +1274,6 @@ function fitRows(){fitPies();/* Statistika: když se obsah dlaždice nevejde, zm
 function lockStands(){
   document.querySelectorAll(".stand").forEach(function(el){
     var f=el.querySelector(".frame");if(!f)return;f.style.minHeight="";
-    if(innerWidth>=760)return;
     var side=el.classList.contains("robot")?"robot":"manual",u=viewed();if(!u)return;
     var keep=ui[side].tab,box=document.createElement("div"),mx=0;
     box.style.cssText="position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:"+el.getBoundingClientRect().width+"px";
