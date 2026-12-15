@@ -1001,9 +1001,9 @@ var OPT_SIDES=["robot","manual"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
 function optTxt(key,v){if(key==="wd")return v?"zapnuto":"vypnuto";return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
 function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
-function optWhat(key){return key==="profile"?"profil":key==="wd"?"výběr zisku každou neděli":"stop loss"}
-function optGen(key){return key==="profile"?"profilu":key==="wd"?"výběru zisku každou neděli":"stop lossu"}
-function optTitle(key){return key==="profile"?"Profil":key==="wd"?"Výběr zisku každou neděli":"Stop loss"}
+function optWhat(key){return key==="profile"?"profil":key==="wd"?"převod zisku do peněženky každou neděli":"stop loss"}
+function optGen(key){return key==="profile"?"profilu":key==="wd"?"převodu zisku do peněženky každou neděli":"stop lossu"}
+function optTitle(key){return key==="profile"?"Profil":key==="wd"?"Převod zisku do peněženky každou neděli":"Stop loss"}
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
 var OPT_DEF={profile:"kons",sl:20,wd:false};
 function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});return r}
@@ -1022,14 +1022,14 @@ function optTile(u,side,key){
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu na '+esc(optTxt(key,l.value))+' administrátor zamítl</div>';
   return '<button type="button" class="tile obtn'+(r?' wait':'')+'" data-a="opt" data-side="'+side+'" data-key="'+key+'" title="Kliknutím změníte '+optWhat(key)+'">'+
    '<div class="k">'+(key==="profile"?"Profil":"Stop loss")+'</div><div class="v"><span class="vrow"><span>'+optHtml(key,cur)+'</span></span></div>'+s+'</button>'}
-/* Výběr zisku každou neděli (Převod, vpravo dole): přepínač zapnuto / vypnuto. Změna od uživatele je žádost pro správce
+/* Převod zisku do peněženky každou neděli (Převod, vpravo dole): přepínač zapnuto / vypnuto. Změna od uživatele je žádost pro správce
    (stejně jako profil), správce a Demo účet mění hned. Kliknutí při čekající žádosti žádost zruší. */
 function wdTile(u,side){
   var cur=!!optsOf(u,side).wd,r=optReqOf(u,side,"wd"),l=optLastOf(u,side,"wd"),s="",on=cur;
   if(r)s='<div class="s owait">Čeká na potvrzení: '+optTxt("wd",r.value)+' · kliknutím zrušíte</div>';
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu ('+optTxt("wd",l.value)+') administrátor zamítl</div>';
   return '<button type="button" class="tile obtn wdt'+(cur?' on':'')+(r?' wait':'')+'" data-a="wd" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'vypnete':'zapnete')+'">'+
-   '<div class="k">Výběr zisku každou neděli</div>'+s+'</button>'}
+   '<div class="k">Převod zisku do peněženky každou neděli</div>'+s+'</button>'}
 /* okno pro výběr profilu / nastavení stop lossu */
 var optSt=null,optEl=null;
 function optKey(e){if(e.key==="Escape")closeOpt()}
