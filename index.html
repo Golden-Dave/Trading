@@ -364,7 +364,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .rs{font-weight:700}.rs.ok{color:var(--win,#35f29a)}.rs.rej{color:var(--loss)}.rs.cn{color:var(--muted)}.rhist small{color:var(--muted);margin-left:.3em}
 @media (max-width:700px){.rhist td{border-bottom:0!important}.rhist thead{display:none}.rhist,.rhist tbody,.rhist tr,.rhist td{display:block}.rhist tr{border:1px solid var(--line);border-radius:14px;padding:.6em .8em;margin:0 0 12px}
   .rhist td{border:0;padding:.2em 0;text-align:left!important}.rhist td::before{content:attr(data-l);display:inline-block;width:7em;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
-.aback{margin-top:16px}.aback .act,.tlfoot>.act:first-child{padding:.6em 1.6em}
+.act.aback,.tlfoot>.act:first-child{padding:.6em 1.6em}.act.aback{flex-shrink:0;margin-left:auto}
 .amenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
 @media (max-width:700px){.amenu{grid-template-columns:1fr}}
 .mbtn{display:flex;flex-direction:column;gap:.35em;align-items:flex-start;text-align:left;padding:1.1em 1.2em;border:1px solid var(--gold);border-radius:16px;background:rgba(255,210,60,.08);color:var(--fg);font:inherit;cursor:pointer;transition:background .15s}
@@ -1679,7 +1679,9 @@ function demoTrades(seed,edge){
 /* ---------- admin ---------- */
 /* Správa účtů: menu (Hesla účtů / Založení účtu / Správa účtů) a jednotlivá okna; adminView = menu|pw|new|accts|detail */
 var adminView="menu";
-function adminHead(m,title){return '<div class="row" style="justify-content:space-between"><h3>'+title+'</h3></div>'}
+/* záhlaví okna Správy: název vlevo, Zpět vpravo nahoře (v menu zavře Správu, jinde vrátí do menu) */
+function adminHead(m,title){return '<div class="row ahead" style="justify-content:space-between;align-items:center"><h3>'+title+'</h3>'+
+  (adminView!=="menu"?'<button class="act aback" data-x="av" data-v="menu">Zpět</button>':'<button class="act aback" data-x="close">Zpět</button>')+'</div>'}
 function renderAdmin(){
   ensureOv();
   var m=me();if(!m||!m.isAdmin){closeOv();return}
@@ -1687,8 +1689,7 @@ function renderAdmin(){
   var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",src:"Zdroj dat",rhist:"Historie požadavků",bk:"Zálohování účtů"}[adminView]||"Správa";
   var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="rhist"?adminRHistHTML():adminView==="bk"?adminBkHTML():adminMenuHTML();
   var keepY=ov.dataset.view===adminView?ov.scrollTop:0;ov.dataset.view=adminView;
-  ov.innerHTML='<div class="admin av-'+adminView+'" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+
-   '<div class="aback">'+(adminView!=="menu"?'<button class="act" data-x="av" data-v="menu">Zpět</button>':'<button class="act" data-x="close">Zpět</button>')+'</div></div>';
+  ov.innerHTML='<div class="admin av-'+adminView+'" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+'</div>';
   ov.scrollTop=keepY;
 }
 /* seznamy účtů ve Správě: můj účet první, ostatní podle abecedy */
