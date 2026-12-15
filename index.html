@@ -882,6 +882,14 @@ var RESET_ROBOT="2026-12-14";
 /* Jednorázové smazání zpráv správci (transfer.msgs) na všech účtech – žádost správce 14. 12. 2026 („začínáme znovu“).
    Při další žádosti stačí změnit datum v RESET_MSGS. */
 var RESET_MSGS="2026-12-14";
+/* Jednorázové smazání Historie požadavků (transfer.reqLog) na všech účtech – žádost správce 15. 12. 2026. */
+var RESET_RLOG="2026-12-15";
+async function resetRLog(adm){
+  await Promise.all(DB.users.map(function(u){u.transfer.reqLog=[];
+    return save(function(){return userRef(u.id).update({"transfer.reqLog":[]})})}));
+  adm.settings.resetRLog=RESET_RLOG;await persistSettings(adm);
+  toast("Historie požadavků smazána.");
+}
 async function resetMsgs(adm){
   await Promise.all(DB.users.map(function(u){u.transfer.msgs=[];
     return save(function(){return userRef(u.id).update({"transfer.msgs":[]})})}));
@@ -913,6 +921,7 @@ async function onAuth(user){
       if(mm&&mm.settings.resetManual!==RESET_MANUAL)await resetManual(mm);
       if(mm&&mm.settings.resetRobot!==RESET_ROBOT)await resetRobot(mm);
       if(mm&&mm.settings.resetMsgs!==RESET_MSGS)await resetMsgs(mm);
+      if(mm&&mm.settings.resetRLog!==RESET_RLOG)await resetRLog(mm);
       if(mm)shareAll(mm).catch(fail)}
     session=user.uid;render();autoRefresh();scheduleHourly();
     if(mine.isAdmin)secRef(user.uid).get().then(function(d){var x=d.exists?d.data():{};SEC[user.uid]=Object.assign(SEC[user.uid]||{},x);if(x.ctDeadline)return ctSyncUsers(x.ctDeadline)}).catch(function(){});
@@ -1802,11 +1811,11 @@ function adminRHistHTML(){
   var fmt=function(t){var d=new Date(t);return dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
   var all=[];DB.users.forEach(function(u){(u.transfer.reqLog||[]).forEach(function(r){all.push([u,r])})});
   all.sort(function(a,b){return new Date(b[1].done)-new Date(a[1].done)});
-  if(!all.length)return '<div class="box"><p class="hint">Zatím žádné vyřízené žádosti. Záznam se vede od 29. 11. 2026.</p></div>';
+  if(!all.length)return '<div class="box"><p class="hint">Zatím žádné vyřízené žádosti. Záznam se vede od 15. 12. 2026.</p></div>';
   return '<div class="box"><div class="tscroll"><table class="atab rhist"><thead><tr><th>Uživatel</th><th>Podáno</th><th>Požadavek</th><th style="text-align:right">Částka</th><th>Výsledek</th></tr></thead><tbody>'+
    all.map(function(x){var r=x[1];return '<tr><td data-l="Uživatel"><b class="uname">'+esc(x[0].username)+'</b></td><td data-l="Podáno">'+fmt(r.t)+'</td><td data-l="Požadavek">'+TYP(r)+'</td>'+
     '<td data-l="Částka" style="text-align:right">'+usd(r.amount)+'</td><td data-l="Výsledek">'+(ST[r.status]||esc(r.status))+' <small>'+fmt(r.done)+'</small></td></tr>'}).join("")+
-   '</tbody></table></div><p class="hint">Záznam se vede od 29. 11. 2026.</p></div>';
+   '</tbody></table></div><p class="hint">Záznam se vede od 15. 12. 2026.</p></div>';
 }
 var updBusy={}; /* právě probíhající (pozor: jméno busy patří funkci busy() u formulářů) – aktualizace (upd|updf + strana) – tlačítko bliká i po překreslení */
 function bz(k){return updBusy[k]?' busy" disabled="':""}
