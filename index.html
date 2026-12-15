@@ -156,10 +156,10 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .tiles.big.six .tile{min-height:0;padding:.55em 1em}
 .tiles.big.six.pairs{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em}
 .tiles.big.six.rows{grid-template-columns:minmax(0,1fr);gap:.6em}
-.tiles.big.six .tile.tri{display:grid;grid-template-columns:minmax(4.5em,.8fr) repeat(3,minmax(0,1fr));align-items:center;gap:.6em;padding:.35em .9em;overflow:hidden}
+.tiles.big.six .tile.tri{display:grid;grid-template-columns:minmax(4.5em,.8fr) repeat(4,minmax(0,1fr));align-items:center;gap:.6em;padding:.35em .9em;overflow:hidden}
 .tile.tri .tn{display:flex;flex-direction:column;justify-content:center;white-space:nowrap;min-width:0}.tile.tri .tn .k{font-size:1em}.tile.tri .tn .v{line-height:1.15}.tile.tri .pc{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap;min-width:0}
 .tile.tri .pc .v{line-height:1.15}
-@media (max-width:520px){.tiles.big.six .tile.tri{grid-template-columns:repeat(3,minmax(0,1fr));gap:.15em .5em;padding:.4em .7em}.tile.tri .tn{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:.6em}.tile.tri .pc{align-items:flex-start;text-align:left}.tiles.big.six .tile.tri .v{font-size:1.25em}}
+@media (max-width:520px){.tiles.big.six .tile.tri{grid-template-columns:repeat(4,minmax(0,1fr));gap:.15em .5em;padding:.4em .7em}.tile.tri .tn{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:.6em}.tile.tri .pc{align-items:flex-start;text-align:left}.tiles.big.six .tile.tri .v{font-size:1.15em}}
 .tiles.big.six .tile.pair{flex-direction:row;justify-content:space-between;align-items:center;gap:.8em;padding:.35em .9em;overflow:hidden}
 .tile.pair .pc{display:flex;flex-direction:column;justify-content:center;flex-shrink:0;white-space:nowrap}
 .tile.pair .pc .v{padding-left:.55em;line-height:1.15}
@@ -1202,29 +1202,38 @@ function viewObch(u,side,st){
      Loty – průměrný, nejmenší a největší součet lotů za období (s koeficientem).
      Zisk / Ztráta – součet % ziskových / ztrátových obchodů za období (jako v seznamu obchodů, i s koeficientem);
      průměr, nejmenší a největší přes období, ve kterých nějaký zisk / ztráta byla. */
-  var pm={},du=[];st.trades.forEach(function(t){var k=periodStart(new Date(t.t),per).getTime(),m=pm[k]||(pm[k]={n:0,lots:0,g:0,l:0,ng:0,nl:0});
+  var pm={},du=[];st.trades.forEach(function(t){var k=periodStart(new Date(t.t),per).getTime(),m=pm[k]||(pm[k]={n:0,lots:0,g:0,l:0,ng:0,nl:0,gd:0,ld:0});
     var f=t.f==null?1:t.f,pv=isFinite(t.pct)?t.pct*f:(st.base>0?t.adj/st.base*100:NaN);
     m.n++;m.lots+=(+t.lots||0)*f;
-    if(pv>0){m.g+=pv;m.ng++}else if(pv<0){m.l+=pv;m.nl++}
+    if(pv>0){m.g+=pv;m.ng++;m.gd+=t.adj||0}else if(pv<0){m.l+=pv;m.nl++;m.ld+=t.adj||0}
     if(t.o){var d=new Date(t.t)-new Date(t.o);if(d>=0)du.push(d)}});
   var P=Object.keys(pm).map(function(k){return pm[k]});
   /* aktuální hodnota pod názvem řádku: probíhající den/týden/měsíc/rok podle přepínače */
-  var C=pm[periodStart(new Date(),per).getTime()]||{n:0,lots:0,g:0,l:0};
+  var C=pm[periodStart(new Date(),per).getTime()]||{n:0,lots:0,g:0,l:0,gd:0,ld:0};
+  /* zisk a ztráta probíhajícího období v dolarech (částka investice uživatele, i s koeficientem); bez vkladu není z čeho počítat */
+  var sd=function(v){return st.base>0?'<span class="'+cls(v)+'">'+u1(v,"$")+'</span>':"—"};
+  /* Souběžně: nejvyšší počet pozic otevřených současně v probíhajícím období (dni, týdnu…) podle přepínače;
+     pozice otevřené už dřív a zavřené v tomto období se počítají. Při stejném čase se zavření bere před otevřením. */
+  var ev=[];st.trades.forEach(function(t){if(!t.o)return;var a=new Date(t.o).getTime(),z=new Date(t.t).getTime();if(!(a<=z))return;ev.push([a,1],[z,-1])});
+  ev.sort(function(x,y){return x[0]-y[0]||x[1]-y[1]});
+  var p0=periodStart(new Date(),per).getTime(),lvl=0,conc=0;ev.forEach(function(e){if(e[0]>=p0&&e[1]<0)conc=Math.max(conc,lvl);lvl+=e[1];if(e[0]>=p0)conc=Math.max(conc,lvl)});
   var agg=function(a){return a.length?{avg:a.reduce(function(x,v){return x+v},0)/a.length,min:Math.min.apply(null,a),max:Math.max.apply(null,a)}:{avg:NaN,min:NaN,max:NaN}};
   var nA=agg(P.map(function(m){return m.n})),dA=agg(du),lA=agg(P.map(function(m){return m.lots}));
   var gA=agg(P.filter(function(m){return m.ng}).map(function(m){return m.g})),lsA=agg(P.filter(function(m){return m.nl}).map(function(m){return m.l}));
   var lotTxt=function(v){return isFinite(v)?num(v,2):"—"},sp=function(v){return '<span class="'+cls(v)+'">'+u1(v,"%")+'</span>'},dt=function(v){return isFinite(v)?durTxt(v):"—"};
   return head+'<div class="tiles big six rows">'+
-   triTile("Pozice",isFinite(nA.avg)?num(nA.avg,1):"—",dt(dA.min),dt(dA.max),["Průměr","Nejkratší","Nejdelší"],String(C.n))+
+   triTile("Pozice",isFinite(nA.avg)?num(nA.avg,1):"—",dt(dA.min),dt(dA.max),["Průměr","Nejkratší","Nejdelší"],String(C.n),["Souběžně",ev.length?String(conc):"—"])+
    triTile("Lot",lotTxt(lA.avg),lotTxt(lA.min),lotTxt(lA.max),null,lotTxt(C.lots))+
-   triTile("Zisk",sp(gA.avg),sp(gA.min),sp(gA.max),null,sp(C.g))+
+   triTile("Zisk",sp(gA.avg),sp(gA.min),sp(gA.max),null,sp(C.g),["USD",sd(C.gd)])+
    /* ztráta: nejmenší = nejblíž nule, největší = nejhlubší */
-   triTile("Ztráta",sp(lsA.avg),sp(lsA.max),sp(lsA.min),null,sp(C.l))+
+   triTile("Ztráta",sp(lsA.avg),sp(lsA.max),sp(lsA.min),null,sp(C.l),["USD",sd(C.ld)])+
    '</div>';
 }
 /* řádek statistiky: název a tři hodnoty (průměr, nejmenší, největší) */
-function triTile(k,a,b,c,lb,cur){lb=lb||["Průměr","Nejmenší","Největší"];
-  return '<div class="tile tri"><div class="tn"><div class="k">'+k+'</div>'+(cur!=null?'<div class="v">'+cur+'</div>':'')+'</div>'+[a,b,c].map(function(v,i){return '<div class="pc"><div class="k">'+lb[i]+'</div><div class="v">'+v+'</div></div>'}).join("")+'</div>'}
+function triTile(k,a,b,c,lb,cur,ex){lb=lb||["Průměr","Nejmenší","Největší"];
+  /* ex = [popisek, hodnota] volitelného sloupce mezi názvem a průměrem; bez něj prázdné místo, aby sloupce lícovaly */
+  return '<div class="tile tri"><div class="tn"><div class="k">'+k+'</div>'+(cur!=null?'<div class="v">'+cur+'</div>':'')+'</div>'+
+   (ex?'<div class="pc"><div class="k">'+ex[0]+'</div><div class="v">'+ex[1]+'</div></div>':'<div class="pc"></div>')+[a,b,c].map(function(v,i){return '<div class="pc"><div class="k">'+lb[i]+'</div><div class="v">'+v+'</div></div>'}).join("")+'</div>'}
 /* dlaždice Statistiky: vlevo hodnota za probíhající období, vpravo průměr */
 function pairTile(k,a,b,rk){return '<div class="tile pair"><div class="pc"><div class="k">'+k+'</div><div class="v">'+a+'</div></div><div class="pc r"><div class="k">'+(rk||"Průměr")+'</div><div class="v">'+b+'</div></div></div>'}
 /* doba obchodu: jen v minutách, pod 1 minutu ve vteřinách */
