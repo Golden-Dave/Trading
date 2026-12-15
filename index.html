@@ -160,7 +160,8 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .tile.tri .tn{display:flex;flex-direction:column;justify-content:center;white-space:nowrap;min-width:0}.tile.tri .tn .k{font-size:1em}.tile.tri .tn .v{line-height:1.15}.tile.tri .pc{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap;min-width:0}
 .tile.tri .pc .v{line-height:1.15}
 .tile.tri .tn,.tile.tri .pc{align-items:center;text-align:center}
-@media (max-width:520px){.tile.tri .pc.avg{display:none}.tiles.big.six .tile.tri{grid-template-columns:repeat(3,minmax(0,1fr));gap:.15em .5em;padding:.4em .7em}.tile.tri .tn{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:.6em}.tile.tri .pc{align-items:center;text-align:center}.tile.tri .tn{align-items:baseline}.tiles.big.six .tile.tri .v{font-size:1.15em}}
+/* telefon: bez průměru; název s aktuální hodnotou je první ze čtyř sloupců ve stejné řádce */
+@media (max-width:520px){.tile.tri .pc.avg{display:none}.tiles.big.six .tile.tri{grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em;padding:.4em .6em}.tile.tri .tn,.tile.tri .pc{align-items:center;text-align:center}.tiles.big.six .tile.tri .k,.tile.tri .tn .k{font-size:.72em;letter-spacing:.03em}.tiles.big.six .tile.tri .v{font-size:1.1em}}
 .tiles.big.six .tile.pair{flex-direction:row;justify-content:space-between;align-items:center;gap:.8em;padding:.35em .9em;overflow:hidden}
 .tile.pair .pc{display:flex;flex-direction:column;justify-content:center;flex-shrink:0;white-space:nowrap}
 .tile.pair .pc .v{padding-left:.55em;line-height:1.15}
