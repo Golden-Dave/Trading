@@ -159,7 +159,8 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .tiles.big.six .tile.tri{display:grid;grid-template-columns:minmax(4.5em,.8fr) repeat(4,minmax(0,1fr));align-items:center;gap:.6em;padding:.35em .9em;overflow:hidden}
 .tile.tri .tn{display:flex;flex-direction:column;justify-content:center;white-space:nowrap;min-width:0}.tile.tri .tn .k{font-size:1em}.tile.tri .tn .v{line-height:1.15}.tile.tri .pc{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap;min-width:0}
 .tile.tri .pc .v{line-height:1.15}
-@media (max-width:520px){.tiles.big.six .tile.tri{grid-template-columns:repeat(4,minmax(0,1fr));gap:.15em .5em;padding:.4em .7em}.tile.tri .tn{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:.6em}.tile.tri .pc{align-items:flex-start;text-align:left}.tiles.big.six .tile.tri .v{font-size:1.15em}}
+.tile.tri .tn,.tile.tri .pc{align-items:center;text-align:center}
+@media (max-width:520px){.tiles.big.six .tile.tri{grid-template-columns:repeat(4,minmax(0,1fr));gap:.15em .5em;padding:.4em .7em}.tile.tri .tn{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:.6em}.tile.tri .pc{align-items:center;text-align:center}.tile.tri .tn{align-items:baseline}.tiles.big.six .tile.tri .v{font-size:1.15em}}
 .tiles.big.six .tile.pair{flex-direction:row;justify-content:space-between;align-items:center;gap:.8em;padding:.35em .9em;overflow:hidden}
 .tile.pair .pc{display:flex;flex-direction:column;justify-content:center;flex-shrink:0;white-space:nowrap}
 .tile.pair .pc .v{padding-left:.55em;line-height:1.15}
