@@ -1215,8 +1215,8 @@ function viewObch(u,side,st){
   var gA=agg(P.filter(function(m){return m.ng}).map(function(m){return m.g})),lsA=agg(P.filter(function(m){return m.nl}).map(function(m){return m.l}));
   var lotTxt=function(v){return isFinite(v)?num(v,2):"—"},sp=function(v){return '<span class="'+cls(v)+'">'+u1(v,"%")+'</span>'},dt=function(v){return isFinite(v)?durTxt(v):"—"};
   return head+'<div class="tiles big six rows">'+
-   triTile("Obchody",isFinite(nA.avg)?num(nA.avg,1):"—",dt(dA.min),dt(dA.max),["Průměr","Nejkratší","Nejdelší"],String(C.n))+
-   triTile("Loty",lotTxt(lA.avg),lotTxt(lA.min),lotTxt(lA.max),null,lotTxt(C.lots))+
+   triTile("Pozice",isFinite(nA.avg)?num(nA.avg,1):"—",dt(dA.min),dt(dA.max),["Průměr","Nejkratší","Nejdelší"],String(C.n))+
+   triTile("Lot",lotTxt(lA.avg),lotTxt(lA.min),lotTxt(lA.max),null,lotTxt(C.lots))+
    triTile("Zisk",sp(gA.avg),sp(gA.min),sp(gA.max),null,sp(C.g))+
    /* ztráta: nejmenší = nejblíž nule, největší = nejhlubší */
    triTile("Ztráta",sp(lsA.avg),sp(lsA.max),sp(lsA.min),null,sp(C.l))+
