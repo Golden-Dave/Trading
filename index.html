@@ -1200,7 +1200,7 @@ function viewObch(u,side,st){
   /* Statistika po obdobích (zvolené Denní/Týdenní/…; pro „Denní“ = po jednotlivých dnech s obchody):
      Obchody – průměrný počet obchodů na období; nejkratší a nejdelší doba držení jednoho obchodu.
      Loty – průměrný, nejmenší a největší součet lotů za období (s koeficientem).
-     Zisky / Ztráta – součet % ziskových / ztrátových obchodů za období (jako v seznamu obchodů, i s koeficientem);
+     Zisk / Ztráta – součet % ziskových / ztrátových obchodů za období (jako v seznamu obchodů, i s koeficientem);
      průměr, nejmenší a největší přes období, ve kterých nějaký zisk / ztráta byla. */
   var pm={},du=[];st.trades.forEach(function(t){var k=periodStart(new Date(t.t),per).getTime(),m=pm[k]||(pm[k]={n:0,lots:0,g:0,l:0,ng:0,nl:0});
     var f=t.f==null?1:t.f,pv=isFinite(t.pct)?t.pct*f:(st.base>0?t.adj/st.base*100:NaN);
@@ -1217,7 +1217,7 @@ function viewObch(u,side,st){
   return head+'<div class="tiles big six rows">'+
    triTile("Obchody",isFinite(nA.avg)?num(nA.avg,1):"—",dt(dA.min),dt(dA.max),["Průměr","Nejkratší","Nejdelší"],String(C.n))+
    triTile("Loty",lotTxt(lA.avg),lotTxt(lA.min),lotTxt(lA.max),null,lotTxt(C.lots))+
-   triTile("Zisky",sp(gA.avg),sp(gA.min),sp(gA.max),null,sp(C.g))+
+   triTile("Zisk",sp(gA.avg),sp(gA.min),sp(gA.max),null,sp(C.g))+
    /* ztráta: nejmenší = nejblíž nule, největší = nejhlubší */
    triTile("Ztráta",sp(lsA.avg),sp(lsA.max),sp(lsA.min),null,sp(C.l))+
    '</div>';
