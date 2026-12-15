@@ -402,9 +402,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .tiles.big.six.inv .wintile .pie{height:3.7em;width:3.7em;margin:-.3em 0}
 .obtn{font:inherit;color:inherit;text-align:left;cursor:pointer}.obtn:hover{border-color:var(--hi)}
 .wdt .k{white-space:normal;line-height:1.2}.wdt .v{display:flex;align-items:center;gap:.5em}
-.wdsw{position:relative;flex:0 0 auto;width:2.3em;height:1.25em;border-radius:1em;background:rgba(255,255,255,.14);border:1px solid rgba(190,210,255,.35);transition:background .2s}
-.wdsw i{position:absolute;top:.12em;left:.13em;width:.95em;height:.95em;border-radius:50%;background:#cfd6e6;transition:left .2s,background .2s}
-.wdsw.on{background:#15b866;border-color:#3dffa0}.wdsw.on i{left:1.18em;background:#fff}
+.tile.wdt.on{border-color:#3dffa0!important;box-shadow:0 0 0 1px #3dffa0,0 0 .9em rgba(61,255,160,.35)}.tile.wdt.on .wdtx{color:#3dffa0}
 .wdtx{font-size:.8em}
 .wdt .s.owait{white-space:normal}
 .tiles.big .tile.obtn .s{font-size:.78em;margin-top:.15em;line-height:1.25}
@@ -1021,8 +1019,8 @@ function wdTile(u,side){
   var cur=!!optsOf(u,side).wd,r=optReqOf(u,side,"wd"),l=optLastOf(u,side,"wd"),s="",on=cur;
   if(r)s='<div class="s owait">Čeká na potvrzení: '+optTxt("wd",r.value)+' · kliknutím zrušíte</div>';
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu ('+optTxt("wd",l.value)+') administrátor zamítl</div>';
-  return '<button type="button" class="tile obtn wdt'+(r?' wait':'')+'" data-a="wd" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'vypnete':'zapnete')+'">'+
-   '<div class="k">Výběr zisku každou neděli</div><div class="v"><span class="wdsw'+(on?' on':'')+'"><i></i></span><span class="wdtx">'+(cur?"Zapnuto":"Vypnuto")+'</span></div>'+s+'</button>'}
+  return '<button type="button" class="tile obtn wdt'+(cur?' on':'')+(r?' wait':'')+'" data-a="wd" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'vypnete':'zapnete')+'">'+
+   '<div class="k">Výběr zisku každou neděli</div><div class="v"><span class="wdtx">'+(cur?"Zapnuto":"Vypnuto")+'</span></div>'+s+'</button>'}
 /* okno pro výběr profilu / nastavení stop lossu */
 var optSt=null,optEl=null;
 function optKey(e){if(e.key==="Escape")closeOpt()}
