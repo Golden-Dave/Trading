@@ -155,6 +155,11 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .tiles.big.six{flex:1;min-height:0;grid-auto-rows:1fr;gap:.6em;margin-top:.5em}
 .tiles.big.six .tile{min-height:0;padding:.55em 1em}
 .tiles.big.six.pairs{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em}
+.tiles.big.six.rows{grid-template-columns:minmax(0,1fr);gap:.6em}
+.tiles.big.six .tile.tri{display:grid;grid-template-columns:minmax(4.5em,.8fr) repeat(3,minmax(0,1fr));align-items:center;gap:.6em;padding:.35em .9em;overflow:hidden}
+.tile.tri .tn{font-size:1em}.tile.tri .pc{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap;min-width:0}
+.tile.tri .pc .v{line-height:1.15}
+@media (max-width:520px){.tiles.big.six .tile.tri{grid-template-columns:repeat(3,minmax(0,1fr));gap:.15em .5em;padding:.4em .7em}.tile.tri .tn{grid-column:1/-1}.tile.tri .pc{align-items:flex-start;text-align:left}.tiles.big.six .tile.tri .v{font-size:1.25em}}
 .tiles.big.six .tile.pair{flex-direction:row;justify-content:space-between;align-items:center;gap:.8em;padding:.35em .9em;overflow:hidden}
 .tile.pair .pc{display:flex;flex-direction:column;justify-content:center;flex-shrink:0;white-space:nowrap}
 .tile.pair .pc .v{padding-left:.55em;line-height:1.15}
@@ -1192,45 +1197,32 @@ function viewObch(u,side,st){
     if(all.length){var B=st.base>0?st.base:1,pm0=all.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
       st={trades:simulate(all,B,st.coef,pm0),start:new Date(all[0].t).getTime(),base:B,coef:st.coef}}}
   if(!st.trades.length)return head+noData();
-  var b=buckets(st,per),pcts=b.map(function(x){return x.pct}).filter(isFinite);
-  /* průměr obchodů = počet obchodů / počet období s obchody (stejně jako ostatní průměry) */
-  var curKey=periodStart(new Date(),per).getTime(),cur=b.find(function(x){return x.start.getTime()===curKey});
-  var best=pcts.length?Math.max.apply(null,pcts):NaN,worst=pcts.length?Math.min.apply(null,pcts):NaN;
-  var bestB=b.find(function(x){return x.pct===best}),worstB=b.find(function(x){return x.pct===worst});
-  var sumP=pcts.reduce(function(a,v){return a+v},0);
-  /* Otevřené pozice: z časů otevření a zavření obchodů se zjistí nejvyšší počet pozic otevřených současně
-     v každém období (dni, týdnu…); „aktuálně“ = probíhající období, „průměrně“ = průměr přes období s obchody. */
-  var ev=[];st.trades.forEach(function(t){if(!t.o)return;var a=new Date(t.o).getTime(),z=new Date(t.t).getTime();if(!(a<=z))return;ev.push([a,1],[z,-1])});
-  ev.sort(function(x,y){return x[0]-y[0]||x[1]-y[1]});
-  var lvl=0,pmax={};ev.forEach(function(e){lvl+=e[1];var k=periodStart(new Date(e[0]),per).getTime();if(e[1]>0||!(k in pmax))pmax[k]=Math.max(pmax[k]||0,lvl+(e[1]<0?1:0))});
-  var pk=Object.keys(pmax),opNow=ev.length?(pmax[curKey]||0):NaN,opAvg=pk.length?pk.reduce(function(a,k){return a+pmax[k]},0)/pk.length:NaN;
-  /* Po obchodech: % obchodu (stejně jako v seznamu obchodů, i s koeficientem) a doba držení pozice */
-  var pm={};st.trades.forEach(function(t){var k=periodStart(new Date(t.t),per).getTime(),m=pm[k]||(pm[k]={hi:0,lo:0,dl:[]});
-    var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):(st.base>0?t.adj/st.base*100:NaN);
-    if(isFinite(pv)){m.hi=Math.max(m.hi,pv);m.lo=Math.min(m.lo,pv)}
-    var lt=(+t.lots||0)*(t.f==null?1:t.f);if(!t.sym&&lt>0)m.lmax=Math.max(m.lmax||0,lt);
-    if(t.o){var du=new Date(t.t)-new Date(t.o);if(du>=0)m.dl.push(du)}});
-  var mk=Object.keys(pm),cm=pm[curKey]||{hi:0,lo:0,dl:[]},avgOf=function(f){return mk.length?mk.reduce(function(a,k){return a+f(pm[k])},0)/mk.length:NaN};
-  /* Pozice čas: medián doby držení – vlevo medián obchodů probíhajícího období,
-     vpravo medián z mediánů jednotlivých období (dní, týdnů…) s obchody */
-  var med=function(a){if(!a.length)return NaN;var s=a.slice().sort(function(x,y){return x-y}),i=s.length>>1;return s.length%2?s[i]:(s[i-1]+s[i])/2};
-  var curMed=med(cm.dl),medAll=med(mk.map(function(k){return med(pm[k].dl)}).filter(isFinite));
-  var hiAvg=avgOf(function(m){return m.hi}),loAvg=avgOf(function(m){return m.lo});
-  /* Loty: vlevo součet lotů probíhajícího období, vpravo průměr na období; Max. lot: největší pozice (jen XAUUSD, s koeficientem) */
-  var lotTxt=function(v){return isFinite(v)?num(v,2):"—"},lotSum=b.reduce(function(a,x){return a+(x.lots||0)},0);
-  var lmk=mk.filter(function(k){return pm[k].lmax>0}),lmAvg=lmk.length?lmk.reduce(function(a,k){return a+pm[k].lmax},0)/lmk.length:NaN;
-  var sp=function(v){return '<span class="'+cls(v)+'">'+u1(v,"%")+'</span>'};
-  return head+'<div class="tiles big six pairs">'+
-   pairTile("Obchody",String(cur?cur.n:0),num(b.length?st.trades.length/b.length:NaN,1))+
-   pairTile("Návratnost",sp(cur?cur.pct:0),sp(pcts.length?sumP/pcts.length:NaN))+
-   pairTile("Souběžné pozice",isFinite(opNow)?String(opNow):"—",isFinite(opAvg)?num(opAvg,1):"—")+
-   pairTile("Pozice čas",isFinite(curMed)?durTxt(curMed):"—",isFinite(medAll)?durTxt(medAll):"—","Medián")+
-   pairTile("Max. zisk",sp(cm.hi),sp(hiAvg))+
-   pairTile("Max. ztráta",sp(cm.lo),sp(loAvg))+
-   pairTile("Loty",lotTxt(cur?cur.lots:0),lotTxt(b.length?lotSum/b.length:NaN))+
-   pairTile("Max. lot",lotTxt(cm.lmax||0),lotTxt(lmAvg))+
+  /* Statistika po obdobích (zvolené Denní/Týdenní/…; pro „Denní“ = po jednotlivých dnech s obchody):
+     Obchody – průměrný počet obchodů na období; nejkratší a nejdelší doba držení jednoho obchodu.
+     Loty – průměrný, nejmenší a největší součet lotů za období (s koeficientem).
+     Zisky / Ztráta – součet % ziskových / ztrátových obchodů za období (jako v seznamu obchodů, i s koeficientem);
+     průměr, nejmenší a největší přes období, ve kterých nějaký zisk / ztráta byla. */
+  var pm={},du=[];st.trades.forEach(function(t){var k=periodStart(new Date(t.t),per).getTime(),m=pm[k]||(pm[k]={n:0,lots:0,g:0,l:0,ng:0,nl:0});
+    var f=t.f==null?1:t.f,pv=isFinite(t.pct)?t.pct*f:(st.base>0?t.adj/st.base*100:NaN);
+    m.n++;m.lots+=(+t.lots||0)*f;
+    if(pv>0){m.g+=pv;m.ng++}else if(pv<0){m.l+=pv;m.nl++}
+    if(t.o){var d=new Date(t.t)-new Date(t.o);if(d>=0)du.push(d)}});
+  var P=Object.keys(pm).map(function(k){return pm[k]});
+  var agg=function(a){return a.length?{avg:a.reduce(function(x,v){return x+v},0)/a.length,min:Math.min.apply(null,a),max:Math.max.apply(null,a)}:{avg:NaN,min:NaN,max:NaN}};
+  var nA=agg(P.map(function(m){return m.n})),dA=agg(du),lA=agg(P.map(function(m){return m.lots}));
+  var gA=agg(P.filter(function(m){return m.ng}).map(function(m){return m.g})),lsA=agg(P.filter(function(m){return m.nl}).map(function(m){return m.l}));
+  var lotTxt=function(v){return isFinite(v)?num(v,2):"—"},sp=function(v){return '<span class="'+cls(v)+'">'+u1(v,"%")+'</span>'},dt=function(v){return isFinite(v)?durTxt(v):"—"};
+  return head+'<div class="tiles big six rows">'+
+   triTile("Obchody",isFinite(nA.avg)?num(nA.avg,1):"—",dt(dA.min),dt(dA.max),["Průměr","Nejkratší","Nejdelší"])+
+   triTile("Loty",lotTxt(lA.avg),lotTxt(lA.min),lotTxt(lA.max))+
+   triTile("Zisky",sp(gA.avg),sp(gA.min),sp(gA.max))+
+   /* ztráta: nejmenší = nejblíž nule, největší = nejhlubší */
+   triTile("Ztráta",sp(lsA.avg),sp(lsA.max),sp(lsA.min))+
    '</div>';
 }
+/* řádek statistiky: název a tři hodnoty (průměr, nejmenší, největší) */
+function triTile(k,a,b,c,lb){lb=lb||["Průměr","Nejmenší","Největší"];
+  return '<div class="tile tri"><div class="k tn">'+k+'</div>'+[a,b,c].map(function(v,i){return '<div class="pc"><div class="k">'+lb[i]+'</div><div class="v">'+v+'</div></div>'}).join("")+'</div>'}
 /* dlaždice Statistiky: vlevo hodnota za probíhající období, vpravo průměr */
 function pairTile(k,a,b,rk){return '<div class="tile pair"><div class="pc"><div class="k">'+k+'</div><div class="v">'+a+'</div></div><div class="pc r"><div class="k">'+(rk||"Průměr")+'</div><div class="v">'+b+'</div></div></div>'}
 function durTxt(ms){var U=function(n,j){return n+'<span class="un">'+j+'</span>'};var m=Math.round(ms/60000);if(m<60)return U(m,"min");var h=Math.floor(m/60);m%=60;if(h<24)return U(h,"h")+(m?" "+U(m,"min"):"");var d=Math.floor(h/24);h%=24;return U(d,"d")+(h?" "+U(h,"h"):"")}
