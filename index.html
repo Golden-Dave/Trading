@@ -1224,10 +1224,10 @@ function viewObch(u,side,st){
   var lotTxt=function(v){return isFinite(v)?num(v,2):"—"},sp=function(v){return '<span class="'+cls(v)+'">'+u1(v,"%")+'</span>'},dt=function(v){return isFinite(v)?durTxt(v):"—"};
   return head+'<div class="tiles big six rows">'+
    triTile("Pozice",isFinite(nA.avg)?num(nA.avg,1):"—",dt(dA.min),dt(dA.max),["Průměr","Nejkratší","Nejdelší"],String(C.n),["Souběžně",ev.length?String(conc):"—"])+
-   triTile("Lot",lotTxt(lA.avg),lotTxt(lA.min),lotTxt(lA.max),null,lotTxt(C.lots))+
    triTile("Zisk",sp(gA.avg),sp(gA.min),sp(gA.max),null,sp(C.g),["USD",sd(C.gd)])+
    /* ztráta: nejmenší = nejblíž nule, největší = nejhlubší */
    triTile("Ztráta",sp(lsA.avg),sp(lsA.max),sp(lsA.min),null,sp(C.l),["USD",sd(C.ld)])+
+   triTile("Lot",lotTxt(lA.avg),lotTxt(lA.min),lotTxt(lA.max),null,lotTxt(C.lots))+
    '</div>';
 }
 /* řádek statistiky: název a tři hodnoty (průměr, nejmenší, největší) */
