@@ -1029,7 +1029,7 @@ function wdTile(u,side){
   if(r)s='<div class="s owait">Čeká na potvrzení: '+optTxt("wd",r.value)+' · kliknutím zrušíte</div>';
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu ('+optTxt("wd",l.value)+') administrátor zamítl</div>';
   return '<button type="button" class="tile obtn wdt'+(cur?' on':'')+(r?' wait':'')+'" data-a="wd" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'vypnete':'zapnete')+'">'+
-   '<div class="k">Výběr zisku každou neděli</div><div class="v"><span class="wdtx">'+(cur?"Zapnuto":"Vypnuto")+'</span></div>'+s+'</button>'}
+   '<div class="k">Výběr zisku každou neděli</div>'+s+'</button>'}
 /* okno pro výběr profilu / nastavení stop lossu */
 var optSt=null,optEl=null;
 function optKey(e){if(e.key==="Escape")closeOpt()}
