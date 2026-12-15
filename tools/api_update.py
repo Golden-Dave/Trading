@@ -52,6 +52,13 @@ def main(acc='12367271', target=None):
         hist = call('get-history.json', s, id=acc).get('history') or []
         gain = call('get-daily-gain.json', s, id=acc, start='2000-01-01', end='2099-12-31').get('dailyGain') or []
         daily = call('get-data-daily.json', s, id=acc, start='2000-01-01', end='2099-12-31').get('dataDaily') or []
+        # diagnostika: kdy Myfxbook účet naposledy aktualizoval (jen čas, žádné zůstatky – log je veřejný)
+        try:
+            a = next((a for a in call('get-my-accounts.json', s).get('accounts') or [] if str(a.get('id')) == str(acc)), None)
+            print(f'Poslední aktualizace účtu na Myfxbooku: {a.get("lastUpdateDate") or "neuvedeno"}.' if a
+                  else '::warning::Účet mezi účty přihlášeného uživatele na Myfxbooku nenalezen.')
+        except SystemExit as e:
+            print(f'Čas poslední aktualizace účtu se nepodařilo zjistit ({e}).')
     finally:
         try:
             call('logout.json', s)
