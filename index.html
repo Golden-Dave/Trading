@@ -965,7 +965,7 @@ function stand(u,side){
   var btns='<div class="btns">'+tabs.map(function(t,i){return '<button class="hot h'+i+'" data-side="'+side+'" data-tab="'+t[0]+'" aria-pressed="'+(s.tab===t[0])+'" aria-label="'+t[1]+'"><span class="ring"></span></button>'}).join("")+'</div>';
   return shell(side,head,body,btns);
 }
-function noData(){return '<div class="empty">Zatím tu nejsou žádné obchody od nastaveného data.<br>Správce je nahraje v sekci <b>Správa účtů → Ruční aktualizace</b>.</div>'}
+function noData(){return '<div class="empty">Zatím tu nejsou žádné obchody od nastaveného data.<br>Správce je nahraje v sekci <b>Účty → Zdroj dat</b>.</div>'}
 /* Winrate: vlevo procento, vpravo koláčový graf ziskových (zelená) a ztrátových (červená) obchodů s jejich počty */
 function winPie(w,l){
   var n=w+l,R=46,c=50;if(!n)return "";
@@ -1687,7 +1687,7 @@ function renderAdmin(){
   ensureOv();
   var m=me();if(!m||!m.isAdmin){closeOv();return}
   var sel=DB.users.find(function(u){return u.id===adminSel})||m;adminSel=sel.id;
-  var T={menu:"Správa",pw:"Hesla účtů",new:"Založení účtu",accts:"Správa účtů",src:"Zdroj dat",rhist:"Historie požadavků",bk:"Zálohování účtů"}[adminView]||"Správa";
+  var T={menu:"Účty",pw:"Hesla",new:"Založení",accts:"Správa",src:"Zdroj dat",rhist:"Požadavky",bk:"Zálohování"}[adminView]||"Účty";
   var body=adminView==="pw"?adminPwHTML(m):adminView==="new"?adminNewHTML():adminView==="accts"?adminAcctsHTML():adminView==="src"?adminSrcHTML():adminView==="rhist"?adminRHistHTML():adminView==="bk"?adminBkHTML():adminMenuHTML();
   var keepY=ov.dataset.view===adminView?ov.scrollTop:0;ov.dataset.view=adminView;
   ov.innerHTML='<div class="admin av-'+adminView+'" role="dialog" aria-label="'+T+'">'+adminHead(m,T)+body+'</div>';
@@ -1698,12 +1698,12 @@ function sortedUsers(){var m=me();return DB.users.slice().sort(function(a,b){if(
 function adminMenuHTML(){
   var B=function(v,t,s){return '<button type="button" class="mbtn" data-x="av" data-v="'+v+'"><b>'+t+'</b><small>'+s+'</small></button>'};
   return gapsHTML()+msgsHTML()+payHTML()+optReqHTML()+changesHTML()+'<div class="amenu">'+
-   B("pw","Hesla účtů","přehled účtů a změna hesla")+
-   B("new","Založení účtu","nový účet krok za krokem")+
-   B("accts","Správa účtů","všechny účty, vklady, koeficienty, stav investice a PnL")+
-   B("bk","Zálohování účtů","záloha všech účtů a obnova ze zálohy")+
+   B("pw","Hesla","přehled účtů a změna hesla")+
+   B("new","Založení","nový účet krok za krokem")+
+   B("accts","Správa","všechny účty, vklady, koeficienty, stav investice a PnL")+
+   B("bk","Zálohování","záloha všech účtů a obnova ze zálohy")+
    B("src","Zdroj dat","odkazy pro automatickou a soubory CSV pro ruční aktualizaci obchodů")+
-   B("rhist","Historie požadavků","potvrzené, zamítnuté a zrušené žádosti o převod")+'</div>';
+   B("rhist","Požadavky","potvrzené, zamítnuté a zrušené žádosti o převod")+'</div>';
 }
 function adminPwHTML(m){
   var pw=function(v){return v?'<span class="pwv"><span class="pwt" data-pw="'+esc(v)+'">••••••</span><button type="button" class="eye mini" data-x="pwshow" aria-label="Zobrazit heslo" title="Zobrazit heslo">'+EYE+'</button></span>':'<small class="muted">neznámé</small>'};
