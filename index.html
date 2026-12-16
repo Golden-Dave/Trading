@@ -1227,9 +1227,9 @@ function viewObch(u,side,st){
   var lotTxt=function(v){return isFinite(v)?num(v,2):"—"},sp=function(v){return '<span class="'+cls(v)+'">'+u1(v,"%")+'</span>'},dt=function(v){return isFinite(v)?durTxt(v):"—"};
   return head+'<div class="tiles big six rows">'+
    triTile("Pozice",isFinite(nA.avg)?num(nA.avg,1):"—",dt(dA.min),dt(dA.max),["Průměr","Nejkratší","Nejdelší"],String(C.n),["Souběžně",ev.length?String(conc):"—"])+
-   triTile("Zisk",sp(gA.avg),sp(gC.min),sp(gC.max),null,sp(C.g),["USD",sd(C.gd)])+
+   triTile("Zisk",sp(gA.avg),sp(gC.min),sp(gC.max),null,sd(C.gd),["%",sp(C.g)])+
    /* ztráta: nejmenší = nejblíž nule, největší = nejhlubší */
-   triTile("Ztráta",sp(lsA.avg),sp(lC.max),sp(lC.min),null,sp(C.l),["USD",sd(C.ld)])+
+   triTile("Ztráta",sp(lsA.avg),sp(lC.max),sp(lC.min),null,sd(C.ld),["%",sp(C.l)])+
    triTile("Lot",lotTxt(lA.avg),lotTxt(lotC.min),lotTxt(lotC.max),null,lotTxt(C.lots))+
    '</div>';
 }
