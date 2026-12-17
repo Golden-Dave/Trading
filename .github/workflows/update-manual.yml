@@ -1,5 +1,5 @@
 name: Aktualizace obchodů – manuál a robot (API)
-# Každých 15 minut stáhne nové obchody manuálního (12367271) a robotického (12367287) účtu přes oficiální API Myfxbooku a uloží je do data/.
+# Každých 15 minut stáhne nové obchody manuálního (12372138) a robotického (12367287) účtu přes oficiální API Myfxbooku a uloží je do data/.
 # API vrací jen posledních cca 40 obchodů, proto častěji. Běh ve :43 je hotový před celou hodinou,
 # kdy si data načítá aplikace (GitHub naplánované běhy obvykle o několik minut zpozdí).
 # Výpis CSV z Myfxbooku nahraný do složky imports/ se při nahrání sloučí do data/manual.csv a smaže.
@@ -31,7 +31,7 @@ jobs:
         env:
           MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
           MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
-        run: python3 tools/api_update.py 12367271 data/manual.csv
+        run: python3 tools/api_update.py 12372138 data/manual.csv
       - name: Stáhnout obchody a křivku růstu – robot
         env:
           MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
