@@ -27,11 +27,12 @@ jobs:
           if [ ${#f[@]} -eq 0 ]; then echo "Žádný výpis k doplnění."; exit 0; fi
           python3 tools/import_statement.py "${f[@]}" --target data/manual.csv || echo "::warning::Nahraný výpis se nepodařilo zpracovat (čeká se CSV export výpisu z Myfxbooku). Soubor se odstraní."
           git rm -q --cached "${f[@]}"; rm -f "${f[@]}"
-      - name: Stáhnout obchody a křivku růstu
-        env:
-          MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
-          MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
-        run: python3 tools/api_update.py 12372138 data/manual.csv
+      # 17. 12. 2026 vypnuto – manuální účet se nestahuje, čeká se na nový účet:
+#      - name: Stáhnout obchody a křivku růstu
+#        env:
+#          MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
+#          MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
+#        run: python3 tools/api_update.py 12372138 data/manual.csv
       - name: Stáhnout obchody a křivku růstu – robot
         env:
           MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
