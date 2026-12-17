@@ -1779,9 +1779,9 @@ function readAcctRow(u,tr,side,reset){var q=function(c){return tr.querySelector(
   var iv=q('.aI'),st=q('.aS').value,kv=q('.aK').value,k=+kv,v=+iv.value||0,cap=+S.capital||0,oInv=initInv(u,other),nm=side==="robot"?"robot":"manuál";
   if(!st||kv===""||!(k>=0&&k<=1))return "Vyplňte začátek a koeficient ("+nm+") v rozsahu 0–1.";
   if(v<0)return "Počáteční investice nesmí být záporná.";
-  if(v+oInv>cap+1e-9)return "Počáteční investice (robot + manuál "+usd(v+oInv)+") je vyšší než počáteční vklad "+usd(cap)+".";
+  /* změna Vkladu strany: počáteční vklad účtu se upraví o rozdíl, aby Peněženka zůstala stejná (dřív se změna nad vklad odmítla) */
   setStart(S,side,st);if(side==="robot")S.coefRobot=k;else S.coefManual=k;
-  if(iv.value!==iv.defaultValue||reset)setInitSide(u,side,v);return ""}
+  if(iv.value!==iv.defaultValue||reset){var d=v-initInv(u,side);if(d)S.capital=Math.round((cap+d)*100)/100;setInitSide(u,side,v)}return ""}
 /* Reset jedné strany: smaže její převody (i výplaty na účet zadané z ní), žádosti a ruční úpravy; druhá strana zůstane */
 function resetAccount(u,side){var T=u.transfer,mine=function(m){return m.from===side||m.to===side||(m.to==="bank"&&m.via===side)};
   T.moves=ledger(u).filter(function(m){return !mine(m)});T.reqs=reqs(u).filter(function(r){return !mine(r)});
