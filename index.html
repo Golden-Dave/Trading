@@ -1083,9 +1083,8 @@ function pauseTile(u,side){
   var cur=!!optsOf(u,side).pause,r=optReqOf(u,side,"pause"),l=optLastOf(u,side,"pause"),s="";
   if(r)s='<div class="s owait">Čeká na potvrzení: '+optTxt("pause",r.value)+' · kliknutím zrušíte</div>';
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu ('+optTxt("pause",l.value)+') administrátor zamítl</div>';
-  else if(cur)s='<div class="s">Kliknutím obchodování obnovíte</div>';
   return '<button type="button" class="tile obtn wdt pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'obnovíte obchodování':'pozastavíte obchodování')+'">'+
-   '<div class="k">'+(cur?'Pozastaveno':'Pozastavit obchodování')+'</div>'+s+'</button>'}
+   '<div class="k">'+(cur?'Obchodování pozastaveno':'Pozastavit obchodování')+'</div>'+s+'</button>'}
 /* okno pro výběr profilu / nastavení stop lossu */
 var optSt=null,optEl=null;
 function optKey(e){if(e.key==="Escape")closeOpt()}
