@@ -760,7 +760,9 @@ function stats(u,side){
   flows.sort(function(a,b){return a.t-b.t});
   var base=flows.reduce(function(s,f){return !f.adj&&f.a>0?s+f.a:s},0),wd=flows.reduce(function(s,f){return !f.adj&&f.a<0?s-f.a:s},0),share=NaN;
   var cv=side==="robot"?S.coefRobot:S.coefManual,coef=+(cv==null||cv===""?S.coef:cv);if(!isFinite(coef))coef=1;
-  var tr=(u.trades[side]||[]).filter(function(t){return new Date(t.t).getTime()>=start}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
+  /* obchody uzavřené v době pozastavení obchodování se nepočítají (žádný zisk, ztráta ani PnL) */
+  var paused=pausedAt(u,side);
+  var tr=(u.trades[side]||[]).filter(function(t){var ms=new Date(t.t).getTime();return ms>=start&&!paused(ms)}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
   var pctMode=tr.length>0&&tr.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
   /* Převod zisku do peněženky každou neděli: když je volba zapnutá, každou neděli ve 12:00 se investice vrátí na
      WD_KEEP (2500 $). Z částky nad ní se 30 % strhne (poplatek, zmizí z účtu) a 70 % jde do peněženky. */
@@ -1051,7 +1053,13 @@ function setOptLast(u,r,status,now){var T=u.transfer;T.optLast=Object.assign({},
 function clearOptLast(u,side,key){var T=u.transfer;if(T.optLast&&T.optLast[side+"_"+key]){T.optLast=Object.assign({},T.optLast);delete T.optLast[side+"_"+key]}}
 function applyOpt(u,side,key,v){var T=u.transfer;T.opts=Object.assign({},T.opts||{});T.opts[side]=Object.assign({},T.opts[side]||{});T.opts[side][key]=v;
   /* u převodu zisku každou neděli se pamatuje, odkdy dokdy byl zapnutý (transfer.wdLog {robot:[{t,on}],manual:[…]}) */
-  if(key==="wd"){T.wdLog=Object.assign({},T.wdLog||{});T.wdLog[side]=(T.wdLog[side]||[]).concat({t:new Date().toISOString(),on:!!v})}}
+  if(key==="wd"){T.wdLog=Object.assign({},T.wdLog||{});T.wdLog[side]=(T.wdLog[side]||[]).concat({t:new Date().toISOString(),on:!!v})}
+  /* stejně se pamatuje, odkdy dokdy bylo obchodování pozastavené (transfer.pauseLog) */
+  if(key==="pause"){T.pauseLog=Object.assign({},T.pauseLog||{});T.pauseLog[side]=(T.pauseLog[side]||[]).concat({t:new Date().toISOString(),on:!!v})}}
+/* bylo v okamžiku ms obchodování dané strany pozastavené? (bez záznamu: pozastaveno jen pokud je teď zapnuto, a to od teď) */
+function pausedAt(u,side){var log=((u.transfer.pauseLog||{})[side]||[]).map(function(e){return [new Date(e.t).getTime(),!!e.on]}),cur=!!optsOf(u,side).pause;
+  if(!log.length)return cur?function(ms){return ms>=Date.now()}:function(){return false};
+  return function(ms){var st=false;for(var i=0;i<log.length&&log[i][0]<=ms;i++)st=log[i][1];return st}}
 function dropOptReq(u,side,key){var l=optReqs(u),i=l.findIndex(function(r){return r.side===side&&r.key===key});if(i>=0)l.splice(i,1)}
 /* změnu potvrzuje správce – ne u správce samotného a ne u Demo účtu */
 function optNeedsOk(u){return !me().isAdmin&&!(u.settings&&u.settings.demo)}
