@@ -409,7 +409,10 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .tiles.big.six.inv .wintile .pie{height:3.7em;width:3.7em;margin:-.3em 0}
 .obtn{font:inherit;color:inherit;text-align:left;cursor:pointer}.obtn:hover{border-color:var(--hi)}
 .tile.obtn.wdt{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.wdt .k{white-space:normal;line-height:1.25}.wdt .v{display:flex;align-items:center;gap:.5em}
-.tile.wdt.on{border-color:#3dffa0!important;box-shadow:0 0 0 1px #3dffa0,0 0 .9em rgba(61,255,160,.35)}.tile.wdt.on .k{color:#3dffa0}@media (max-width:520px){.tile.wdt .k{font-size:.62em;letter-spacing:.03em}.tile.wdt .s{font-size:.66em!important}}
+.tile.wdt.on{border-color:#3dffa0!important;box-shadow:0 0 0 1px #3dffa0,0 0 .9em rgba(61,255,160,.35)}.tile.wdt.on .k{color:#3dffa0}
+.tile.obtn.pst.on{border-color:#ff4d5e!important;box-shadow:0 0 0 1px #ff4d5e,0 0 .9em rgba(255,77,94,.4)}.tile.pst.on .k,.tile.pst.on .s{color:#ff6b78}
+.tile.obtn.pst.wait{animation:pstBlink 1s ease-in-out infinite}.tile.pst.wait .k,.tile.pst.wait .s.owait{color:#ff6b78}
+@keyframes pstBlink{0%,100%{border-color:#ff4d5e;box-shadow:0 0 0 1px #ff4d5e,0 0 1em rgba(255,77,94,.55)}50%{border-color:rgba(255,77,94,.15);box-shadow:none}}@media (max-width:520px){.tile.wdt .k{font-size:.62em;letter-spacing:.03em}.tile.wdt .s{font-size:.66em!important}}
 .wdtx{font-size:.8em}
 .wdt .s.owait{white-space:normal}
 .tiles.big .tile.obtn .s{font-size:.78em;margin-top:.15em;line-height:1.25}
@@ -1033,13 +1036,13 @@ function profColor(c){var p=PROFILES.find(function(x){return x[0]===c});return p
 function slColor(v){v=+v;return PROFILES[v<=20?0:v<=40?1:v<=60?2:v<=80?3:4][2]}
 var OPT_SIDES=["robot","manual"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
-function optTxt(key,v){if(key==="wd")return v?"zapnuto":"vypnuto";return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
+function optTxt(key,v){if(key==="wd")return v?"zapnuto":"vypnuto";if(key==="pause")return v?"pozastaveno":"obnoveno";return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
 function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
-function optWhat(key){return key==="profile"?"profil":key==="wd"?"převod zisku do peněženky každou neděli":"stop loss"}
-function optGen(key){return key==="profile"?"profilu":key==="wd"?"převodu zisku do peněženky každou neděli":"stop lossu"}
-function optTitle(key){return key==="profile"?"Profil":key==="wd"?"Převod zisku do peněženky každou neděli":"Stop loss"}
+function optWhat(key){return key==="profile"?"profil":key==="pause"?"pozastavení obchodování":key==="wd"?"převod zisku do peněženky každou neděli":"stop loss"}
+function optGen(key){return key==="profile"?"profilu":key==="pause"?"pozastavení obchodování":key==="wd"?"převodu zisku do peněženky každou neděli":"stop lossu"}
+function optTitle(key){return key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Převod zisku do peněženky každou neděli":"Stop loss"}
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
-var OPT_DEF={profile:"kons",sl:20,wd:false};
+var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false};
 function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});return r}
 function optReqs(u){var T=u.transfer;if(!Array.isArray(T.optReqs))T.optReqs=[];return T.optReqs}
 function optReqOf(u,side,key){return optReqs(u).find(function(r){return r.side===side&&r.key===key})||null}
@@ -1066,6 +1069,15 @@ function wdTile(u,side){
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu ('+optTxt("wd",l.value)+') administrátor zamítl</div>';
   return '<button type="button" class="tile obtn wdt'+(cur?' on':'')+(r?' wait':'')+'" data-a="wd" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'vypnete':'zapnete')+'">'+
    '<div class="k">Převod zisku do peněženky každou neděli</div>'+s+'</button>'}
+/* Pozastavit obchodování (Investice): stejně jako nedělní převod – žádost pro správce (mimo Demo); čekající žádost bliká
+   červeně, potvrzené pozastavení svítí červeně trvale. Dalším kliknutím se pošle žádost o obnovení. */
+function pauseTile(u,side){
+  var cur=!!optsOf(u,side).pause,r=optReqOf(u,side,"pause"),l=optLastOf(u,side,"pause"),s="";
+  if(r)s='<div class="s owait">Čeká na potvrzení: '+optTxt("pause",r.value)+' · kliknutím zrušíte</div>';
+  else if(l&&l.status==="rej")s='<div class="s orej">Změnu ('+optTxt("pause",l.value)+') administrátor zamítl</div>';
+  else if(cur)s='<div class="s">Obchodování je pozastaveno · kliknutím obnovíte</div>';
+  return '<button type="button" class="tile obtn wdt pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'obnovíte obchodování':'pozastavíte obchodování')+'">'+
+   '<div class="k">Pozastavit obchodování</div>'+s+'</button>'}
 /* okno pro výběr profilu / nastavení stop lossu */
 var optSt=null,optEl=null;
 function optKey(e){if(e.key==="Escape")closeOpt()}
@@ -1128,7 +1140,7 @@ function viewInv(u,side,st){
    tile("Stav investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>')+
    winTile(st,side)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
-   (opt?optTile(u,side,"profile"):'')  /* Stop loss z Investice odebrán 15. 12. 2026 */+
+   (opt?optTile(u,side,"profile")+pauseTile(u,side):'')  /* Stop loss z Investice odebrán 15. 12. 2026 */+
    '</div>';
 }
 function viewGraf(u,side,st){
@@ -1501,6 +1513,7 @@ app.addEventListener("click",function(e){
   if(a==="admin"){adminOpen=true;adminView="menu";adminSel=adminSel||me().id;return renderAdmin()}
   if(a==="back"){viewId=null;return renderMain()}
   if(a==="opt"){optSt={side:t.dataset.side,key:t.dataset.key};return renderOpt()}
+  if(a==="pause"){var pu=viewed(),psd=t.dataset.side,pc=!!optsOf(pu,psd).pause;return setOpt(pu,psd,"pause",optReqOf(pu,psd,"pause")?pc:!pc)}
   if(a==="wd"){var wu=viewed(),wsd=t.dataset.side,wc=!!optsOf(wu,wsd).wd;return setOpt(wu,wsd,"wd",optReqOf(wu,wsd,"wd")?wc:!wc)}
   if(a==="dvedit"){ui[t.dataset.side].dedit=true;return renderMain()}
   if(a==="dvcancel"){ui[t.dataset.side].dedit=false;return renderMain()}
