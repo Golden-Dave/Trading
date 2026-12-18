@@ -1008,7 +1008,7 @@ function winPie(w,l){
   var fw=w/n,g="";
   g+=slice(0,fw,"#2fe28c")+slice(fw,1,"#ff4d61");
   var lab=function(f0,f1,txt){if(f1-f0<0.07)return "";var m=f1-f0>=0.9999?[c,c]:pt((f0+f1)/2,R*0.56);
-    return '<text x="'+m[0].toFixed(1)+'" y="'+m[1].toFixed(1)+'" text-anchor="middle" dominant-baseline="central" font-family="IBM Plex Mono,monospace" font-weight="700" font-size="'+(txt.length>3?15:18)+'" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="2.2" paint-order="stroke">'+txt+'</text>'};
+    return '<text x="'+m[0].toFixed(1)+'" y="'+m[1].toFixed(1)+'" text-anchor="middle" dominant-baseline="central" font-family="IBM Plex Mono,monospace" font-weight="800" font-size="'+(txt.length>3?17:21)+'" fill="#0b1020">'+txt+'</text>'};
   g+=lab(0,fw,String(w))+lab(fw,1,String(l));
   return '<svg class="pie" viewBox="0 0 100 100" role="img" aria-label="'+w+' ziskových a '+l+' ztrátových obchodů"><title>'+w+' ziskových · '+l+' ztrátových obchodů</title>'+g+'<circle cx="'+c+'" cy="'+c+'" r="'+R+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/></svg>';
 }
