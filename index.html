@@ -1881,7 +1881,7 @@ function adminAcctsHTML(){
    '<p class="hint"><b style="color:var(--blue)">R</b> / modrý rámeček = robotické, <b style="color:var(--orange)">M</b> / oranžový rámeček = manuální obchody.</p></div>';
 }
 function adminRHistHTML(){
-  var TYP=function(r){var st={robot:"robotické",manual:"manuální"};return r.to==="bank"?"Převod na účet":r.from==="wallet"?"Investovat · "+st[r.to]:"Převod do peněženky · "+st[r.from]};
+  var TYP=function(r){var st={robot:"robotické",manual:"manuální"};if(r.key)return optTitle(r.key)+": "+optTxt(r.key,r.value)+" · "+st[r.side];return r.to==="bank"?"Převod na účet":r.from==="wallet"?"Investovat · "+st[r.to]:"Převod do peněženky · "+st[r.from]};
   var ST={ok:'<span class="rs ok">potvrzeno</span>',rej:'<span class="rs rej">zamítnuto</span>',cancel:'<span class="rs cn">zrušeno uživatelem</span>'};
   var fmt=function(t){var d=new Date(t);return dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
   var all=[];DB.users.forEach(function(u){(u.transfer.reqLog||[]).forEach(function(r){all.push([u,r])})});
@@ -1889,7 +1889,7 @@ function adminRHistHTML(){
   if(!all.length)return '<div class="box"><p class="hint">Zatím žádné vyřízené žádosti. Záznam se vede od 15. 12. 2026.</p></div>';
   return '<div class="box"><div class="tscroll"><table class="atab rhist"><thead><tr><th>Uživatel</th><th>Podáno</th><th>Požadavek</th><th style="text-align:right">Částka</th><th>Výsledek</th></tr></thead><tbody>'+
    all.map(function(x){var r=x[1];return '<tr><td data-l="Uživatel"><b class="uname">'+esc(x[0].username)+'</b></td><td data-l="Podáno">'+fmt(r.t)+'</td><td data-l="Požadavek">'+TYP(r)+'</td>'+
-    '<td data-l="Částka" style="text-align:right">'+usd(r.amount)+'</td><td data-l="Výsledek">'+(ST[r.status]||esc(r.status))+' <small>'+fmt(r.done)+'</small></td></tr>'}).join("")+
+    '<td data-l="Částka" style="text-align:right">'+(r.key?'—':usd(r.amount))+'</td><td data-l="Výsledek">'+(ST[r.status]||esc(r.status))+' <small>'+fmt(r.done)+'</small></td></tr>'}).join("")+
    '</tbody></table></div><p class="hint">Záznam se vede od 15. 12. 2026.</p></div>';
 }
 var updBusy={}; /* právě probíhající (pozor: jméno busy patří funkci busy() u formulářů) – aktualizace (upd|updf + strana) – tlačítko bliká i po překreslení */
@@ -2024,7 +2024,10 @@ async function adminClick(e){
       var ol=optReqs(ou),oi=ol.findIndex(function(r){return r.t===o0.t&&r.side===o0.side&&r.key===o0.key&&r.value===o0.value}),r=ol[oi];
       if(!r){toast("Žádost už neplatí – uživatel "+ou.username+" ji mezitím zrušil nebo změnil. Seznam žádostí je aktualizovaný.");renderAdmin();renderMain();return setAlert()}
       var now=new Date().toISOString();if(x==="optok")applyOpt(ou,r.side,r.key,r.value);
-      setOptLast(ou,r,x==="optok"?"ok":"rej",now);ol.splice(oi,1);persistTransfer(ou);
+      setOptLast(ou,r,x==="optok"?"ok":"rej",now);ol.splice(oi,1);
+      /* vyřízená žádost o změnu nastavení se zapíše i do Požadavků (Historie požadavků) */
+      var RL=ou.transfer.reqLog=(ou.transfer.reqLog||[]).concat({t:r.t,side:r.side,key:r.key,value:r.value,status:x==="optok"?"ok":"rej",done:now});if(RL.length>500)ou.transfer.reqLog=RL.slice(-500);
+      persistTransfer(ou);
       toast(x==="optok"?"Změna potvrzena ("+ou.username+": "+optWhat(r.key)+" "+optTxt(r.key,r.value)+").":"Žádost o změnu zamítnuta.");
       renderAdmin();renderMain();setAlert()}).catch(function(e){fail(e);b.disabled=false});
     return}
