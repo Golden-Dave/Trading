@@ -762,7 +762,7 @@ function stats(u,side){
   var cv=side==="robot"?S.coefRobot:S.coefManual,coef=+(cv==null||cv===""?S.coef:cv);if(!isFinite(coef))coef=1;
   /* obchody uzavřené v době pozastavení obchodování se nepočítají (žádný zisk, ztráta ani PnL) */
   var paused=pausedAt(u,side);
-  var tr=(u.trades[side]||[]).filter(function(t){var ms=new Date(t.t).getTime();return ms>=start&&!paused(ms)}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
+  var ptr=[],tr=(u.trades[side]||[]).filter(function(t){var ms=new Date(t.t).getTime();if(ms>=start&&paused(ms)){ptr.push(t);return false}return ms>=start}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
   var pctMode=tr.length>0&&tr.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
   /* Převod zisku do peněženky každou neděli: když je volba zapnutá, každou neděli ve 12:00 se investice vrátí na
      WD_KEEP (2500 $). Z částky nad ní se 30 % strhne (poplatek, zmizí z účtu) a 70 % jde do peněženky. */
@@ -771,7 +771,7 @@ function stats(u,side){
   tr=simulate(tr,0,coef,pctMode,flows);
   /* winrate podle výsledku obchodu samotného (nezávisle na investované částce) */
   var pnl=adjSum,w=0,l=0;tr.forEach(function(t){pnl+=t.adj;var r=pctMode?t.pct:t.profit;if(r>0)w++;else if(r<0)l++});
-  return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,adjSum:adjSum,sweeps:sw,
+  return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,adjSum:adjSum,sweeps:sw,paused:ptr,
     winrate:tr.length?w/tr.length*100:NaN,coef:coef,start:start,pctMode:pctMode};
 }
 function periodStart(d,per){
@@ -1488,18 +1488,24 @@ function renderHist(){
 }
 function renderList(){
   if(!tlState)return;if(tlState.hist)return renderHist();var u=viewed();if(!u)return closeList();
-  var side=tlState.side,st=stats(u,side),list=st.trades.slice().reverse(),shown=list.slice(0,tlState.n);
+  var side=tlState.side,st=stats(u,side),list=st.trades.slice();
+  /* obchody z doby pozastavení: jen pro přehled, nepočítají se – % a zisk (jaký by byl) neutrální barvou */
+  if(st.paused&&st.paused.length){st.paused.forEach(function(t){var ms=new Date(t.t).getTime(),eqb=st.base;
+      list.forEach(function(x){if(new Date(x.t).getTime()<=ms&&x.eqb!=null)eqb=x.eqb});
+      list.push(Object.assign({},t,{adj:st.pctMode&&isFinite(t.pct)?eqb*t.pct/100:+t.profit||0,f:1,pz:true}))});
+    list.sort(function(a,b){return new Date(a.t)-new Date(b.t)})}
+  list=list.reverse();var shown=list.slice(0,tlState.n);
   var sd=new Date(st.start);
   var lastDay="";
   var rows=shown.map(function(t){var d=new Date(t.t),dk=dmy(d),gap=lastDay&&dk!==lastDay?'<tr class="tlgap"><td colspan="7"></td></tr>':'',od=t.o?new Date(t.o):null;lastDay=dk;
     /* Datum = den zavření; Otevřeno a Zavřeno jen čas (u obchodu otevřeného v jiný den je u času otevření i datum) */
     var hm=function(x){return pad(x.getHours())+':'+pad(x.getMinutes())};
-    return gap+'<tr><td>'+dk+'</td><td>'+(od?(dmy(od)!==dk?od.getDate()+'.'+(od.getMonth()+1)+'. ':'')+hm(od):'—')+'</td><td>'+hm(d)+'</td><td>'+(t.side==="sell"?"Sell":"Buy")+(t.sym?' · '+esc(t.sym):'')+'</td>'+(t.sym?'<td>—</td>':'<td>'+num(+t.lots||0,2)+'</td>')+(function(){var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):NaN;return '<td class="'+cls(pv)+'">'+(isFinite(pv)?pct(pv,true):'—')+'</td>'})()+'<td class="'+cls(t.adj)+'">'+usd(t.adj,true)+'</td></tr>'}).join("");
+    return gap+'<tr><td>'+dk+'</td><td>'+(od?(dmy(od)!==dk?od.getDate()+'.'+(od.getMonth()+1)+'. ':'')+hm(od):'—')+'</td><td>'+hm(d)+'</td><td>'+(t.side==="sell"?"Sell":"Buy")+(t.sym?' · '+esc(t.sym):'')+'</td>'+(t.sym?'<td>—</td>':'<td>'+num(+t.lots||0,2)+'</td>')+(function(){var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):NaN;return '<td class="'+(t.pz?'':cls(pv))+'">'+(isFinite(pv)?pct(pv,true):'—')+'</td>'})()+'<td class="'+(t.pz?'':cls(t.adj))+'"'+(t.pz?' title="Obchodování bylo pozastavené – obchod se nepočítá"':'')+'>'+usd(t.adj,true)+'</td></tr>'}).join("");
   if(!tlEl){lockScroll();tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
   tlEl.innerHTML='<div class="tlbox '+side+'" role="dialog" aria-modal="true" aria-label="Výpis obchodů"><div class="tlhead"><h3>Výpis '+(side==="robot"?"robotického":"manuálního")+' obchodování</h3><button type="button" class="tlx" data-tl="close" aria-label="Zavřít">×</button></div>'+
-   '<div class="tlsum"><span>Obchodů <b>'+list.length+'</b></span><span>Ziskových <b>'+st.wins+'</b></span><span>Ztrátových <b>'+st.losses+'</b></span><span>PnL <b class="'+cls(st.pnl)+'">'+usd(st.pnl,true)+'</b></span><span>Od <b>'+dmy(sd)+'</b></span></div>'+
+   '<div class="tlsum"><span>Obchodů <b>'+st.trades.length+'</b></span><span>Ziskových <b>'+st.wins+'</b></span><span>Ztrátových <b>'+st.losses+'</b></span><span>PnL <b class="'+cls(st.pnl)+'">'+usd(st.pnl,true)+'</b></span><span>Od <b>'+dmy(sd)+'</b></span></div>'+
    (list.length?'<div class="tlscroll"><table class="tlt"><thead><tr><th>Datum</th><th>Otevřeno</th><th>Zavřeno</th><th>Směr</th><th>Loty</th><th>%</th><th>Zisk</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="tlscroll"><div class="empty">Od nastaveného data zatím nejsou žádné obchody.</div></div>')+
    '<div class="tlfoot"><span>'+(shown.length<list.length?'Zobrazeno '+shown.length+' z '+list.length+'.':'')+'</span>'+
    (shown.length<list.length?'<button type="button" class="act ghost" data-tl="more">Zobrazit další</button>':'')+'<button type="button" class="act" data-tl="close">Zavřít</button></div></div>';
