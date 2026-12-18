@@ -724,7 +724,8 @@ function payReq(u){return reqs(u).length?reqs(u)[0]:null}
 function reserved(u,src){return reqs(u).reduce(function(a,r){return r.from===src?a+(+r.amount||0):a},0)}
 function walletFree(u){return Math.round((walletBal(u)-reserved(u,"wallet"))*100)/100}
 /* záznam vyřízených žádostí (transfer.reqLog): potvrzeno / zamítnuto / zrušeno uživatelem */
-function logReq(u,r,status){var T=u.transfer;(T.reqLog=T.reqLog||[]).push({t:r.t,from:r.from,to:r.to,amount:+r.amount,via:r.via||null,status:status,done:new Date().toISOString()});
+function logReq(u,r,status){if(u.settings&&u.settings.demo)return;  /* Demo účet: nic se nepotvrzuje, nic se nezapisuje */
+  var T=u.transfer;(T.reqLog=T.reqLog||[]).push({t:r.t,from:r.from,to:r.to,amount:+r.amount,via:r.via||null,status:status,done:new Date().toISOString()});
   if(T.reqLog.length>500)T.reqLog=T.reqLog.slice(-500)}
 var REQ_TXT={bank:"výběr na účet",wallet:"převod do peněženky",robot:"převod do robotického obchodování",manual:"převod do manuálního obchodování"};
 function walletBal(u){var b=+u.settings.capital||0;ledger(u).forEach(function(m){var a=+m.amount||0;if(m.to==="wallet")b+=a;if(m.from==="wallet")b-=a});
@@ -1884,7 +1885,7 @@ function adminRHistHTML(){
   var TYP=function(r){var st={robot:"robotické",manual:"manuální"};if(r.key)return optTitle(r.key)+": "+optTxt(r.key,r.value)+" · "+st[r.side];return r.to==="bank"?"Převod na účet":r.from==="wallet"?"Investovat · "+st[r.to]:"Převod do peněženky · "+st[r.from]};
   var ST={ok:'<span class="rs ok">potvrzeno</span>',rej:'<span class="rs rej">zamítnuto</span>',cancel:'<span class="rs cn">zrušeno uživatelem</span>'};
   var fmt=function(t){var d=new Date(t);return dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
-  var all=[];DB.users.forEach(function(u){(u.transfer.reqLog||[]).forEach(function(r){all.push([u,r])})});
+  var all=[];DB.users.forEach(function(u){if(u.settings&&u.settings.demo)return;(u.transfer.reqLog||[]).forEach(function(r){all.push([u,r])})});
   all.sort(function(a,b){return new Date(b[1].done)-new Date(a[1].done)});
   if(!all.length)return '<div class="box"><p class="hint">Zatím žádné vyřízené žádosti. Záznam se vede od 15. 12. 2026.</p></div>';
   return '<div class="box"><div class="tscroll"><table class="atab rhist"><thead><tr><th>Uživatel</th><th>Podáno</th><th>Požadavek</th><th style="text-align:right">Částka</th><th>Výsledek</th></tr></thead><tbody>'+
@@ -2026,7 +2027,7 @@ async function adminClick(e){
       var now=new Date().toISOString();if(x==="optok")applyOpt(ou,r.side,r.key,r.value);
       setOptLast(ou,r,x==="optok"?"ok":"rej",now);ol.splice(oi,1);
       /* vyřízená žádost o změnu nastavení se zapíše i do Požadavků (Historie požadavků) */
-      var RL=ou.transfer.reqLog=(ou.transfer.reqLog||[]).concat({t:r.t,side:r.side,key:r.key,value:r.value,status:x==="optok"?"ok":"rej",done:now});if(RL.length>500)ou.transfer.reqLog=RL.slice(-500);
+      if(!ou.settings.demo){var RL=ou.transfer.reqLog=(ou.transfer.reqLog||[]).concat({t:r.t,side:r.side,key:r.key,value:r.value,status:x==="optok"?"ok":"rej",done:now});if(RL.length>500)ou.transfer.reqLog=RL.slice(-500)}
       persistTransfer(ou);
       toast(x==="optok"?"Změna potvrzena ("+ou.username+": "+optWhat(r.key)+" "+optTxt(r.key,r.value)+").":"Žádost o změnu zamítnuta.");
       renderAdmin();renderMain();setAlert()}).catch(function(e){fail(e);b.disabled=false});
