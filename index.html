@@ -724,7 +724,23 @@ function walletFree(u){return Math.round((walletBal(u)-reserved(u,"wallet"))*100
 function logReq(u,r,status){var T=u.transfer;(T.reqLog=T.reqLog||[]).push({t:r.t,from:r.from,to:r.to,amount:+r.amount,via:r.via||null,status:status,done:new Date().toISOString()});
   if(T.reqLog.length>500)T.reqLog=T.reqLog.slice(-500)}
 var REQ_TXT={bank:"výběr na účet",wallet:"převod do peněženky",robot:"převod do robotického obchodování",manual:"převod do manuálního obchodování"};
-function walletBal(u){var b=+u.settings.capital||0;ledger(u).forEach(function(m){var a=+m.amount||0;if(m.to==="wallet")b+=a;if(m.from==="wallet")b-=a});return Math.round(b*100)/100}
+function walletBal(u){var b=+u.settings.capital||0;ledger(u).forEach(function(m){var a=+m.amount||0;if(m.to==="wallet")b+=a;if(m.from==="wallet")b-=a});
+  ["robot","manual"].forEach(function(sd){stats(u,sd).sweeps.forEach(function(x){b+=x.toW})});return Math.round(b*100)/100}
+var WD_KEEP=2500,WD_FEE=0.30;
+/* neděle 12:00 (místní čas), kdy byla volba zapnutá, od začátku vyhodnocení do teď; pro každou: kolik bylo v investici nad WD_KEEP */
+function sweepsOf(u,side,tr,coef,pctMode,flows,start){
+  var log=(u.transfer.wdLog||{})[side]||[],cur=!!optsOf(u,side).wd;
+  if(!log.length&&!cur)return [];
+  var on=function(ms){var st=false,any=false;log.forEach(function(e){var t=new Date(e.t).getTime();if(t<=ms){st=!!e.on;any=true}});return any?st:false};
+  var key=[tr.length,tr.length?tr[tr.length-1].t:"",coef,start,JSON.stringify(flows),JSON.stringify(log),Math.floor(Date.now()/36e5)].join("|");
+  u._sw=u._sw||{};if(u._sw[side]&&u._sw[side].k===key)return u._sw[side].v;
+  var first=log.length?new Date(log[0].t).getTime():Date.now(),from=Math.max(start||0,first),now=Date.now(),out=[];
+  var d=new Date(from);d.setHours(12,0,0,0);while(d.getDay()!==0||d.getTime()<from){d.setDate(d.getDate()+1);d.setHours(12,0,0,0)}
+  for(;d.getTime()<=now;d.setDate(d.getDate()+7)){var ms=d.getTime();if(!on(ms))continue;
+    var fl=flows.filter(function(f){return f.t<=ms}).concat(out.map(function(x){return {t:x.t,a:-x.ex}})).sort(function(a,b){return a.t-b.t});
+    var eq=simulate(tr.filter(function(t){return new Date(t.t).getTime()<=ms}),0,coef,pctMode,fl).eqEnd,ex=Math.round((eq-WD_KEEP)*100)/100;
+    if(ex>0.004){var fee=Math.round(ex*WD_FEE*100)/100;out.push({t:ms,ex:ex,fee:fee,toW:Math.round((ex-fee)*100)/100})}}
+  u._sw[side]={k:key,v:out};return out}
 function stats(u,side){
   var S=u.settings,T=u.transfer;
   var start=new Date(startOf(S,side)).getTime()||0;
@@ -736,10 +752,14 @@ function stats(u,side){
   var cv=side==="robot"?S.coefRobot:S.coefManual,coef=+(cv==null||cv===""?S.coef:cv);if(!isFinite(coef))coef=1;
   var tr=(u.trades[side]||[]).filter(function(t){return new Date(t.t).getTime()>=start}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
   var pctMode=tr.length>0&&tr.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
+  /* Převod zisku do peněženky každou neděli: když je volba zapnutá, každou neděli ve 12:00 se investice vrátí na
+     WD_KEEP (2500 $). Z částky nad ní se 30 % strhne (poplatek, zmizí z účtu) a 70 % jde do peněženky. */
+  var sw=sweepsOf(u,side,tr,coef,pctMode,flows,start);
+  if(sw.length){flows=flows.concat(sw.map(function(x){return {t:x.t,a:-x.ex,sweep:true}})).sort(function(a,b){return a.t-b.t})}
   tr=simulate(tr,0,coef,pctMode,flows);
   /* winrate podle výsledku obchodu samotného (nezávisle na investované částce) */
   var pnl=adjSum,w=0,l=0;tr.forEach(function(t){pnl+=t.adj;var r=pctMode?t.pct:t.profit;if(r>0)w++;else if(r<0)l++});
-  return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,adjSum:adjSum,
+  return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,adjSum:adjSum,sweeps:sw,
     winrate:tr.length?w/tr.length*100:NaN,coef:coef,start:start,pctMode:pctMode};
 }
 function periodStart(d,per){
@@ -1019,7 +1039,9 @@ function optReqOf(u,side,key){return optReqs(u).find(function(r){return r.side==
 function optLastOf(u,side,key){var L=u.transfer.optLast;return L&&L[side+"_"+key]||null}
 function setOptLast(u,r,status,now){var T=u.transfer;T.optLast=Object.assign({},T.optLast||{});T.optLast[r.side+"_"+r.key]={t:r.t,value:r.value,status:status,done:now}}
 function clearOptLast(u,side,key){var T=u.transfer;if(T.optLast&&T.optLast[side+"_"+key]){T.optLast=Object.assign({},T.optLast);delete T.optLast[side+"_"+key]}}
-function applyOpt(u,side,key,v){var T=u.transfer;T.opts=Object.assign({},T.opts||{});T.opts[side]=Object.assign({},T.opts[side]||{});T.opts[side][key]=v}
+function applyOpt(u,side,key,v){var T=u.transfer;T.opts=Object.assign({},T.opts||{});T.opts[side]=Object.assign({},T.opts[side]||{});T.opts[side][key]=v;
+  /* u převodu zisku každou neděli se pamatuje, odkdy dokdy byl zapnutý (transfer.wdLog {robot:[{t,on}],manual:[…]}) */
+  if(key==="wd"){T.wdLog=Object.assign({},T.wdLog||{});T.wdLog[side]=(T.wdLog[side]||[]).concat({t:new Date().toISOString(),on:!!v})}}
 function dropOptReq(u,side,key){var l=optReqs(u),i=l.findIndex(function(r){return r.side===side&&r.key===key});if(i>=0)l.splice(i,1)}
 /* změnu potvrzuje správce – ne u správce samotného a ne u Demo účtu */
 function optNeedsOk(u){return !me().isAdmin&&!(u.settings&&u.settings.demo)}
@@ -1418,9 +1440,10 @@ function histData(u,side){
   /* převody stánku (peněženka <-> stánek) a výběry na účet zadané z tohoto stánku (starší výběry bez údaje o stánku v obou) */
   var ev=ledger(u).filter(function(m){return m.from===side||m.to===side||(m.to==="bank"&&(!m.via||m.via===side))}).map(function(m){return {t:m.init?start.getTime():new Date(m.t).getTime(),txt:m.init?"Počáteční vklad":"",from:m.from,to:m.to,a:m.to===side?+m.amount:-m.amount}});
   (u.transfer.adjs||[]).forEach(function(x){if(x.side===side&&+x.delta)ev.push({t:new Date(x.t).getTime(),txt:"Úprava správcem (zisk/ztráta)",a:+x.delta})});
+  stats(u,side).sweeps.forEach(function(x){ev.push({t:x.t,txt:"Nedělní převod zisku do peněženky (70 %)",a:-x.toW,wsw:true});ev.push({t:x.t-1,txt:"Poplatek 30 % ze zisku nad "+usd(WD_KEEP),a:-x.fee,fee:true})});
   ev.sort(function(a,b){return b.t-a.t});
   ev.forEach(function(e){if(e.to==="bank")e.a=-Math.abs(e.a)});
-  var inn=0,out=0,bank=0;ev.forEach(function(e){if(e.to==="bank")bank-=e.a;else if(e.a>0)inn+=e.a;else out-=e.a});
+  var inn=0,out=0,bank=0;ev.forEach(function(e){if(e.fee)return;if(e.to==="bank")bank-=e.a;else if(e.a>0)inn+=e.a;else out-=e.a});
   var fmt=function(t){var d=new Date(t);return dmyShort(d)+'<br>'+pad(d.getHours())+':'+pad(d.getMinutes())};
   var rows=ev.map(function(e){return '<tr><td>'+(e.txt?dmyShort(new Date(e.t)):fmt(e.t))+'</td><td>'+(e.txt?esc(e.txt):e.to==="bank"?"Převod na účet":e.from==="wallet"?"Investováno":"Převod do peněženky")+'</td><td class="'+cls(e.a)+'">'+usd(e.a,true)+'</td></tr>'}).join("");
   return {rows:rows,inn:inn,out:out,bank:bank}}
