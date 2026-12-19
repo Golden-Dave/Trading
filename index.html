@@ -1099,7 +1099,7 @@ function renderOpt(){
   var u=viewed();if(!optSt||!u)return closeOpt();
   var side=optSt.side,key=optSt.key,cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),need=optNeedsOk(u),ttl=key==="profile"?"Profil":"Stop loss",body;
   if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
-    return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i><small class="opk">Profil '+(PROFILES.indexOf(p)+1)+'</small> '+p[1]+
+    return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+
       '<span class="oprules">'+PROF_RULES.map(function(rr,i){return '<span class="'+(p[3][i]?'y':'n')+'">'+(p[3][i]?'✓ ':'✗ ')+rr[p[3][i]?0:1]+'</span>'}).join("")+'</span></span>'+
       (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===p[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
   else{var v=r?+r.value:cur!=null?+cur:0;
