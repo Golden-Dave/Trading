@@ -1152,7 +1152,7 @@ function viewInv(u,side,st){
   var opt=OPT_SIDES.indexOf(side)>=0;
   return '<div class="tiles big'+(opt?' six inv':'')+'">'+
    (u.settings.demo?demoVkladTile(u,side,st):tile("Vklad",'<span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span>'))+
-   tile("Stav investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>')+
+   tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>')+
    winTile(st,side)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
    (opt?optTile(u,side,"profile")+pauseTile(u,side):'')  /* Stop loss z Investice odebrán 15. 12. 2026 */+
@@ -1879,7 +1879,7 @@ function adminAcctsHTML(){
      '<td data-l="Koeficient">'+two("aK",u,"robot",+(S.coefRobot!=null?S.coefRobot:S.coef))+two("aK",u,"manual",+(S.coefManual!=null?S.coefManual:S.coef))+'</td>'+
      '<td data-l="Peněženka $" class="awc"><label class="lr" title="Peněženka – volné peníze účtu. Změnu uloží kterékoli tlačítko Uložit v řádku."><input type="text" inputmode="decimal" autocomplete="off" data-num="dec" class="aW" value="'+(Math.round(walletBal(u)*100)/100)+'"></label></td>'+
      '<td data-l="Vklad $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
-     '<td data-l="Stav investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
+     '<td data-l="Investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
      '<td data-l="PnL $" class="lnc">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
      '<td data-l="Poplatek $">'+["robot","manual"].map(function(sd){var on=!!optsOf(u,sd).wd;return '<label class="lr" title="Poplatky 30 % strhnuté v neděli ve 12:00'+(on?' · úprava investice na 2500 $ každou neděli zapnutá':'')+'"><input type="text" class="aF'+(on?' on':'')+'" data-fside="'+sd+'" readonly tabindex="-1" value="'+(Math.round(feeOf(u,sd)*100)/100)+'"></label>'}).join("")+'</td>'+
      '<td class="abtns">'+["robot","manual"].map(function(sd){
@@ -1889,7 +1889,7 @@ function adminAcctsHTML(){
         '<span class="raskb"><button class="act mini danger" data-x="udelyes" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="udelno">NE</button></span></td></tr>':'')+
       (ra?'<tr class="raskrow"><td colspan="9"><span class="rask">Opravdu resetovat <b>'+(ra==="robot"?"robotické":"manuální")+' obchodování</b> účtu <b>'+esc(u.username)+'</b>? Smažou se jeho převody, žádosti a ruční úpravy; půjde do něj jen zadaná Počáteční investice (k začátku vyhodnocení). '+(ra==="robot"?"Manuální":"Robotické")+' obchodování zůstane beze změny.</span>'+
         '<span class="raskb"><button class="act mini danger" data-x="rstyes" data-side="'+ra+'" data-id="'+u.id+'">ANO</button><button class="act mini" data-x="rstno">NE</button></span></td></tr>':'')}).join("");
-  return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Peněženka $</th><th>Vklad $</th><th>Stav investice $</th><th><span class="nc">PnL</span> $</th><th>Poplatek $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  return '<div class="box"><div class="tscroll"><table class="atab accts"><thead><tr><th>Jméno účtu</th><th>Začátek vyhodnocení</th><th>Koeficient</th><th>Peněženka $</th><th>Vklad $</th><th>Investice $</th><th><span class="nc">PnL</span> $</th><th>Poplatek $</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
    '<p class="hint"><b style="color:var(--blue)">R</b> / modrý rámeček = robotické, <b style="color:var(--orange)">M</b> / oranžový rámeček = manuální obchody.</p></div>';
 }
 function adminRHistHTML(){
