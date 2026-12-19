@@ -408,7 +408,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .tiles.big.six.inv .tile .v{font-size:1.5em;margin-top:.05em}
 .tiles.big.six.inv .wintile .pie{height:4.7em;width:4.7em;margin:-.8em 0}
 .obtn{font:inherit;color:inherit;text-align:left;cursor:pointer}.obtn:hover{border-color:var(--hi)}
-.tile.obtn.wdt{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.wdt .k{white-space:normal;line-height:1.25}.wdt .v{display:flex;align-items:center;gap:.5em}
+.tile.obtn.wdt{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.wdt .k{white-space:normal;line-height:1.25}.tile.wdt:not(.pst) .k{font-size:.74em;letter-spacing:.03em}.wdt .v{display:flex;align-items:center;gap:.5em}
 .tile.wdt.on{border-color:#3dffa0!important;box-shadow:0 0 0 1px #3dffa0,0 0 .9em rgba(61,255,160,.35)}.tile.wdt.on .k{color:#3dffa0}
 .tile.obtn.pst.on{border-color:#ff4d5e!important;box-shadow:0 0 0 1px #ff4d5e,0 0 .9em rgba(255,77,94,.4)}.tile.pst.on .k,.tile.pst.on .s{color:#ff6b78}
 .tile.obtn.pst.wait{animation:pstBlink 1s ease-in-out infinite}.tile.pst.wait .k,.tile.pst.wait .s.owait{color:#ff6b78}
@@ -1047,9 +1047,9 @@ var OPT_SIDES=["robot","manual"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
 function optTxt(key,v){if(key==="wd")return v?"zapnuto":"vypnuto";if(key==="pause")return v?"pozastaveno":"obnoveno";return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
 function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
-function optWhat(key){return key==="profile"?"profil":key==="pause"?"pozastavení obchodování":key==="wd"?"úprava investice na 2500 $ každou neděli":"stop loss"}
-function optGen(key){return key==="profile"?"profilu":key==="pause"?"pozastavení obchodování":key==="wd"?"úpravy investice na 2500 $ každou neděli":"stop lossu"}
-function optTitle(key){return key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Upravit investici na hodnotu 2500$ každou neděli":"Stop loss"}
+function optWhat(key){return key==="profile"?"profil":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop loss"}
+function optGen(key){return key==="profile"?"profilu":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop lossu"}
+function optTitle(key){return key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Vybrat zisky / doplnit ztráty na hodnotu investice 2500$ každou neděli":"Stop loss"}
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
 var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false};
 function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});if(PROF_OLD[r.profile])r.profile=PROF_OLD[r.profile];return r}
@@ -1083,7 +1083,7 @@ function wdTile(u,side){
   if(r)s='<div class="s owait">Čeká na potvrzení: '+optTxt("wd",r.value)+' · kliknutím zrušíte</div>';
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu ('+optTxt("wd",l.value)+') administrátor zamítl</div>';
   return '<button type="button" class="tile obtn wdt'+(cur?' on':'')+(r?' wait':'')+'" data-a="wd" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'vypnete':'zapnete')+'">'+
-   '<div class="k">Upravit investici na hodnotu 2500$ každou neděli</div>'+s+'</button>'}
+   '<div class="k">Vybrat zisky / doplnit ztráty<br>na hodnotu investice 2500$<br>každou neděli</div>'+s+'</button>'}
 /* Pozastavit obchodování (Investice): stejně jako nedělní převod – žádost pro správce (mimo Demo); čekající žádost bliká
    červeně, potvrzené pozastavení svítí červeně trvale. Dalším kliknutím se pošle žádost o obnovení. */
 function pauseTile(u,side){
@@ -1881,7 +1881,7 @@ function adminAcctsHTML(){
      '<td data-l="Vklad $">'+two("aI",u,"robot",initInv(u,"robot"))+two("aI",u,"manual",initInv(u,"manual"))+'</td>'+
      '<td data-l="Investice $">'+two("aV",u,"robot",r.current)+two("aV",u,"manual",mm.current)+'</td>'+
      '<td data-l="PnL $" class="lnc">'+two("aP",u,"robot",r.pnl)+two("aP",u,"manual",mm.pnl)+'</td>'+
-     '<td data-l="Poplatek $">'+["robot","manual"].map(function(sd){var on=!!optsOf(u,sd).wd;return '<label class="lr" title="Poplatky 30 % strhnuté v neděli ve 12:00'+(on?' · úprava investice na 2500 $ každou neděli zapnutá':'')+'"><input type="text" class="aF'+(on?' on':'')+'" data-fside="'+sd+'" readonly tabindex="-1" value="'+(Math.round(feeOf(u,sd)*100)/100)+'"></label>'}).join("")+'</td>'+
+     '<td data-l="Poplatek $">'+["robot","manual"].map(function(sd){var on=!!optsOf(u,sd).wd;return '<label class="lr" title="Poplatky 30 % strhnuté v neděli ve 12:00'+(on?' · vybrání zisků / doplnění ztrát na 2500 $ každou neděli zapnuto':'')+'"><input type="text" class="aF'+(on?' on':'')+'" data-fside="'+sd+'" readonly tabindex="-1" value="'+(Math.round(feeOf(u,sd)*100)/100)+'"></label>'}).join("")+'</td>'+
      '<td class="abtns">'+["robot","manual"].map(function(sd){
         return '<div class="lr"><button class="act mini" data-x="arow" data-side="'+sd+'" data-id="'+u.id+'" title="Uložit '+(sd==="robot"?"robotické":"manuální")+' obchodování">Uložit</button>'+
           '<button class="act mini danger" data-x="rst" data-side="'+sd+'" data-id="'+u.id+'"'+(ra===sd?' disabled':'')+' title="Reset '+(sd==="robot"?"robotického":"manuálního")+' obchodování">Reset</button></div>'}).join("")+'</td></tr>'+
