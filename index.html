@@ -1049,7 +1049,7 @@ function optTxt(key,v){if(key==="wd")return v?"zapnuto":"vypnuto";if(key==="paus
 function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
 function optWhat(key){return key==="profile"?"profil":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop loss"}
 function optGen(key){return key==="profile"?"profilu":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop lossu"}
-function optTitle(key){return key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Vybrat zisky / doplnit ztráty na hodnotu investice 2500$ každou neděli":"Stop loss"}
+function optTitle(key){return key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Vybrat zisky / doplnit ztráty na hodnotu investice 2500 $ každou neděli":"Stop loss"}
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
 var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false};
 function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});if(PROF_OLD[r.profile])r.profile=PROF_OLD[r.profile];return r}
@@ -1083,7 +1083,7 @@ function wdTile(u,side){
   if(r)s='<div class="s owait">Čeká na potvrzení: '+optTxt("wd",r.value)+' · kliknutím zrušíte</div>';
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu ('+optTxt("wd",l.value)+') administrátor zamítl</div>';
   return '<button type="button" class="tile obtn wdt'+(cur?' on':'')+(r?' wait':'')+'" data-a="wd" data-side="'+side+'" aria-pressed="'+cur+'" title="Kliknutím '+(r?'zrušíte žádost':cur?'vypnete':'zapnete')+'">'+
-   '<div class="k">Vybrat zisky / doplnit ztráty<br>na hodnotu investice 2500$<br>každou neděli</div>'+s+'</button>'}
+   '<div class="k">Vybrat zisky / doplnit ztráty<br>na hodnotu investice 2500 $<br>každou neděli</div>'+s+'</button>'}
 /* Pozastavit obchodování (Investice): stejně jako nedělní převod – žádost pro správce (mimo Demo); čekající žádost bliká
    červeně, potvrzené pozastavení svítí červeně trvale. Dalším kliknutím se pošle žádost o obnovení. */
 function pauseTile(u,side){
