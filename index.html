@@ -423,6 +423,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .opbox{width:min(440px,100%)}
 .opbody{padding:0 18px 4px;overflow:auto;min-height:0}
 .oplist{display:grid;gap:8px}
+.opn{flex-wrap:wrap}.oprules{flex-basis:100%;padding-left:1.4em;display:flex;flex-direction:column;gap:.15em;margin-top:.1em;font-size:.78em;font-weight:500;color:var(--muted)}.oprules .y{color:#3dffa0}.oprules .n{color:#ff8a94}.opk{font-size:.7em;color:var(--muted);font-weight:600;letter-spacing:.04em;margin-right:.25em}
 .opbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .opbtn:hover{border-color:var(--hi)}
 .opbtn[aria-pressed="true"]{border-color:var(--pc,var(--hi));background:color-mix(in srgb,var(--pc,var(--c)) 16%,transparent);box-shadow:0 0 .8em color-mix(in srgb,var(--pc,var(--c)) 45%,transparent)}
@@ -1033,10 +1034,14 @@ function demoVkladTile(u,side,st){
    kterou uvidí správce ve Správě a potvrdí nebo zamítne; do té doby platí původní hodnota. Správce a Demo účet mění hned.
    Platné hodnoty: transfer.opts[side] = {profile, sl}; výsledek poslední žádosti: transfer.optLast[side+"_"+key]. */
 /* barva profilu: Konzervativní zelená (smaragd), Vyvážený tyrkysová, Dynamický jantarová, Agresivní oranžová, Extrémní karmínová */
-var PROFILES=[["kons","Konzervativní","#2ee59d"],["vyv","Vyvážený","#22d3ee"],["dyn","Dynamický","#ffc233"],["agr","Agresivní","#ff8a1f"],["ext","Extrémní","#e8173f"]];
+var PROFILES=[["kons","Konzervativní","#2ee59d",[1,0,0]],["vyv","Vyvážený","#22d3ee",[1,1,0]],["dyn","Dynamický","#ffc233",[1,1,1]]];
+/* pravidla profilů (19. 12. 2026 jen tři stupně): [obchodovat 8–12 h, obchodovat v pátek, obchodovat den po ekonomických událostech] */
+var PROF_RULES=[["Obchodovat 8–12 h","Obchodovat 8–12 h"],["Obchodovat v pátek","Neobchodovat v pátek"],["Obchodovat den po ekonomických událostech","Neobchodovat den po ekonomických událostech"]];
+var PROF_OLD={agr:"dyn",ext:"dyn"};  /* dřívější profily Agresivní a Extrémní → Dynamický */
+var SL_COLORS=["#2ee59d","#22d3ee","#ffc233","#ff8a1f","#e8173f"];
 function profColor(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[2]:""}
 /* Stop loss ve stejných barvách: 0–20 % zelená, 21–40 tyrkysová, 41–60 jantarová, 61–80 oranžová, 81–100 karmínová */
-function slColor(v){v=+v;return PROFILES[v<=20?0:v<=40?1:v<=60?2:v<=80?3:4][2]}
+function slColor(v){v=+v;return SL_COLORS[v<=20?0:v<=40?1:v<=60?2:v<=80?3:4]}
 var OPT_SIDES=["robot","manual"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
 function optTxt(key,v){if(key==="wd")return v?"zapnuto":"vypnuto";if(key==="pause")return v?"pozastaveno":"obnoveno";return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
@@ -1046,7 +1051,7 @@ function optGen(key){return key==="profile"?"profilu":key==="pause"?"pozastaven�
 function optTitle(key){return key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Převod zisku do peněženky každou neděli":"Stop loss"}
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
 var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false};
-function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});return r}
+function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});if(PROF_OLD[r.profile])r.profile=PROF_OLD[r.profile];return r}
 function optReqs(u){var T=u.transfer;if(!Array.isArray(T.optReqs))T.optReqs=[];return T.optReqs}
 function optReqOf(u,side,key){return optReqs(u).find(function(r){return r.side===side&&r.key===key})||null}
 function optLastOf(u,side,key){var L=u.transfer.optLast;return L&&L[side+"_"+key]||null}
@@ -1094,7 +1099,8 @@ function renderOpt(){
   var u=viewed();if(!optSt||!u)return closeOpt();
   var side=optSt.side,key=optSt.key,cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),need=optNeedsOk(u),ttl=key==="profile"?"Profil":"Stop loss",body;
   if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
-    return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+'</span>'+
+    return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i><small class="opk">Profil '+(PROFILES.indexOf(p)+1)+'</small> '+p[1]+
+      '<span class="oprules">'+PROF_RULES.map(function(rr,i){return '<span class="'+(p[3][i]?'y':'n')+'">'+(p[3][i]?'✓ ':'✗ ')+rr[p[3][i]?0:1]+'</span>'}).join("")+'</span></span>'+
       (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===p[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
   else{var v=r?+r.value:cur!=null?+cur:0;
     body='<div class="slrow" style="--pc:'+slColor(v)+'"><input type="range" class="slr" min="0" max="100" step="1" value="'+v+'" aria-label="Stop loss v %">'+
