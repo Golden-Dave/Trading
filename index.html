@@ -1396,11 +1396,11 @@ window.addEventListener("resize",placeAllMix);
 var tlState=null,tlEl=null;
 /* Číselná políčka: jen číslice a desetinná tečka (čárka se hned změní na tečku).
    data-num="int" jen celá čísla, "dec" desetinné ≥ 0, "sdec" i se znaménkem minus na začátku,
-   data-coef desetinné v rozsahu 0–1 (větší číslo se při psaní změní na 1). */
+   data-coef desetinné v rozsahu 0–5 (větší číslo se při psaní změní na 5). */
 function cleanNum(v,kind){v=String(v).replace(/,/g,".");var neg=kind==="sdec"&&/^\s*-/.test(v);
   if(kind==="int")v=v.replace(/[^0-9]/g,"");
   else{v=v.replace(/[^0-9.]/g,"");var i=v.indexOf(".");if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,"");if(v.charAt(0)===".")v="0"+v}
-  if(kind==="coef"&&parseFloat(v)>1)v="1";
+  if(kind==="coef"&&parseFloat(v)>5)v="5";
   return (neg?"-":"")+v}
 document.addEventListener("input",function(e){var t=e.target;if(!t||!t.hasAttribute)return;
   var kind=t.hasAttribute("data-coef")?"coef":t.getAttribute("data-num");if(!kind)return;
@@ -1845,7 +1845,7 @@ function adminNewHTML(){var df=defaults().settings;
     st(2,"Heslo",'<label class="f"><span class="hint">Aspoň 6 znaků. Sdělte ho uživateli, heslo si pak může změnit sám.</span><input type="password" id="nP" autocomplete="new-password" minlength="6" required></label>')+'</div>'+
    '<div class="grid2 stg">'+st(3,"Počáteční investice $",'<div class="fx"><div class="ninv"><label class="lr"><span>R</span><input type="text" inputmode="decimal" autocomplete="off" data-num="dec" id="nIR" value="2500" required></label><label class="lr"><span>M</span><input type="text" inputmode="decimal" autocomplete="off" data-num="dec" id="nIM" value="2500" required></label></div></div>')+
     st(4,"Začátek vyhodnocení",'<div class="fx"><div class="ninv nsd"><label class="lr"><span>R</span><input type="datetime-local" id="nSR" value="'+esc(toLocalInput(new Date()))+'" required></label><label class="lr"><span>M</span><input type="datetime-local" id="nSM" value="'+esc(toLocalInput(new Date()))+'" required></label></div></div>')+'</div>'+
-   st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchody<input type="text" inputmode="decimal" autocomplete="off" data-coef id="nCR" value="1" required></label><label class="f">Manuální obchody<input type="text" inputmode="decimal" autocomplete="off" data-coef id="nCM" value="1" required></label></div><span class="hint">Násobí kladný denní výsledek: 1 = beze změny, 0,8 = o 20 % méně. Ztrátový den se počítá celý.</span>')+
+   st(5,"Koeficienty",'<div class="grid2"><label class="f">Robotické obchody<input type="text" inputmode="decimal" autocomplete="off" data-coef id="nCR" value="1" required></label><label class="f">Manuální obchody<input type="text" inputmode="decimal" autocomplete="off" data-coef id="nCM" value="1" required></label></div><span class="hint">Násobí kladný denní výsledek (0–5): 1 = beze změny, 0,8 = o 20 % méně, 1,5 = o 50 % více. Ztrátový den se počítá celý.</span>')+
    st(6,"Založení",'<button class="act">Založit účet</button>')+'</form>';
 }
 /* Reset účtu: smaže převody, žádosti a ruční úpravy; celý počáteční vklad je v peněžence, robotické i manuální
@@ -1862,7 +1862,7 @@ function setInitSide(u,side,v){var mv=ledger(u).filter(function(x){return !(x.in
   if(v>0)mv.unshift({t:"",from:"wallet",to:side,amount:Math.round(v*100)/100,init:true});u.transfer.moves=mv}
 function readAcctRow(u,tr,side,reset){var q=function(c){return tr.querySelector(c+'[data-side="'+side+'"]')},S=u.settings,other=side==="robot"?"manual":"robot";
   var iv=q('.aI'),st=q('.aS').value,kv=q('.aK').value,k=+kv,v=+iv.value||0,cap=+S.capital||0,oInv=initInv(u,other),nm=side==="robot"?"robot":"manuál";
-  if(!st||kv===""||!(k>=0&&k<=1))return "Vyplňte začátek a koeficient ("+nm+") v rozsahu 0–1.";
+  if(!st||kv===""||!(k>=0&&k<=5))return "Vyplňte začátek a koeficient ("+nm+") v rozsahu 0–5.";
   if(v<0)return "Počáteční investice nesmí být záporná.";
   /* změna Vkladu strany: počáteční vklad účtu se upraví o rozdíl, aby Peněženka zůstala stejná (dřív se změna nad vklad odmítla) */
   setStart(S,side,st);if(side==="robot")S.coefRobot=k;else S.coefManual=k;
@@ -2175,7 +2175,7 @@ async function adminSubmit(e){
     var n=val("nU").trim();
     if(!validName(n)){toast("Jméno: 3–30 znaků, písmena bez diakritiky, číslice, tečka, pomlčka, podtržítko.");return}
     if(DB.users.some(function(u){return u.username.toLowerCase()===n.toLowerCase()})){toast("Toto jméno už existuje.");return}
-    var kr=+String(val("nCR")).replace(",","."),km=+String(val("nCM")).replace(",",".");if(!(kr>=0&&kr<=1)||!(km>=0&&km<=1)){toast("Koeficienty musí být v rozsahu 0–1.");return}
+    var kr=+String(val("nCR")).replace(",","."),km=+String(val("nCM")).replace(",",".");if(!(kr>=0&&kr<=5)||!(km>=0&&km<=5)){toast("Koeficienty musí být v rozsahu 0–5.");return}
     busy(f,true);
     try{
       var sec=firebase.apps.find(function(a){return a.name==="secondary"})||firebase.initializeApp(FIREBASE_CONFIG,"secondary");
