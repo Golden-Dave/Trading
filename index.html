@@ -807,8 +807,9 @@ function buckets(st,per){
 /* Graf: všechna období z načtených dat, i před začátkem vyhodnocení. Období před začátkem nemají částku v $
    (uživatel tehdy neinvestoval) – nesou jen loty, pipy a % výnosu zdrojového účtu (má-li je každý obchod). */
 function bucketsAll(u,side,st,per){
-  var post=buckets(st,per),map={},out=[];post.forEach(function(b){b.pre=false;map[b.start.getTime()]=b;out.push(b)});
-  var pre=(u.trades[side]||[]).filter(function(t){return new Date(t.t).getTime()<st.start}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
+  /* bez investice (Vklad 0) se ani po začátku nic nepřepočítává na peníze uživatele – graf pak i po začátku ukazuje % zdrojového účtu */
+  var noInv=!(st.base>0),post=noInv?[]:buckets(st,per),map={},out=[];post.forEach(function(b){b.pre=false;map[b.start.getTime()]=b;out.push(b)});
+  var pre=(u.trades[side]||[]).filter(function(t){return noInv||new Date(t.t).getTime()<st.start}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
   var hasPct=pre.length>0&&pre.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)}),pm={},po=[];
   /* Období před začátkem: stejný výpočet jako po začátku (denní koeficient), jako by se investice uživatele
      vložila už při prvním obchodu v datech. Dává % i částky v $; po začátku vyhodnocení se počítá znovu od investice. */
@@ -819,7 +820,7 @@ function bucketsAll(u,side,st,per){
     b.adj+=t.adj;bal+=t.adj});
   po.forEach(function(k){var b=pm[k],g=hasPct&&b.bal>0?b.adj/b.bal*100:NaN,usdv=st.base>0?b.adj:0,m=map[k];
     if(m){m.pips+=b.pips;m.lots+=b.lots;m.n+=b.n;m.nx+=b.nx;m.profit+=usdv;m.pct=isFinite(g)&&isFinite(m.pct)?((1+g/100)*(1+m.pct/100)-1)*100:m.pct}
-    else out.push({start:b.start,profit:usdv,pips:b.pips,lots:b.lots,n:b.n,nx:b.nx,pct:g,pre:true,label:bucketLabel(b.start,per)})});
+    else out.push({start:b.start,profit:usdv,pips:b.pips,lots:b.lots,n:b.n,nx:b.nx,pct:g,pre:!(noInv&&b.start.getTime()>=periodStart(new Date(st.start),per).getTime()),label:bucketLabel(b.start,per)})});
   return out.sort(function(a,b){return a.start-b.start});
 }
 
