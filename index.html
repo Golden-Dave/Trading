@@ -196,6 +196,7 @@ button.src{background:none;border:0;border-bottom:1px dashed currentColor;paddin
 .seg button[aria-pressed="true"]{background:var(--c);color:#fff;box-shadow:0 0 .7em var(--c)}
 @media (max-width:520px){.seg button{font-size:.9em;padding:.3em .62em}}
 .ctrls{display:flex;gap:.6em;flex-wrap:wrap-reverse;justify-content:space-between;margin-bottom:.5em}.ctrls.end{justify-content:flex-end}
+.ctrls.cunit{margin-top:.45em;margin-bottom:-.9em;position:relative;z-index:2;justify-content:flex-start}
 .chart{width:100%;display:flex;align-items:flex-start}
 .chart svg{display:block;height:auto}
 .chart .yax{flex:0 0 10.9375%;width:10.9375%}
@@ -555,13 +556,13 @@ var FIREBASE_CONFIG = {
 "use strict";
 var EMAIL_DOMAIN="users.xau-panel.app";
 var DB={users:[]},session=null,viewId=null,needSetup=false,creatingAdmin=false,loginErr="";
-var ui={robot:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own",pview:"cur"},manual:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own",pview:"cur"}};
+var ui={robot:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own",gscope:"own",pview:"cur"},manual:{tab:"inv",unit:"pct",per:"day",tper:"day",tscope:"own",gscope:"own",pview:"cur"}};
 /* poslední volby (záložka, jednotka, období) si pamatuje tento prohlížeč */
 var UI_KEY="xauPanel.ui";
 try{var sv=JSON.parse(localStorage.getItem(UI_KEY)||"null");if(sv)["robot","manual"].forEach(function(k){if(sv[k])Object.keys(ui[k]).forEach(function(f){if(typeof sv[k][f]==="string")ui[k][f]=sv[k][f]})})}catch(e){}
 function saveUi(){try{localStorage.setItem(UI_KEY,JSON.stringify(ui))}catch(e){}}
 /* výchozí zobrazení (po přihlášení a po resetu účtu): Investice, graf v % po dnech, statistika denní */
-function resetUi(only){["robot","manual"].forEach(function(k){if(only&&only!==k)return;var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.tscope="own";x.pview="cur";x.dedit=false});saveUi()}
+function resetUi(only){["robot","manual"].forEach(function(k){if(only&&only!==k)return;var x=ui[k];x.tab="inv";x.unit="pct";x.per="day";x.tper="day";x.gscope="own";x.tscope="own";x.pview="cur";x.dedit=false});saveUi()}
 var adminOpen=false,adminSel=null,auth=null,fs=null;
 var DEMO=/[?&]demo\b/.test(location.search);
 
@@ -1170,9 +1171,12 @@ function viewInv(u,side,st){
 function viewGraf(u,side,st){
   var s=ui[side];
   if(s.unit==="pips")s.unit="pct"; /* Pipy z grafu zrušeny – dříve zvolené Pipy se zobrazí jako % */
-  var head='<div class="ctrls">'+seg(side,"unit",[["pct","%"],["usd","$"],["lot","Lot"]])+seg(side,"per",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>';
+  /* nahoře Vše / Od vkladu (jako ve Statistice) a období; přepínač jednotek %, $, Lot je pod nimi nad osou Y (místo popisku jednotky) */
+  if(!s.gscope)s.gscope="own";
+  var head='<div class="ctrls">'+seg(side,"gscope",[["all","Vše"],["own","Od vkladu"]])+seg(side,"per",[["day","Denní"],["week","Týdenní"],["month","Měsíční"],["year","Roční"]])+'</div>'+
+    '<div class="ctrls cunit">'+seg(side,"unit",[["pct","%"],["usd","$"],["lot","Lot"]])+'</div>';
   var all=bucketsAll(u,side,st,s.per),hid=0;
-  var b=all.filter(function(x){var ok=s.unit==="usd"?!x.pre&&isFinite(x.profit):s.unit==="pct"?isFinite(x.pct):x.nx>0;if(!ok)hid++;return ok});
+  var b=all.filter(function(x){if(s.gscope==="own"&&x.pre)return false;var ok=s.unit==="usd"?!x.pre&&isFinite(x.profit):s.unit==="pct"?isFinite(x.pct):x.nx>0;if(!ok)hid++;return ok});
   if(!b.length)return head+noData();
   /* u dnů a týdnů se rok píše jen u posledního (nejnovějšího) sloupce a tam, kde se rok mění */
   if(s.per==="day"||s.per==="week")b.forEach(function(x,i){var nx=b[i+1];x.label=x.start.getDate()+"."+(x.start.getMonth()+1)+".";if(!nx||nx.start.getFullYear()!==x.start.getFullYear())x.yr=String(x.start.getFullYear())});
@@ -1204,7 +1208,6 @@ function paintChart(el){
   var axisCol="rgba(234,241,255,.78)",grid="rgba(255,255,255,.08)",dec=step<1?(step<0.1?2:1):0,ax="",g="";
   for(var v=lo;v<=hi+step/2;v+=step){var yy=y(v);g+='<line x1="0" x2="'+(PW-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+(Math.abs(v)<step/1e6?axisCol:grid)+'"/>';
     ax+='<text x="'+(L-8)+'" y="'+(yy+4*F)+'" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="'+17*F+'" fill="'+axisCol+'">'+num(Math.abs(v)<step/1e6?0:v,dec)+'</text>'}
-  ax+='<text x="10" y="'+18*F+'" font-family="Nunito,sans-serif" font-size="'+18*F+'" font-weight="700" fill="'+axisCol+'">'+{pct:"%",pips:"pips",lot:"lot",usd:"$"}[unit]+'</text>';
   for(var i=Math.max(0,i0-1);i<=Math.min(n-1,i1+1);i++){var x=b[i],val=Math.max(lo,Math.min(hi,vals[i])),cx=slot*(i+.5),y0=y(0),y1=y(val),top=Math.min(y0,y1),hgt=Math.max(Math.abs(y1-y0),1.5);
     var sv=unit==="lot"?(isFinite(x.profit)?x.profit:isFinite(x.pct)?x.pct:x.pips):vals[i],col=sv>=0?"#2fe28c":"#ff4d61",vv=vals[i];
     /* popisek sloupce: jen číslo, jednotka je u osy vlevo nahoře */
