@@ -596,8 +596,10 @@ function secSave(id,data){if(DEMO){SEC[id]=Object.assign(SEC[id]||{},data);retur
    Zapisuje jen přihlášený uživatel sám za sebe, nejvýš jednou denně. Ve Správě → Hesla ho vidí správce. */
 var seenDay="";
 function markSeen(){if(DEMO)return;var m=me();if(!m||!auth.currentUser)return;var d=new Date(),day=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-  if(seenDay===day+m.id)return;seenDay=day+m.id;SEC[m.id]=Object.assign(SEC[m.id]||{},{seen:day});
-  secRef(m.id).set({seen:day},{merge:true}).catch(function(e){console.warn("seen",e)})}
+  if(seenDay===day+m.id)return;seenDay=day+m.id;SEC[m.id]=Object.assign(SEC[m.id]||{},{seen:day});m.transfer.seen=day;
+  /* zapisuje se do vlastního dokumentu uživatele (transfer.seen – stejně jako zprávy a žádosti) a navíc do secrets */
+  userRef(m.id).update({"transfer.seen":day}).catch(function(e){console.warn("seen",e)});
+  secRef(m.id).set({seen:day},{merge:true}).catch(function(){})}
 ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,markSeen,{capture:true,passive:true})});
 async function secLoadAll(){if(DEMO)return;secErr="";
   await Promise.all(DB.users.map(function(u){return secRef(u.id).get().then(function(d){SEC[u.id]=d.exists?d.data():{}}).catch(function(e){secErr=e&&e.code||"chyba"})}))}
@@ -1801,7 +1803,7 @@ function adminPwHTML(m){
        :'<span class="pwch"><input type="text" class="pwC" placeholder="heslo účtu" title="Současné heslo účtu" autocomplete="off"><button class="act mini" data-x="pwcur" data-id="'+u.id+'">Uložit heslo</button></span>')+'</td>'+
      '<td data-l="Email"><input type="text" class="ctE" data-id="'+u.id+'" value="'+esc(x.ctEmail||"")+'" placeholder="email" autocomplete="off" spellcheck="false"></td>'+
      '<td data-l="Heslo"><input type="text" class="ctP" data-id="'+u.id+'" value="'+esc(x.ctPass||"")+'" placeholder="heslo" autocomplete="off" spellcheck="false"></td>'+
-     '<td data-l="Poslední přihlášení" class="seen">'+(x.seen?(function(p){return +p[2]+". "+(+p[1])+". "+p[0]})(String(x.seen).split("-")):'<small class="muted">—</small>')+'</td>'+
+     (function(){var sn=[x.seen,u.transfer&&u.transfer.seen].filter(Boolean).sort().pop();return '<td data-l="Poslední přihlášení" class="seen">'+(sn?(function(p){return +p[2]+". "+(+p[1])+". "+p[0]})(String(sn).split("-")):'<small class="muted">—</small>')+'</td>'})()+
      (i===0?'<td data-l="Pojistka" class="ctcell" rowspan="'+n+'">'+ctBtn()+'</td>':'')+'</tr>'}).join("");
   return '<div class="box">'+(secErr?'<p class="payinfo rej">Hesla nejde načíst ani uložit – ve Firebase chybí pravidla pro kolekci <b>secrets</b> ('+esc(secErr)+'). Viz návod.</p>':'')+
    '<div class="tscroll"><table class="atab pwtab"><thead><tr><th>Účet</th><th>Současné heslo</th><th>Změna hesla</th><th>Email</th><th>Heslo</th><th>Poslední přihlášení</th><th>Pojistka</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
