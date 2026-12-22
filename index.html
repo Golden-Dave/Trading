@@ -646,9 +646,22 @@ function persistTransfer(u){if(DEMO)return Promise.resolve();
      proto se před zápisem načte aktuální hodnota z databáze, aby ji starší kopie u správce nepřepsala */
   return save(function(){var r=userRef(u.id);
     if(!(m&&m.isAdmin&&m.id!==u.id))return r.update({transfer:u.transfer});
-    return r.get().then(function(d){var t=d.exists&&d.data().transfer,cur=t&&t.seen;
-      if(cur&&(!u.transfer.seen||cur>u.transfer.seen))u.transfer.seen=cur;
-      return r.update({transfer:u.transfer})})})}
+    return r.get().then(function(d){mergeFresh(u,d.exists&&d.data().transfer);return r.update({transfer:u.transfer})})})}
+/* Doplní do kopie správce to, co uživatel mezitím zapsal sám (od načtení účtu správcem):
+   nové žádosti o převod a o změnu nastavení, nové zprávy, záznamy v historii požadavků (i zrušení) a Poslední přihlášení.
+   Co správce sám vyřídil nebo smazal, se znovu nepřidá – bere se jen to, co vzniklo po načtení účtu. */
+function mergeFresh(u,S){if(!S)return;var L=u.transfer,la=u._loadedAt||"";
+  if(S.seen&&(!L.seen||S.seen>L.seen))L.seen=S.seen;
+  var lg=(L.reqLog=L.reqLog||[]),lk={};lg.forEach(function(x){lk[x.t+"|"+x.done]=1});
+  (S.reqLog||[]).forEach(function(x){if(x.done>la&&!lk[x.t+"|"+x.done])lg.push(x)});
+  lg.sort(function(a,b){return a.done<b.done?-1:a.done>b.done?1:0});
+  var gone={};(S.reqLog||[]).forEach(function(x){if(x.status==="cancel"&&x.done>la)gone[x.t]=1});
+  ["reqs","optReqs","msgs"].forEach(function(k){var l=Array.isArray(L[k])?L[k]:[],s=Array.isArray(S[k])?S[k]:[],have={};
+    if(k!=="msgs")l=l.filter(function(x){return !gone[x.t]});
+    l.forEach(function(x){have[x.t]=1});
+    s.forEach(function(x){if(x&&x.t>la&&!have[x.t])l.push(x)});
+    l.sort(function(a,b){return a.t<b.t?-1:a.t>b.t?1:0});L[k]=l});
+  u._loadedAt=new Date().toISOString()}
 function persistTrades(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({items:u.trades[side],extra:xtra(u)[side]||[]})})}
 /* obchody doplněné ručně ze souboru CSV k automatickému zdroji (u.extra.robot / u.extra.manual) – ukládají se k obchodům v poli extra */
 function persistExtra(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({extra:xtra(u)[side]||[]},{merge:true})})}
@@ -680,7 +693,7 @@ function fillPct(base,add){
 function withUrls(S){if(!S.robotUrl)S.robotUrl=DEF_URL.robot;if(!S.manualUrl)S.manualUrl=DEF_URL.manual;return S}
 async function loadUserFull(doc){
   var d=doc.data(),df=defaults();
-  var u={id:doc.id,username:d.username,isAdmin:!!d.isAdmin,ctDeadline:d.ctDeadline||null,settings:withUrls(Object.assign(df.settings,d.settings||{})),transfer:Object.assign(df.transfer,d.transfer&&Array.isArray(d.transfer.moves)?{}:{moves:null},d.transfer||{}),trades:{robot:[],manual:[]}};
+  var u={_loadedAt:new Date().toISOString(),id:doc.id,username:d.username,isAdmin:!!d.isAdmin,ctDeadline:d.ctDeadline||null,settings:withUrls(Object.assign(df.settings,d.settings||{})),transfer:Object.assign(df.transfer,d.transfer&&Array.isArray(d.transfer.moves)?{}:{moves:null},d.transfer||{}),trades:{robot:[],manual:[]}};
   ["slRobot","slManual","tpRobot","tpManual","slUnit"].forEach(function(k){delete u.transfer[k]}); /* Stop loss zrušen */
   var ts=await userRef(doc.id).collection("trades").get();
   ts.forEach(function(t){if(u.trades[t.id]){var td=t.data();u.trades[t.id]=td.items||[];xtra(u)[t.id]=Array.isArray(td.extra)?td.extra:[]}});
