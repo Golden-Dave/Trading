@@ -535,11 +535,11 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .tlt,.tlt *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pwtab td.seen{white-space:nowrap;text-align:center}
 .act.guide{display:inline-flex;align-items:center;justify-content:center;padding:.6em 1.6em}.act.guide,.act.guide:hover{text-decoration:none!important}
-.ahead.amenu{display:grid!important;grid-template-columns:1fr auto 1fr;column-gap:12px}
-.ahead.amenu>h3{justify-self:start;min-width:0}
-.ahead.amenu>.guide{justify-self:center}
-.ahead.amenu>.aback{justify-self:end;margin-left:0}
-@media (max-width:599px){.ahead.amenu{grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:.5em;align-items:center!important}.ahead.amenu>h3{display:contents}.ahead.amenu>h3 .appver{grid-column:1;grid-row:2;margin-left:0;font-size:.85rem;align-self:start}.ahead.amenu>.aback{grid-column:2;grid-row:1}.ahead.amenu>.guide{grid-column:2;grid-row:2;justify-self:center;align-self:center}}
+.ahead.ahmenu{display:grid!important;grid-template-columns:1fr auto 1fr;column-gap:12px}
+.ahead.ahmenu>h3{justify-self:start;min-width:0}
+.ahead.ahmenu>.guide{justify-self:center}
+.ahead.ahmenu>.aback{justify-self:end;margin-left:0}
+@media (max-width:599px){.ahead.ahmenu{grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:.5em;align-items:center!important}.ahead.ahmenu>h3{display:contents}.ahead.ahmenu>h3 .appver{grid-column:1;grid-row:2;margin-left:0;font-size:.85rem;align-self:start}.ahead.ahmenu>.aback{grid-column:2;grid-row:1}.ahead.ahmenu>.guide{grid-column:2;grid-row:2;justify-self:center;align-self:center}}
 .accthead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .accthead h3{margin:0}
 .accthead .guide{padding:.4em 1.1em}
@@ -1795,7 +1795,7 @@ var adminView="menu";
 function appVersion(){var d=new Date(document.lastModified);if(isNaN(d))return "";return "verze "+d.getDate()+". "+(d.getMonth()+1)+". "+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes())}
 /* odkaz na návod (PDF ve složce navod/) – správce dostane návod pro admina, ostatní pro uživatele */
 function guideLink(m){var f=m&&m.isAdmin?"admin":"user";return '<a class="act guide" href="navod/XAU-USD-aplikace-'+f+'.pdf?v='+encodeURIComponent(document.lastModified||"")+'" target="_blank" rel="noopener">Návod</a>'}
-function adminHead(m,title){return '<div class="row ahead'+(adminView==="menu"?' amenu':'')+'" style="justify-content:space-between;align-items:center"><h3>'+title+(adminView==="menu"?'<small class="appver">'+(lastUpd?'<span>'+esc(lastUpd)+'</span>':'')+(appVersion()?'<span>'+(function(v){return v.charAt(0).toUpperCase()+v.slice(1)})(appVersion())+'</span>':'')+'</small>':'')+'</h3>'+(adminView==="menu"?guideLink(m):'')+
+function adminHead(m,title){return '<div class="row ahead'+(adminView==="menu"?' ahmenu':'')+'" style="justify-content:space-between;align-items:center"><h3>'+title+(adminView==="menu"?'<small class="appver">'+(lastUpd?'<span>'+esc(lastUpd)+'</span>':'')+(appVersion()?'<span>'+(function(v){return v.charAt(0).toUpperCase()+v.slice(1)})(appVersion())+'</span>':'')+'</small>':'')+'</h3>'+(adminView==="menu"?guideLink(m):'')+
   (adminView!=="menu"?'<button class="act aback" data-x="av" data-v="menu">Zpět</button>':'<button class="act aback" data-x="close">Zpět</button>')+'</div>'}
 function renderAdmin(){
   ensureOv();
