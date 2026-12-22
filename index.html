@@ -642,7 +642,13 @@ var USER_TRANSFER_KEYS=["reqs","reqLast","reqLog","optReqs","optLast","msgs"];
 function persistTransfer(u){if(DEMO)return Promise.resolve();
   var m=me();if(m&&!m.isAdmin&&!(u.settings&&u.settings.demo)){var d={};USER_TRANSFER_KEYS.forEach(function(k){var v=u.transfer[k];d["transfer."+k]=v===undefined?null:v});
     return save(function(){return userRef(u.id).update(d)})}
-  return save(function(){return userRef(u.id).update({transfer:u.transfer})})}
+  /* správce zapisuje celý transfer ze své kopie – „Poslední přihlášení“ (transfer.seen) zapisuje jen uživatel sám,
+     proto se před zápisem načte aktuální hodnota z databáze, aby ji starší kopie u správce nepřepsala */
+  return save(function(){var r=userRef(u.id);
+    if(!(m&&m.isAdmin&&m.id!==u.id))return r.update({transfer:u.transfer});
+    return r.get().then(function(d){var t=d.exists&&d.data().transfer,cur=t&&t.seen;
+      if(cur&&(!u.transfer.seen||cur>u.transfer.seen))u.transfer.seen=cur;
+      return r.update({transfer:u.transfer})})})}
 function persistTrades(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({items:u.trades[side],extra:xtra(u)[side]||[]})})}
 /* obchody doplněné ručně ze souboru CSV k automatickému zdroji (u.extra.robot / u.extra.manual) – ukládají se k obchodům v poli extra */
 function persistExtra(u,side){if(DEMO)return Promise.resolve();return save(function(){return userRef(u.id).collection("trades").doc(side).set({extra:xtra(u)[side]||[]},{merge:true})})}
