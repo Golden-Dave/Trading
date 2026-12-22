@@ -1606,7 +1606,7 @@ function ensureOv(){if(!ov){ov=document.createElement("div");ov.className="overl
 function acctDirty(e){var tr=e.target.closest&&e.target.closest(".atab.accts tr");if(!tr)return;
   [].forEach.call(tr.querySelectorAll('[data-x="arow"]'),function(b){var sd=b.dataset.side;
     b.classList.toggle("go",[].some.call(tr.querySelectorAll('input[data-side="'+sd+'"],input.aW'),function(i){return i.value!==i.defaultValue}))})}
-function acctLine(m){return '<span class="who">Přihlášen: <b>'+esc(m.username)+'</b>'+(m.isAdmin?' · správce':'')+'</span><span class="who" id="lastUpd">'+esc(lastUpd)+'</span>'}
+function acctLine(m){return '<span class="who">Přihlášen: <b>'+esc(m.username)+'</b>'+(m.isAdmin?' · správce':'')+'</span><span class="who" id="lastUpd">'+esc(lastUpd)+'</span>'+(appVersion()?'<span class="who appv">'+(function(v){return v.charAt(0).toUpperCase()+v.slice(1)})(appVersion())+'</span>':'')}
 /* změny nastavení převodu, které uživatelé uložili a správce ještě nepotvrdil */
 function newChange(u){var c=u.transfer&&u.transfer.lastChange;return !!(c&&c.t&&u.transfer.changeAck!==c.t&&!(u.settings&&u.settings.demo))}  /* Demo účty se nehlásí */
 function changeText(u){var c=u.transfer.lastChange,d=new Date(c.t);
