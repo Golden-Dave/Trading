@@ -1553,10 +1553,10 @@ app.addEventListener("click",function(e){
   if(a==="dvcancel"){ui[t.dataset.side].dedit=false;return renderMain()}
   if(a==="dvsave"){var du=viewed(),ds=t.dataset.side,fm=t.closest("form"),va=+fm.querySelector(".dvA").value,vd=fm.querySelector(".dvD").value;
     if(!du.settings.demo)return;if(!(va>=0)||!vd){toast("Zadejte vklad (≥ 0) a datum.");return}
-    /* počáteční investice stánku = nový vklad minus pozdější převody do stánku; chybějící peníze se přidají do vkladu peněženky */
-    var later=ledger(du).reduce(function(a,m){return !m.init&&m.to===ds?a+(+m.amount||0):a},0),oth=ds==="robot"?"manual":"robot";
-    var inv=Math.max(0,Math.round((va-later)*100)/100),o2=initInv(du,oth);
-    if(ds==="robot")setInitInv(du,inv,o2);else setInitInv(du,o2,inv);
+    /* Demo: vklad stánku se nastaví přesně na zadanou částku – dřívější převody do a ze stánku (Investovat, Převod do peněženky)
+       se zruší, aby Vklad ukazoval to, co bylo zadáno. Chybějící peníze se přidají do vkladu peněženky. */
+    du.transfer.moves=ledger(du).filter(function(m){return m.to!==ds&&m.from!==ds});
+    setInitSide(du,ds,Math.round(va*100)/100);
     setStart(du.settings,ds,vd);var wb=walletBal(du);if(wb<0)du.settings.capital=Math.round(((+du.settings.capital||0)-wb)*100)/100;
     ui[ds].dedit=false;Promise.all([persistSettings(du),persistTransfer(du)]).then(function(){renderMain();toast("Demo: vklad "+usd(va)+" od "+dmy(new Date(vd))+" uložen.")});return}
   if(a==="move"){e.preventDefault();var u=viewed(),inp=t.closest("form").querySelector('[data-f="'+t.dataset.in+'"]'),amt=Math.round(+String(inp?inp.value:"").replace(",","."));  /* převody v celých dolarech */
