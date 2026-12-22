@@ -399,6 +399,13 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
   .atab.accts input,.atab.accts input[type=datetime-local]{min-width:0}}
 @media (max-width:600px){.bkgrid{grid-template-columns:1fr;gap:1.4em}}
 .bkgrid{align-items:stretch}.bkgrid>.f{display:flex;flex-direction:column}.bkgrid>.f>.act{margin-top:auto}
+.frame:has(.dvpop){-webkit-mask-image:none!important;mask-image:none!important}.stand:has(.dvpop){z-index:1000}
+.dvback{position:fixed;inset:0;border:0;padding:0;margin:0;cursor:default;background:rgba(0,0,0,.55);z-index:900}
+.dvk.dvpop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:901;width:min(320px,calc(100vw - 40px));box-sizing:border-box;padding:1em 1.1em!important;background:#0b1020;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+.dvk.dvpop.robot{border-color:#2f7dff}.dvk.dvpop.manual{border-color:#ff8a1f}
+.dvk.dvpop label{font-size:.85rem}
+.dvk.dvpop input{font-size:16px;padding:.5em .6em}
+.dvk.dvpop .dvb .act{padding-top:.55em;padding-bottom:.55em}
 .dvbtn{font:inherit;color:inherit;text-align:left;cursor:pointer}.dvbtn:hover{border-color:var(--hi)}
 .dtag{margin-left:.5em;padding:.1em .5em;border-radius:6px;background:rgba(74,163,255,.18);color:#8cc8ff;font-size:.8em;letter-spacing:.04em}
 .dvk .dvrow{display:grid;grid-template-columns:minmax(0,1fr);gap:.4em;margin-top:.3em}.dvk label{display:flex;flex-direction:column;gap:.2em;font-size:.75em;color:var(--muted);min-width:0}
@@ -1046,11 +1053,13 @@ function seg(side,key,opts){return '<div class="seg" role="group">'+opts.map(fun
 
 /* Demo: v Investici lze měnit vklad stánku a datum začátku (kliknutím na dlaždici Vklad) */
 function demoVkladTile(u,side,st){
-  if(ui[side].dedit)return '<form class="tile dvk" data-side="'+side+'"><div class="k">Vklad · Demo</div>'+
+  /* úprava se otevírá jako vyskakovací okno – dlaždice ani panel nemění velikost */
+  var tile='<button type="button" class="tile dvbtn" data-a="dvedit" data-side="'+side+'" title="Demo: kliknutím změníte vklad a datum"><div class="k">Vklad <span class="dtag">Demo</span></div><div class="v"><span class="vrow"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div></button>';
+  if(ui[side].dedit)return tile+'<button type="button" class="dvback" aria-label="Zavřít" data-a="dvcancel" data-side="'+side+'"></button><form class="tile dvk dvpop '+side+'" data-side="'+side+'"><div class="k">Vklad · Demo</div>'+
     '<div class="dvrow"><label><span>Vklad $</span><input type="text" inputmode="decimal" autocomplete="off" data-num="dec" class="dvA" value="'+Math.round(st.base*100)/100+'"></label>'+
     '<label><span>Od data</span><input type="datetime-local" class="dvD" value="'+esc(startOf(u.settings,side))+'"></label></div>'+
     '<div class="dvb"><button type="button" class="act mini go" data-a="dvsave" data-side="'+side+'">Uložit</button><button type="button" class="act mini" data-a="dvcancel" data-side="'+side+'">Zrušit</button></div></form>';
-  return '<button type="button" class="tile dvbtn" data-a="dvedit" data-side="'+side+'" title="Demo: kliknutím změníte vklad a datum"><div class="k">Vklad <span class="dtag">Demo</span></div><div class="v"><span class="vrow"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div></button>'}
+  return tile}
 /* Profil a Stop loss (Investice, robotické i manuální obchodování). Změna od uživatele je jen žádost (transfer.optReqs [{t,side,key,value}]),
    kterou uvidí správce ve Správě a potvrdí nebo zamítne; do té doby platí původní hodnota. Správce a Demo účet mění hned.
    Platné hodnoty: transfer.opts[side] = {profile, sl}; výsledek poslední žádosti: transfer.optLast[side+"_"+key]. */
