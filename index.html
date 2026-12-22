@@ -2140,7 +2140,7 @@ async function refreshFrom(sel,side,url){
   msg(m,side);toast(m);return {ok:true};
 }
 var lastUpd="",hourTimer=null;
-function stampUpd(){var d=new Date();lastUpd="Data aktualizována "+pad(d.getHours())+":"+pad(d.getMinutes());var el=document.getElementById("lastUpd");if(el)el.textContent=lastUpd}
+function stampUpd(){var d=new Date();lastUpd="Data z obchodování aktualizována "+pad(d.getHours())+":"+pad(d.getMinutes());var el=document.getElementById("lastUpd");if(el)el.textContent=lastUpd}
 async function autoRefresh(){
   if(DEMO||!session)return;
   var cache={},changed=false,any=false;
