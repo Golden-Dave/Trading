@@ -344,6 +344,7 @@ input.mix:focus-visible::-webkit-slider-thumb{outline:2px solid var(--gold);outl
 .admin h4{margin:18px 0 8px;font-family:var(--f-display);font-size:18px;color:var(--fg)}
 .admin .f{font-size:13px}
 div.f{display:flex;flex-direction:column;gap:.3em;font-size:.82em;color:var(--muted);font-weight:700;min-width:0}
+.ghf{grid-column:1/-1}
 .lrow{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:26px}
 .lrow label{flex:1 1 auto;min-width:0}.lrow .act{flex:0 0 auto;position:static}
 @media (max-width:600px){.av-src .grid2{grid-template-columns:minmax(0,1fr)}.av-src .lrow{gap:.6em}}
@@ -1966,6 +1967,8 @@ function adminSrcHTML(){var S=me().settings;
     '<h4 class="sec">Automatické aktualizace</h4>'+
     '<div class="f"><span class="lrow"><label for="eRU">Odkaz – Robotické obchody</label><button type="button" class="act mini'+bz("updrobot")+'" data-x="upd" data-side="robot">Aktualizovat</button></span><input type="url" id="eRU" value="'+esc(S.robotUrl)+'" placeholder="https://…"></div>'+
     '<div class="f"><span class="lrow"><label for="eMU">Odkaz – Manuální obchody</label><button type="button" class="act mini'+bz("updmanual")+'" data-x="upd" data-side="manual">Aktualizovat</button></span><input type="url" id="eMU" value="'+esc(S.manualUrl)+'" placeholder="https://…"></div>'+
+    '<div class="f ghf"><span class="lrow"><label for="eGH">GitHub klíč – okamžité stažení z Myfxbooku</label><button type="button" class="act mini" data-x="ghsave">Uložit</button></span><input type="password" id="eGH" value="" placeholder="'+(ghToken()?'klíč je uložený – pro změnu vložte nový':'github_pat_…')+'" autocomplete="off" spellcheck="false">'+
+      '<p class="hint">'+(ghToken()?'Klíč je uložený: Aktualizovat u odkazu nejdřív stáhne nové obchody z Myfxbooku.':'Bez klíče Aktualizovat jen znovu načte soubor, který server plní každou hodinu v :50.')+' Klíč vytvoříte na GitHubu: Settings → Developer settings → Fine-grained tokens, repozitář '+GH_REPO+', oprávnění Actions: Read and write a Contents: Read-only.</p></div>'+
     '<h4 class="sec">Ruční aktualizace</h4>'+
     '<div class="f"><span class="lrow"><label for="fT_robot">Soubor CSV – Robotické obchody</label><button type="button" class="act mini'+bz("updfrobot")+'" data-x="updf" data-side="robot">Aktualizovat</button></span><input type="text" class="pick" id="fT_robot" data-side="robot" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_robot" data-side="robot" accept=".csv,text/csv" hidden></div>'+
     '<div class="f"><span class="lrow"><label for="fT_manual">Soubor CSV – Manuální obchody</label><button type="button" class="act mini'+bz("updfmanual")+'" data-x="updf" data-side="manual">Aktualizovat</button></span><input type="text" class="pick" id="fT_manual" data-side="manual" readonly placeholder="Klikněte a vyberte soubor CSV…"><input type="file" id="fF_manual" data-side="manual" accept=".csv,text/csv" hidden></div>'+
@@ -2122,11 +2125,20 @@ async function adminClick(e){
       if(src.trades){tgt.trades.robot=src.trades.robot||[];tgt.trades.manual=src.trades.manual||[]}
       await userRef(tgt.id).update({settings:tgt.settings,transfer:tgt.transfer}).catch(fail);await persistTrades(tgt,"robot");await persistTrades(tgt,"manual");ok++}
     renderAdmin();renderMain();toast("Obnova zálohy dokončena."+(miss.length?" Nenalezené účty: "+miss.join(", ")+".":""));return}
+  if(x==="ghsave"){var gv=val("eGH").trim();
+    if(!gv){if(ghToken()){await secSave(me().id,{ghToken:""});renderAdmin();toast("GitHub klíč odstraněn.")}else toast("Vložte klíč z GitHubu.");return}
+    if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(gv)){toast("To nevypadá jako klíč z GitHubu (začíná github_pat_ nebo ghp_).");return}
+    SEC[me().id]=Object.assign(SEC[me().id]||{},{ghToken:gv});
+    var tr;try{tr=await ghApi("/actions/workflows/"+GH_WF,{cache:"no-store"})}catch(err){tr={ok:false,status:0}}
+    if(!tr.ok){SEC[me().id].ghToken="";toast(tr.status?ghErr(tr):"GitHub se nepodařilo kontaktovat.");return}
+    await secSave(me().id,{ghToken:gv});renderAdmin();toast("GitHub klíč uložen – Aktualizovat teď nejdřív stáhne obchody z Myfxbooku.");return}
   if(x==="upd"){
     var us=b.dataset.side,uu=val(us==="robot"?"eRU":"eMU").trim();
     if(!/^https?:\/\//i.test(uu)){toast("Nejdřív zadejte odkaz začínající https://");return}
     if(sel.settings[us==="robot"?"robotUrl":"manualUrl"]!==uu){sel.settings[us==="robot"?"robotUrl":"manualUrl"]=uu;persistSettings(sel)}
     updBusy["upd"+us]=1;b.disabled=true;b.classList.add("busy");
+    if(ghToken()&&ghPath(uu)){var wm="Stahuji nové obchody z Myfxbooku… (obvykle 1–2 minuty)";msg(wm,us);toast(wm);
+      try{await ghSync()}catch(err){delete updBusy["upd"+us];renderAdmin();var gm=(err&&err.message||String(err))+" Načítám poslední uložená data.";msg(gm,us);toast(gm);updBusy["upd"+us]=1}}
     var res;try{res=await refreshFrom(sel,us,uu)}catch(err){res={ok:false,msg:"Aktualizace se nezdařila: "+errText(err)}}
     delete updBusy["upd"+us];renderAdmin();
     if(!res.ok){var t=msg(res.msg,us);toast(res.msg);if(t)t.scrollIntoView({behavior:"smooth",block:"center"})}
@@ -2151,7 +2163,30 @@ async function adminClick(e){
     var d0=new Date(add[0].t),fm="Doplněno ("+nm+"): "+add.length+" nových obchodů ze souboru "+file.name+" (od "+dmy(d0)+" "+pad(d0.getHours())+":"+pad(d0.getMinutes())+"), celkem "+sel.trades[fsd].length+", dříve "+fb+".";msg(fm,fsd);toast(fm);return;
   }
 }
+/* Okamžité stažení z Myfxbooku (jen správce s uloženým GitHub klíčem): tlačítko Aktualizovat u odkazu nejdřív spustí
+   na GitHubu stahování obchodů (workflow update-manual.yml), počká na jeho dokončení a soubor pak načte přímo z repozitáře
+   (GitHub API – bez čekání na zveřejnění na GitHub Pages). Klíč je uložený v secrets správce. */
+var GH_REPO="Golden-Dave/Trading",GH_WF="update-manual.yml";
+function ghToken(){var m=me();return m&&m.isAdmin&&!DEMO?((SEC[m.id]||{}).ghToken||""):""}
+function ghPath(url){var m=/^https?:\/\/golden-dave\.github\.io\/Trading\/([^?#]+)/i.exec(url||"");return m?m[1]:""}
+function ghApi(path,opt){opt=opt||{};opt.headers=Object.assign({"Authorization":"Bearer "+ghToken(),"Accept":"application/vnd.github+json"},opt.headers||{});
+  return fetch("https://api.github.com/repos/"+GH_REPO+path,opt)}
+function ghErr(r){return r.status===401?"GitHub klíč je neplatný nebo vypršel.":r.status===403||r.status===404?"GitHub klíč nemá oprávnění (potřebuje Actions: Read and write a Contents: Read pro "+GH_REPO+").":"GitHub odpověděl chybou "+r.status+"."}
+var ghRun=null; /* společné čekání – obě tlačítka Aktualizovat použijí jedno stažení */
+function ghSync(){if(ghRun)return ghRun;
+  ghRun=(async function(){var t0=Date.now()-15000;
+    var r=await ghApi("/actions/workflows/"+GH_WF+"/dispatches",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"main"})});
+    if(r.status!==204)throw new Error(ghErr(r));
+    for(var i=0;i<60;i++){await new Promise(function(ok){setTimeout(ok,5000)});
+      var q=await ghApi("/actions/workflows/"+GH_WF+"/runs?event=workflow_dispatch&per_page=5",{cache:"no-store"});if(!q.ok)throw new Error(ghErr(q));
+      var j=await q.json(),run=(j.workflow_runs||[]).filter(function(x){return new Date(x.created_at).getTime()>=t0}).pop();
+      if(run&&run.status==="completed"){if(run.conclusion!=="success")throw new Error("Stahování z Myfxbooku skončilo chybou ("+run.conclusion+").");return true}}
+    throw new Error("Stahování z Myfxbooku trvá příliš dlouho – zkuste Aktualizovat za chvíli znovu.")})();
+  ghRun.then(function(){ghRun=null},function(){ghRun=null});return ghRun}
 async function fetchTrades(url){
+  var gp=ghToken()&&ghPath(url);
+  if(gp){var g=await ghApi("/contents/"+gp+"?ref=main&_="+Date.now(),{headers:{"Accept":"application/vnd.github.raw"},cache:"no-store"});
+    if(g.ok)return parseTrades(await g.text())}
   var r=await fetch(url+(url.indexOf("?")>-1?"&":"?")+"_="+Date.now(),{cache:"no-store"});
   if(!r.ok)throw new Error("HTTP "+r.status);
   return parseTrades(await r.text());
