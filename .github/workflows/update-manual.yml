@@ -20,14 +20,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Doplnit obchody z nahraného výpisu
+      # POZASTAVENO 24. 12. 2026 na přání správce – manuální obchody se nestahují ani nedoplňují; obnovit: smazat oba řádky „if: false“
+      - name: Doplnit obchody z nahraného výpisu (pozastaveno)
+        if: false
         run: |
           shopt -s nullglob nocaseglob
           f=(imports/*.csv)
           if [ ${#f[@]} -eq 0 ]; then echo "Žádný výpis k doplnění."; exit 0; fi
           python3 tools/import_statement.py "${f[@]}" --target data/manual.csv || echo "::warning::Nahraný výpis se nepodařilo zpracovat (čeká se CSV export výpisu z Myfxbooku). Soubor se odstraní."
           git rm -q --cached "${f[@]}"; rm -f "${f[@]}"
-      - name: Stáhnout obchody a křivku růstu – manuál
+      - name: Stáhnout obchody a křivku růstu – manuál (pozastaveno)
+        if: false
         env:
           MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
           MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
