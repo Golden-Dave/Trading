@@ -65,8 +65,15 @@ def main(acc='12372159', target=None):
         except SystemExit:
             pass
 
-    lines = []
+    # SKIP_BEFORE (čas serveru brokera, "RRRR-MM-DD HH:MM"): obchody zavřené dřív se nepřidají
+    # (správce nechal vynechat dny, kdy bylo stahování pozastavené)
+    sb = os.environ.get('SKIP_BEFORE', '').strip()
+    cut = sb[2:4] + sb[5:7] + sb[8:10] + sb[11:13] + sb[14:16] if sb else ''
+    lines, skipped = [], 0
     for x in hist:
+        if cut and stamp(x['closeTime']) < cut:
+            skipped += 1
+            continue
         sz = x.get('sizing') or {}
         sym = ''.join(ch for ch in str(x.get('symbol') or '').upper() if ch.isalnum() or ch in '._-')
         if not sym or x.get('action') not in ('Buy', 'Sell') or (sym == 'XAUUSD' and sz.get('type') != 'lots'):
@@ -79,6 +86,8 @@ def main(acc='12372159', target=None):
         # jiný symbol než XAUUSD nese symbol v šestém poli; jeho % dopočítá enrich.py z křivky růstu
         lines.append('|'.join([stamp(x['openTime']), stamp(x['closeTime']), x['action'][0].lower(), str(lots), str(pips)]
                               + ([sym] if sym != 'XAUUSD' else [])))
+    if skipped:
+        print(f'Vynecháno {skipped} obchodů zavřených před {sb} (SKIP_BEFORE).')
     tmp = tempfile.mkdtemp()
     if lines:
         body = '\n'.join(lines)
@@ -121,6 +130,8 @@ def main(acc='12372159', target=None):
         for y in (row if isinstance(row, list) else [row]):
             m, dd, yy = y['date'].split('/')
             d = f'{yy}-{m.zfill(2)}-{dd.zfill(2)}'
+            if sb and d < sb[:10]:
+                continue  # vynechané dny se nekontrolují
             if abs(have.get(d, 0) - float(y.get('lots') or 0)) > 0.005:
                 gaps.append(f'{d} (v souboru {have.get(d, 0):.2f} lotu, na účtu {float(y.get("lots") or 0):.2f})')
     if gaps:
