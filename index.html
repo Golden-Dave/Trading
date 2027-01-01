@@ -1190,7 +1190,8 @@ function applyOpt(u,side,key,v){var T=u.transfer;T.opts=Object.assign({},T.opts|
   /* stejně se pamatuje, odkdy dokdy bylo obchodování pozastavené (transfer.pauseLog) */
   if(key==="pause"){T.pauseLog=Object.assign({},T.pauseLog||{});T.pauseLog[side]=(T.pauseLog[side]||[]).concat({t:new Date().toISOString(),on:!!v})}}
 /* bylo v okamžiku ms obchodování dané strany pozastavené? (bez záznamu: pozastaveno jen pokud je teď zapnuto, a to od teď) */
-function pausedAt(u,side){var log=((u.transfer.pauseLog||{})[side]||[]).map(function(e){return [new Date(e.t).getTime(),!!e.on]}),cur=!!optsOf(u,side).pause;
+/* Demo účet se nepozastavuje – obchoduje vždy (od 1. 1. 2027) */
+function pausedAt(u,side){if(u.settings&&u.settings.demo)return function(){return false};var log=((u.transfer.pauseLog||{})[side]||[]).map(function(e){return [new Date(e.t).getTime(),!!e.on]}),cur=!!optsOf(u,side).pause;
   if(!log.length)return cur?function(ms){return ms>=Date.now()}:function(){return false};
   return function(ms){var st=false;for(var i=0;i<log.length&&log[i][0]<=ms;i++)st=log[i][1];return st}}
 function dropOptReq(u,side,key){var l=optReqs(u),i=l.findIndex(function(r){return r.side===side&&r.key===key});if(i>=0)l.splice(i,1)}
@@ -2112,11 +2113,13 @@ async function adminClick(e){
   if(x==="msgread"){var ru=DB.users.find(function(u){return u.id===b.dataset.id}),rt=b.dataset.t;if(!ru)return;b.disabled=true;
     freshTransfer(ru).then(function(){var mm=msgs(ru).find(function(q){return q.t===rt});if(mm&&!mm.read){mm.read=new Date().toISOString();pruneMsgs(ru);persistTransfer(ru)}renderAdmin();setAlert()}).catch(function(e){fail(e);b.disabled=false});return}
   if(x==="demo"){var du=DB.users.find(function(u){return u.id===b.dataset.id});if(!du)return;du.settings.demo=!du.settings.demo;b.disabled=true;
+    /* zapnutí Dema: obchodování se obnoví (Obchodovat) a případná žádost o pozastavení zanikne */
+    if(du.settings.demo)OPT_SIDES.forEach(function(sd){if(optsOf(du,sd).pause)applyOpt(du,sd,"pause",false);dropOptReq(du,sd,"pause")});
     /* hlášení převodů z doby Demo správce nepotřebuje: při zapnutí se uloží čas, při vypnutí se hlášení vzniklé od té doby (u starších zapnutí bez času jakékoli) označí jako vzaté na vědomí */
     var dT=du.transfer,dc=dT&&dT.lastChange;
     if(du.settings.demo)du.settings.demoSince=new Date().toISOString();
     else{if(dc&&dc.t&&(!du.settings.demoSince||dc.t>=du.settings.demoSince))dT.changeAck=dc.t;delete du.settings.demoSince}
-    Promise.all([persistSettings(du),du.settings.demo?null:persistTransfer(du)]).then(function(){renderAdmin();renderMain();toast("Účet "+du.username+": režim Demo "+(du.settings.demo?"zapnut – převody bez potvrzení, v Investici lze měnit vklad a datum.":"vypnut."))});return}
+    Promise.all([persistSettings(du),persistTransfer(du)]).then(function(){renderAdmin();renderMain();toast("Účet "+du.username+": režim Demo "+(du.settings.demo?"zapnut – převody bez potvrzení, v Investici lze měnit vklad a datum.":"vypnut."))});return}
   if(x==="udel"){delAsk=b.dataset.id;resetAsk=null;return renderAdmin()}
   if(x==="udelno"){delAsk=null;return renderAdmin()}
   if(x==="udelyes"){var xu=DB.users.find(function(u){return u.id===b.dataset.id});delAsk=null;if(!xu||xu.id===me().id)return renderAdmin();b.disabled=true;
