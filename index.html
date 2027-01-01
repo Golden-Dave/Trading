@@ -1048,6 +1048,14 @@ var RESET_ROBOT="2026-12-14";
 var RESET_MSGS="2026-12-14";
 /* Jednorázové smazání Historie požadavků (transfer.reqLog) na všech účtech – žádost správce 15. 12. 2026. */
 var RESET_RLOG="2026-12-15";
+/* jednorázově 1. 1. 2027 (žádost správce): všechny účty na Obchoduje – pozastavení i čekající žádosti o pozastavení se zruší */
+var RESET_PAUSE="2027-01-01";
+async function resetPause(adm){
+  await Promise.all(DB.users.map(function(u){var ch=false;
+    OPT_SIDES.forEach(function(sd){if(optsOf(u,sd).pause){applyOpt(u,sd,"pause",false);ch=true}if(optReqOf(u,sd,"pause")){dropOptReq(u,sd,"pause");ch=true}});
+    return ch?persistTransfer(u):null}));
+  adm.settings.resetPause=RESET_PAUSE;await persistSettings(adm);
+  toast("Všechny účty nastaveny na Obchoduje.")}
 async function resetRLog(adm){
   await Promise.all(DB.users.map(function(u){u.transfer.reqLog=[];
     return save(function(){return userRef(u.id).update({"transfer.reqLog":[]})})}));
@@ -1086,6 +1094,7 @@ async function onAuth(user){
       if(mm&&mm.settings.resetRobot!==RESET_ROBOT)await resetRobot(mm);
       if(mm&&mm.settings.resetMsgs!==RESET_MSGS)await resetMsgs(mm);
       if(mm&&mm.settings.resetRLog!==RESET_RLOG)await resetRLog(mm);
+      if(mm&&mm.settings.resetPause!==RESET_PAUSE)await resetPause(mm);
       if(mm)shareAll(mm).catch(fail)}
     session=user.uid;render();autoRefresh();scheduleHourly();
     if(mine.isAdmin)secRef(user.uid).get().then(function(d){var x=d.exists?d.data():{};SEC[user.uid]=Object.assign(SEC[user.uid]||{},x);if(x.ctDeadline)return ctSyncUsers(x.ctDeadline)}).catch(function(){});
