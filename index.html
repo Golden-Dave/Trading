@@ -431,7 +431,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .pbtn.pcor{height:33px;padding:0 .9em;box-sizing:border-box}
 .pbtn.pcor:not(.on):not(.wait){color:#3dffa0;border-color:#2ee59d;background:rgba(46,229,157,.12)}
 .pbtn.pcor:not(.on):not(.wait):hover{background:rgba(46,229,157,.22)}
-@media (max-width:599px){.pbtn.pcor{height:25px;padding:0 .5em}}
+/* telefon: v pravém dolním rohu dlaždice (odstup jako Proveď), aby nepřekrývalo částku */
+@media (max-width:599px){.tile.invt{flex-direction:column!important;align-items:stretch!important;justify-content:center!important;gap:0!important}.pbtn.pcor{align-self:flex-end;margin:.35em -3px 0 0;height:25px;padding:0 .5em}}
 @media (max-width:599px){.tile.invt{gap:.35em}.pbtn{font-size:.46em!important;padding:.45em .45em;letter-spacing:.01em}}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
