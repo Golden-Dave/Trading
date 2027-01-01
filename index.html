@@ -1130,9 +1130,9 @@ function stand(u,side){
   var st=stats(u,side),s=ui[side],url=side==="robot"?u.settings.robotUrl:u.settings.manualUrl;
   var tabs=[["inv","Investice"],["graf","Graf"],["obch","Statistika"],["prev","Převod"]];
   var body={inv:viewInv,graf:viewGraf,obch:viewObch,prev:viewPrev}[s.tab](u,side,st);
-  var ttl=side==="robot"?"Robotické obchody":"Manuální obchody";
-  /* klepnutím na nadpis stojánku se otevře seznam obchodů (zdroj dat) */
-  var head='<h2>'+((/^https?:\/\//i.test(url)||st.trades.length)?'<button type="button" class="htl" data-a="list" data-side="'+side+'">'+ttl+'</button>':ttl)+'</h2>';
+  var ttl=side==="robot"?"Robot":"Obchodník";
+  /* nadpis panelu není klikací (od 1. 1. 2027) – výpis obchodů se otevírá jen kliknutím na koláč u Winrate */
+  var head='<h2>'+ttl+'</h2>';
   var btns='<div class="btns">'+tabs.map(function(t,i){return '<button class="hot h'+i+'" data-side="'+side+'" data-tab="'+t[0]+'" aria-pressed="'+(s.tab===t[0])+'" aria-label="'+t[1]+'"><span class="ring"></span></button>'}).join("")+'</div>';
   return shell(side,head,body,btns);
 }
@@ -1151,7 +1151,7 @@ function winPie(w,l){
   return '<svg class="pie" viewBox="0 0 100 100" role="img" aria-label="'+w+' ziskových a '+l+' ztrátových obchodů"><title>'+w+' ziskových · '+l+' ztrátových obchodů</title>'+g+'<circle cx="'+c+'" cy="'+c+'" r="'+R+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/></svg>';
 }
 function winTile(st,side){
-  /* kliknutím na koláč se otevře výpis obchodů stánku (stejně jako kliknutím na nadpis) */
+  /* kliknutím na koláč se otevře výpis obchodů panelu */
   var pie=winPie(st.wins,st.losses);
   if(side&&st.trades&&st.trades.length)pie='<button type="button" class="piebtn" data-a="list" data-side="'+side+'" title="Zobrazit výpis obchodů" aria-label="Zobrazit výpis obchodů">'+pie+'</button>';
   return '<div class="tile wintile"><div class="wl"><div class="k">Winrate</div><div class="v"><span class="'+(st.wins>st.losses?"pos":st.wins<st.losses?"neg":"")+'">'+u1(st.winrate,"%")+'</span></div></div>'+pie+'</div>';
