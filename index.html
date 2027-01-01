@@ -417,6 +417,12 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .tiles.big.six.inv .tile .v{font-size:1.5em;margin-top:.05em}
 .tiles.big.six.inv .wintile .pie{height:4.7em;width:4.7em;margin:-.8em 0}
 .obtn{font:inherit;color:inherit;text-align:left;cursor:pointer}.obtn:hover{border-color:var(--hi)}
+.tile.invt{position:relative}
+.pbtn{font:inherit;font-size:.58em;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--mut,#aab);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.18);border-radius:.7em;padding:.35em .7em;margin-top:.5em;cursor:pointer;align-self:flex-start;line-height:1.2;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.1)}
+.pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
+.pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
+.cpname{font-size:.78em;line-height:1.2}
 .tile.obtn.wdt{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.wdt .k{white-space:normal;line-height:1.25}.tile.wdt:not(.pst) .k{font-size:.84em;letter-spacing:.03em}.wdt .v{display:flex;align-items:center;gap:.5em}
 .tile.wdt.on{border-color:#3dffa0!important;box-shadow:0 0 0 1px #3dffa0,0 0 .9em rgba(61,255,160,.35)}.tile.wdt.on .k{color:#3dffa0}
 .tile.obtn.pst.on{border-color:#ff4d5e!important;box-shadow:0 0 0 1px #ff4d5e,0 0 .9em rgba(255,77,94,.4)}.tile.pst.on .k,.tile.pst.on .s{color:#ff6b78}
@@ -1094,13 +1100,16 @@ function profColor(c){var p=PROFILES.find(function(x){return x[0]===c});return p
 function slColor(v){v=+v;return SL_COLORS[v<=20?0:v<=40?1:v<=60?2:v<=80?3:4]}
 var OPT_SIDES=["robot","manual"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
-function optTxt(key,v){if(key==="wd")return v?"zapnuto":"vypnuto";if(key==="pause")return v?"pozastaveno":"obnoveno";return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
-function optHtml(key,v){return v==null||v===""?"—":key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
-function optWhat(key){return key==="profile"?"profil":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop loss"}
-function optGen(key){return key==="profile"?"profilu":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop lossu"}
-function optTitle(key){return key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Vybrat zisky / doplnit ztráty každou neděli":"Stop loss"}
+function optTxt(key,v){if(key==="copy")return copyName(v);if(key==="wd")return v?"zapnuto":"vypnuto";if(key==="pause")return v?"pozastaveno":"obnoveno";return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
+function optHtml(key,v){return v==null||v===""?"—":key==="copy"?'<span class="cpname">'+esc(copyName(v))+'</span>':key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
+function optWhat(key){return key==="copy"?"styl kopírování":key==="profile"?"profil":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop loss"}
+function optGen(key){return key==="copy"?"stylu kopírování":key==="profile"?"profilu":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop lossu"}
+function optTitle(key){return key==="copy"?"Styl kopírování":key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Vybrat zisky / doplnit ztráty každou neděli":"Stop loss"}
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
-var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false};
+var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false,copy:"eum"};
+/* Styl kopírování obchodů (Investice): význam pro výpočty se teprve doplní */
+var COPY_STYLES=[["fix","Fixed Multipliers","Loty přepočítány násobkem kopírovaných lotů.","Násobek: 1"],["eum","Equivalent Used Margin","Loty přepočítány poměrově dle velikosti investice.","Min. 0,01 lotu / obchod"]];
+function copyName(v){var c=COPY_STYLES.find(function(x){return x[0]===v});return c?c[1]:"—"}
 function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});if(PROF_OLD[r.profile])r.profile=PROF_OLD[r.profile];return r}
 function optReqs(u){var T=u.transfer;if(!Array.isArray(T.optReqs))T.optReqs=[];return T.optReqs}
 function optReqOf(u,side,key){return optReqs(u).find(function(r){return r.side===side&&r.key===key})||null}
@@ -1124,7 +1133,7 @@ function optTile(u,side,key){
   if(r)s='<div class="s owait">Čeká na potvrzení: '+esc(optTxt(key,r.value))+'</div>';
   else if(l&&l.status==="rej")s='<div class="s orej">Změnu na '+esc(optTxt(key,l.value))+' administrátor zamítl</div>';
   return '<button type="button" class="tile obtn'+(r?' wait':'')+'" data-a="opt" data-side="'+side+'" data-key="'+key+'" title="Kliknutím změníte '+optWhat(key)+'">'+
-   '<div class="k">'+(key==="profile"?"Profil":"Stop loss")+'</div><div class="v"><span class="vrow"><span>'+optHtml(key,cur)+'</span></span></div>'+s+'</button>'}
+   '<div class="k">'+optTitle(key)+'</div><div class="v"><span class="vrow"><span>'+optHtml(key,cur)+'</span></span></div>'+s+'</button>'}
 /* Převod zisku do peněženky každou neděli (Převod, vpravo dole): přepínač zapnuto / vypnuto. Změna od uživatele je žádost pro správce
    (stejně jako profil), správce a Demo účet mění hned. Kliknutí při čekající žádosti žádost zruší. */
 function wdTile(u,side){
@@ -1135,6 +1144,12 @@ function wdTile(u,side){
    '<div class="k">Vybrat zisky / doplnit ztráty<br>každou neděli</div>'+s+'</button>'}
 /* Pozastavit obchodování (Investice): stejně jako nedělní převod – žádost pro správce (mimo Demo); čekající žádost bliká
    červeně, potvrzené pozastavení svítí červeně trvale. Dalším kliknutím se pošle žádost o obnovení. */
+/* Pozastavit obchodování: menší tlačítko uvnitř dlaždice Investice (od 1. 1. 2027), chová se stejně jako dřívější dlaždice */
+function pauseBtn(u,side){
+  var cur=!!optsOf(u,side).pause,r=optReqOf(u,side,"pause"),l=optLastOf(u,side,"pause");
+  var tt=r?'Čeká na potvrzení: '+optTxt("pause",r.value)+' – kliknutím žádost zrušíte':l&&l.status==="rej"?'Změnu ('+optTxt("pause",l.value)+') administrátor zamítl':cur?'Kliknutím obnovíte obchodování':'Kliknutím pozastavíte obchodování';
+  return '<button type="button" class="pbtn pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="'+tt+'">'+(cur?'Obchodování pozastaveno':r?'Čeká na potvrzení':'Pozastavit obchodování')+'</button>'}
+function invTile(u,side,st){return '<div class="tile invt"><div class="k">Investice</div><div class="v"><span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span></div>'+pauseBtn(u,side)+'</div>'}
 function pauseTile(u,side){
   var cur=!!optsOf(u,side).pause,r=optReqOf(u,side,"pause"),l=optLastOf(u,side,"pause"),s="";
   if(r)s='<div class="s owait">Čeká na potvrzení: '+optTxt("pause",r.value)+' · kliknutím zrušíte</div>';
@@ -1147,8 +1162,12 @@ function optKey(e){if(e.key==="Escape")closeOpt()}
 function closeOpt(){optSt=null;if(optEl){optEl.remove();optEl=null;unlockScroll()}document.removeEventListener("keydown",optKey)}
 function renderOpt(){
   var u=viewed();if(!optSt||!u)return closeOpt();
-  var side=optSt.side,key=optSt.key,cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),need=optNeedsOk(u),ttl=key==="profile"?"Profil":"Stop loss",body;
-  if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
+  var side=optSt.side,key=optSt.key,cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),need=optNeedsOk(u),ttl=optTitle(key),body;
+  if(key==="copy")body='<div class="oplist" role="group" aria-label="Styl kopírování">'+COPY_STYLES.map(function(c){
+    return '<button type="button" class="opbtn cpbtn" data-o="pick" data-v="'+c[0]+'" aria-pressed="'+(cur===c[0])+'"><span class="opn">'+esc(c[1])+
+      '<span class="oprules"><span>'+esc(c[2])+'</span><span>'+esc(c[3])+'</span></span></span>'+
+      (r&&r.value===c[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===c[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
+  else if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
     return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+
       '<span class="oprules">'+PROF_RULES.map(function(rr,i){return '<span class="'+(p[3][i]?'y':'n')+'">'+(p[3][i]?'✓ ':'✗ ')+rr[p[3][i]?0:1]+'</span>'}).join("")+'</span></span>'+
       (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===p[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
@@ -1201,10 +1220,10 @@ function viewInv(u,side,st){
   var opt=OPT_SIDES.indexOf(side)>=0;
   return '<div class="tiles big'+(opt?' six inv':'')+'">'+
    (u.settings.demo?demoVkladTile(u,side,st):tile("Vklad",'<span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span>'))+
-   tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>')+
+   (opt?invTile(u,side,st):tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>'))+
    winTile(st,side)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
-   (opt?optTile(u,side,"profile")+pauseTile(u,side):'')  /* Stop loss z Investice odebrán 15. 12. 2026 */+
+   (opt?optTile(u,side,"profile")+optTile(u,side,"copy"):'')  /* Stop loss z Investice odebrán 15. 12. 2026 */+
    '</div>';
 }
 function viewGraf(u,side,st){
