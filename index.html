@@ -332,9 +332,7 @@ input.mix:focus-visible::-webkit-slider-thumb{outline:2px solid var(--gold);outl
 .about li{margin:.25em 0}
 .ab-blue{color:var(--blue-hi)}
 .ab-orange{color:var(--orange-hi)}
-.about .ab-st{margin-bottom:.35em!important}
-.about .ab-grid{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.6em;row-gap:.25em;margin:0 0 1em}
-.ab-note{font-size:13px;color:var(--sub);opacity:.8}
+.about .ab-note{font-size:13px;color:var(--sub);opacity:.8}
 .authf h3,.welcome h3{margin:0;font-family:var(--f-display);font-size:1.6em;line-height:1.1;color:#fff;text-shadow:0 0 .5em var(--c)}
 .authf p,.welcome p{margin:0;color:var(--muted);line-height:1.5}
 .welcome{display:grid;gap:.7em;max-width:26em}
@@ -994,11 +992,9 @@ function authScene(inner,after){return '<div class="scene authscene"><div class=
 /* popis aplikace pod přihlašovacím oknem */
 var ABOUT='<section class="about" aria-label="O aplikaci">'+
   '<p>Aplikace pro automatické kopírování obchodů se zlatem.</p>'+
-  '<p>Nemusíš celý den sledovat grafy, analyzovat trh ani hledat vhodné vstupy a výstupy.<br>'+
-  'Jakmile si vybereš strategii a nastavíš parametry rizika, obchody se otevírají i zavírají automaticky.</p>'+
-  '<p class="ab-st">Strategie:</p>'+
-  '<div class="ab-grid"><b class="ab-blue">Robot</b><span>– řídí se přesně danými AI algoritmy (minimální vklad od 2500 $).</span>'+
-  '<b class="ab-orange">Obchodník</b><span>– vychází z technické a fundamentální analýzy (minimální vklad od 1000 $).</span></div>'+
+  '<p>Nemusíš celý den sledovat grafy, analyzovat trh ani hledat vhodné vstupy a výstupy. Jakmile si vybereš strategii a nastavíš parametry rizika, obchody se otevírají i zavírají automaticky.</p>'+
+  '<p><b class="ab-blue">Robot</b><br>– řídí se přesně danými AI algoritmy<br>– minimální vklad od 2500 $</p>'+
+  '<p><b class="ab-orange">Obchodník</b><br>– vychází z technické a fundamentální analýzy<br>– minimální vklad od 1000 $</p>'+
   '<p class="ab-note"><b>Upozornění:</b> Obchodování se zlatem (CFD) je rizikové a může vést ke ztrátě vloženého kapitálu. Investujte proto pouze prostředky, které si můžete dovolit ztratit.</p></section>';
 function renderMsg(title,text){app.innerHTML=authScene('<div class="authf"><h3>'+esc(title)+'</h3><p>'+text+'</p></div>')}
 function renderSetup(){
