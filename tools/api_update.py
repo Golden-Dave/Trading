@@ -109,16 +109,19 @@ def main(acc='12372159', target=None):
         gf = os.path.join(tmp, 'growth.txt')
         with open(gf, 'w', encoding='utf-8') as f:
             f.write(f'GROWTH {len(pts)} SUM {merge_trades.h36(body)}\n{body}')
-        dp = {}
+        dp, db = {}, {}
         for row in daily:
             for y in (row if isinstance(row, list) else [row]):
                 try:
                     m, dd, yy = y['date'].split('/')
-                    dp[f'{yy}-{m.zfill(2)}-{dd.zfill(2)}'] = float(y['profit'])
+                    k = f'{yy}-{m.zfill(2)}-{dd.zfill(2)}'
+                    dp[k] = float(y['profit'])
+                    if y.get('balance') not in (None, ''):
+                        db[k] = float(y['balance'])  # zůstatek na konci dne (i s vklady a výběry) – do logu se nevypisuje
                 except (KeyError, TypeError, ValueError):
                     pass
-        print(f'Denní zisk z přehledu účtu: {len(dp)} dní.')
-        enrich.main(gf, target, dp)
+        print(f'Denní zisk z přehledu účtu: {len(dp)} dní, zůstatek účtu: {len(db)} dní.')
+        enrich.main(gf, target, dp, db)
 
     # kontrola úplnosti: součet lotů za den v souboru proti dennímu přehledu účtu
     have = defaultdict(float)

@@ -42,7 +42,7 @@ def read_growth(path):
     return [(d, float(v)) for d, v in (ln.split('|') for ln in lines[1:])]
 
 
-def main(gpath, trades_csv, day_profit=None):
+def main(gpath, trades_csv, day_profit=None, day_balance=None):
     # day_profit: {datum: zisk dne v $} z denního přehledu účtu (API Myfxbooku). Je úplný i ve dnech,
     # kdy v souboru část obchodů chybí, takže odhad zůstatku pak nezkreslí chybějící obchody.
     growth = read_growth(gpath)
@@ -85,6 +85,17 @@ def main(gpath, trades_csv, day_profit=None):
         if bal:
             bal = bal * (1 + r)
 
+    # Skutečný zůstatek účtu z denního přehledu (API Myfxbooku, od 1. 1. 2027): zůstatek na začátku dne = zůstatek na konci
+    # dne − zisk dne. Zahrnuje vklady a výběry, takže % obchodů po doplnění peněz na účet odpovídá novému zůstatku.
+    if day_balance and day_profit:
+        nb = 0
+        for d in list(day_balance):
+            if d in day_profit:
+                b0 = day_balance[d] - day_profit[d]
+                if b0 > 0:
+                    est[d] = b0
+                    nb += 1
+        print(f'Zůstatek účtu ze skutečných hodnot: {nb} dní.')
     missing = 0
     for r in rows:
         if other(r):

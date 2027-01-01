@@ -426,6 +426,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 @media (max-width:599px){.tile.invt{gap:.35em}.pbtn{font-size:.46em!important;padding:.45em .45em;letter-spacing:.01em}}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
+.tlnop{color:#ffb454!important;font-style:italic}
 .cpname{font-size:.78em;line-height:1.2;display:flex;flex-direction:column}
 .cpname .cpm1{font-size:.78em;opacity:.85;margin-top:.1em}
 .cpmrow{display:flex;align-items:center;gap:6px;color:var(--fg)}
@@ -743,7 +744,38 @@ function toast(m){var h=document.getElementById("toastHost");h.innerHTML='<div c
    Procentní režim: každý obchod nese % výnosu zdrojového účtu (vůči zůstatku na začátku dne) – v rámci dne se
    sčítají, mezi dny se úročí; den začíná ze stavu po započtení koeficientu z předchozích dnů.
    (Proměnné weeks/W drží skupiny obchodů pro uplatnění koeficientu – nyní po dnech.) */
-function simulate(tr,base,coef,pctMode,flows){
+/* Kopírování (od 1. 1. 2027): velikost obchodu uživatele podle zvoleného stylu.
+   Fixed Multipliers – loty uživatele = původní loty × násobek, zisk v $ = původní zisk × násobek (nezávisí na velikosti účtu).
+   Equivalent Used Margin – loty uživatele = původní loty × (investice uživatele ÷ zůstatek kopírovaného účtu), zaokrouhleno
+   na 0,01, nejméně 0,01 lotu; zisk v $ = původní zisk × (loty uživatele ÷ původní loty). Zůstatek kopírovaného účtu se
+   bere z % obchodu (zisk ÷ %).
+   Obchod se neotevře, když investice uživatele v okamžiku otevření (po obchodech zavřených dřív, bez plovoucích zisků)
+   nepokryje marži všech jeho otevřených pozic včetně nové. Marže zlata: 100 oz × cena ÷ páka – odhad 3600 $ za unci
+   a páka 1:500, tedy 720 $ na 1 lot (7,20 $ na 0,01 lotu). Ztráta obchodu nesnese investici pod nulu. */
+var COPY_PRICE=3600,COPY_LEV=500,COPY_MPL=100*COPY_PRICE/COPY_LEV;
+function copyPlan(tr,base,coef,pctMode,flows,cp){
+  var fl=flows||[],ord=tr.map(function(t,i){return {t:t,i:i,o:new Date(t.o||t.t).getTime(),c:new Date(t.t).getTime()}});
+  ord.sort(function(a,b){return a.o-b.o||a.c-b.c});
+  var done=[],open=[],sb0=NaN,plan=new Array(tr.length);
+  ord.forEach(function(x){var t=x.t,lots=+t.lots||0,E=base;
+    fl.forEach(function(f){if(f.t<=x.o)E+=f.a});done.forEach(function(d){if(d.c<=x.o)E+=d.pl});
+    open=open.filter(function(q){return q.c>x.o});
+    var used=open.reduce(function(a,q){return a+q.ul},0)*COPY_MPL;
+    var sb=isFinite(t.pct)&&t.pct&&+t.profit?t.profit/(t.pct/100):NaN;if(sb>0)sb0=sb;else sb=sb0;
+    var ul=0,pl=0,skip=false;
+    if(t.sym||!lots){if(E>0&&pctMode&&isFinite(t.pct))pl=E*t.pct/100;else skip=E<=0}
+    else{
+      if(cp.s==="fix")ul=Math.round(lots*cp.m*100)/100;
+      else ul=sb>0?Math.max(0.01,Math.round(lots*E/sb*100)/100):lots;
+      if(!(E>0)||E-used<ul*COPY_MPL-1e-9){skip=true;ul=0}
+      else pl=(+t.profit||0)*ul/lots}
+    if(pl<-Math.max(E,0))pl=-Math.max(E,0);
+    if(!skip&&ul>0)open.push({c:x.c,ul:ul});
+    done.push({c:x.c,pl:pl*coef});
+    plan[x.i]={ul:ul,pl:pl,skip:skip,E:E}});
+  return plan}
+function simulate(tr,base,coef,pctMode,flows,cp){
+  if(cp&&(cp.s==="fix"||cp.s==="eum"))return simCopy(tr,base,coef,pctMode,flows,cp);
   var weeks=[],wk=null,dk="";
   tr.forEach(function(t){var d=new Date(t.t),w=periodStart(d,"day").getTime(),k=d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
     if(wk!==w){wk=w;dk="";weeks.push([])}
@@ -760,6 +792,21 @@ function simulate(tr,base,coef,pctMode,flows){
     items.forEach(function(x){out.push(pctMode?Object.assign({},x[0],{srcProfit:x[0].profit,profit:x[1],adj:x[1]*f,f:f,eqb:eqb}):Object.assign({},x[0],{adj:x[1]*f,f:f,eqb:eqb}))});
     eq+=sum*f});
   flowTo(Infinity);out.eqEnd=eq;
+  return out;
+}
+function simCopy(tr,base,coef,pctMode,flows,cp){
+  var plan=copyPlan(tr,base,coef,pctMode,flows,cp),fl=flows||[],fi=0,eq=base,out=[],nop=[],dk="",day=[];
+  function flowTo(ms){while(fi<fl.length&&fl[fi].t<=ms){eq+=fl[fi].a;fi++}}
+  function close(){if(!day.length)return;var sum=0;day.forEach(function(x){sum+=x.adj});eq+=sum;day=[]}
+  tr.forEach(function(t,i){var d=new Date(t.t),k=d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate(),P=plan[i];
+    if(k!==dk){close();dk=k}
+    flowTo(d.getTime());
+    var eqb=eq,raw=P.pl;if(raw<-(eq+day.reduce(function(a,x){return a+x.adj},0)))raw=-Math.max(eq+day.reduce(function(a,x){return a+x.adj},0),0);
+    var o=Object.assign({},t,{srcProfit:t.profit,srcLots:t.lots,srcPct:t.pct,lots:P.ul,profit:raw,adj:raw*coef,f:coef,eqb:eqb,
+      pct:P.E>0?raw/P.E*100:0,cp:cp.s});
+    if(P.skip){o.nop=true;o.adj=0;o.profit=0;o.pct=NaN;nop.push(o);return}
+    out.push(o);day.push(o)});
+  close();flowTo(Infinity);out.eqEnd=eq;out.nop=nop;
   return out;
 }
 /* Peněženka: počáteční vklad (settings.capital) jde do peněženky; z ní se převádí do stánků a zpět a z peněženky
@@ -798,10 +845,10 @@ var WD_KEEP=2500,WD_FEE=0.30,WD_SINCE=new Date(2026,11,18,19,0).getTime();  /* p
    – je-li zapnutý „Převod zisku do peněženky každou neděli“, zbylých 70 % jde do peněženky a investice se vrátí na hranici;
      jinak 70 % zůstane v investici a hranice se o ně posune (stejný zisk se nezpoplatní dvakrát).
    Pod hranicí se nic nestrhává. Vrací [{t,ex,fee,toW}]. */
-function sweepsOf(u,side,tr,coef,pctMode,flows,start){
+function sweepsOf(u,side,tr,coef,pctMode,flows,start,cp){
   var log=(u.transfer.wdLog||{})[side]||[],cur=!!optsOf(u,side).wd;
   var on=function(ms){if(!log.length)return cur&&ms>=WD_SINCE;var st=false,any=false;log.forEach(function(e){if(new Date(e.t).getTime()<=ms){st=!!e.on;any=true}});return any?st:false};
-  var key=[tr.length,tr.length?tr[tr.length-1].t:"",coef,start,JSON.stringify(flows),JSON.stringify(log),cur,Math.floor(Date.now()/36e5)].join("|");
+  var key=[tr.length,tr.length?tr[tr.length-1].t:"",coef,start,JSON.stringify(flows),JSON.stringify(log),cur,Math.floor(Date.now()/36e5),cp?cp.s+cp.m:""].join("|");
   u._sw=u._sw||{};if(u._sw[side]&&u._sw[side].k===key)return u._sw[side].v;
   var from=Math.max(start||0,WD_SINCE),now=Date.now(),out=[],kept=0;
   var d=new Date(from);d.setHours(12,0,0,0);while(d.getDay()!==0||d.getTime()<from){d.setDate(d.getDate()+1);d.setHours(12,0,0,0)}
@@ -809,7 +856,7 @@ function sweepsOf(u,side,tr,coef,pctMode,flows,start){
     var base=flows.filter(function(f){return f.t<=ms});
     var netIn=base.reduce(function(a,f){return f.adj?a:a+f.a},0);
     var fl=base.concat(out.map(function(x){return {t:x.t,a:-(x.fee+x.toW)}})).sort(function(a,b){return a.t-b.t});
-    var eq=simulate(tr.filter(function(t){return new Date(t.t).getTime()<=ms}),0,coef,pctMode,fl).eqEnd,ex=Math.round((eq-(netIn+kept))*100)/100;
+    var eq=simulate(tr.filter(function(t){return new Date(t.t).getTime()<=ms}),0,coef,pctMode,fl,cp).eqEnd,ex=Math.round((eq-(netIn+kept))*100)/100;
     if(ex>0.004){var fee=Math.round(ex*WD_FEE*100)/100,rest=Math.round((ex-fee)*100)/100,sw=on(ms);
       out.push({t:ms,ex:ex,fee:fee,toW:sw?rest:0});if(!sw)kept+=rest}}
   u._sw[side]={k:key,v:out};return out}
@@ -828,12 +875,13 @@ function stats(u,side){
   var pctMode=tr.length>0&&tr.every(function(t){return typeof t.pct==="number"&&isFinite(t.pct)});
   /* Převod zisku do peněženky každou neděli: když je volba zapnutá, každou neděli ve 12:00 se investice vrátí na
      WD_KEEP (2500 $). Z částky nad ní se 30 % strhne (poplatek, zmizí z účtu) a 70 % jde do peněženky. */
-  var sw=sweepsOf(u,side,tr,coef,pctMode,flows,start);
+  var cp=copyParse(optsOf(u,side).copy);
+  var sw=sweepsOf(u,side,tr,coef,pctMode,flows,start,cp);
   if(sw.length){flows=flows.concat(sw.map(function(x){return {t:x.t,a:-(x.fee+x.toW),sweep:true}})).sort(function(a,b){return a.t-b.t})}
-  tr=simulate(tr,0,coef,pctMode,flows);
+  tr=simulate(tr,0,coef,pctMode,flows,cp);
   /* winrate podle výsledku obchodu samotného (nezávisle na investované částce) */
   var pnl=adjSum,w=0,l=0;tr.forEach(function(t){pnl+=t.adj;var r=pctMode?t.pct:t.profit;if(r>0)w++;else if(r<0)l++});
-  return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,adjSum:adjSum,sweeps:sw,paused:ptr,
+  return {base:base,share:share,trades:tr,pnl:pnl,wins:w,losses:l,wd:wd,current:tr.eqEnd,flows:flows,adjSum:adjSum,sweeps:sw,paused:ptr,nop:tr.nop||[],cp:cp,
     winrate:tr.length?w/tr.length*100:NaN,coef:coef,start:start,pctMode:pctMode};
 }
 function periodStart(d,per){
@@ -1141,8 +1189,9 @@ function dropOptReq(u,side,key){var l=optReqs(u),i=l.findIndex(function(r){retur
 function optNeedsOk(u){return !me().isAdmin&&!(u.settings&&u.settings.demo)}
 function optTile(u,side,key){
   var cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),s="";
+  if(key==="copy"){var nn=(stats(u,side).nop||[]).length;if(nn)s='<div class="s orej">Neotevřeno '+nn+' '+(nn===1?'obchod':nn<5?'obchody':'obchodů')+' – málo peněz</div>'}
   if(r)s='<div class="s owait">Čeká na potvrzení: '+esc(optTxt(key,r.value))+'</div>';
-  else if(l&&l.status==="rej")s='<div class="s orej">Změnu na '+esc(optTxt(key,l.value))+' administrátor zamítl</div>';
+  else if(l&&l.status==="rej")s='<div class="s orej">Změnu na '+esc(optTxt(key,l.value))+' administrátor zamítl</div>'+s;
   return '<button type="button" class="tile obtn'+(r?' wait':'')+'" data-a="opt" data-side="'+side+'" data-key="'+key+'" title="Kliknutím změníte '+optWhat(key)+'">'+
    '<div class="k">'+optTitle(key)+'</div><div class="v"><span class="vrow"><span>'+optHtml(key,cur)+'</span></span></div>'+s+'</button>'}
 /* Převod zisku do peněženky každou neděli (Převod, vpravo dole): přepínač zapnuto / vypnuto. Změna od uživatele je žádost pro správce
@@ -1595,18 +1644,19 @@ function renderList(){
       list.forEach(function(x){if(new Date(x.t).getTime()<=ms&&x.eqb!=null)eqb=x.eqb});
       list.push(Object.assign({},t,{adj:st.pctMode&&isFinite(t.pct)?eqb*t.pct/100:+t.profit||0,f:1,pz:true}))});
     list.sort(function(a,b){return new Date(a.t)-new Date(b.t)})}
+  if(st.nop&&st.nop.length){list=list.concat(st.nop.map(function(t){return Object.assign({},t,{pz:true})}));list.sort(function(a,b){return new Date(a.t)-new Date(b.t)})}
   list=list.reverse();var shown=list.slice(0,tlState.n);
   var sd=new Date(st.start);
   var lastDay="";
   var rows=shown.map(function(t){var d=new Date(t.t),dk=dmy(d),gap=lastDay&&dk!==lastDay?'<tr class="tlgap"><td colspan="7"></td></tr>':'',od=t.o?new Date(t.o):null;lastDay=dk;
     /* Datum = den zavření; Otevřeno a Zavřeno jen čas (u obchodu otevřeného v jiný den je u času otevření i datum) */
     var hm=function(x){return pad(x.getHours())+':'+pad(x.getMinutes())};
-    return gap+'<tr><td>'+dk+'</td><td>'+(od?(dmy(od)!==dk?od.getDate()+'.'+(od.getMonth()+1)+'. ':'')+hm(od):'—')+'</td><td>'+hm(d)+'</td><td>'+(t.side==="sell"?"Sell":"Buy")+(t.sym?' · '+esc(t.sym):'')+'</td>'+(t.sym?'<td>—</td>':'<td>'+num(+t.lots||0,2)+'</td>')+(function(){var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):NaN;return '<td class="'+(t.pz?'':cls(pv))+'">'+(isFinite(pv)?pct(pv,true):'—')+'</td>'})()+'<td class="'+(t.pz?'':cls(t.adj))+'"'+(t.pz?' title="Obchodování bylo pozastavené – obchod se nepočítá"':'')+'>'+usd(t.adj,true)+'</td></tr>'}).join("");
+    return gap+'<tr><td>'+dk+'</td><td>'+(od?(dmy(od)!==dk?od.getDate()+'.'+(od.getMonth()+1)+'. ':'')+hm(od):'—')+'</td><td>'+hm(d)+'</td><td>'+(t.side==="sell"?"Sell":"Buy")+(t.sym?' · '+esc(t.sym):'')+'</td>'+(t.nop?'<td>'+num(+t.srcLots||0,2)+'</td><td colspan="2" class="tlnop" title="Obchod se neotevřel – investice nestačila na marži (odhad 7,20 $ na 0,01 lotu)">neotevřeno – málo peněz</td></tr>':(t.sym?'<td>—</td>':'<td>'+num(+t.lots||0,2)+'</td>')+(function(){var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):NaN;return '<td class="'+(t.pz?'':cls(pv))+'">'+(isFinite(pv)?pct(pv,true):'—')+'</td>'})()+'<td class="'+(t.pz?'':cls(t.adj))+'"'+(t.pz?' title="Obchodování bylo pozastavené – obchod se nepočítá"':'')+'>'+usd(t.adj,true)+'</td></tr>')}).join("");
   if(!tlEl){lockScroll();tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
   tlEl.innerHTML='<div class="tlbox '+side+'" role="dialog" aria-modal="true" aria-label="Výpis obchodů"><div class="tlhead"><h3>Výpis '+(side==="robot"?"robotického":"manuálního")+' obchodování</h3><button type="button" class="tlx" data-tl="close" aria-label="Zavřít">×</button></div>'+
-   '<div class="tlsum"><span>Obchodů <b>'+st.trades.length+'</b></span><span>Ziskových <b>'+st.wins+'</b></span><span>Ztrátových <b>'+st.losses+'</b></span><span>PnL <b class="'+cls(st.pnl)+'">'+usd(st.pnl,true)+'</b></span><span>Od <b>'+dmy(sd)+'</b></span></div>'+
+   '<div class="tlsum"><span>Obchodů <b>'+st.trades.length+'</b></span><span>Ziskových <b>'+st.wins+'</b></span><span>Ztrátových <b>'+st.losses+'</b></span><span>PnL <b class="'+cls(st.pnl)+'">'+usd(st.pnl,true)+'</b></span>'+(st.nop&&st.nop.length?'<span class="tlnop">Neotevřeno <b>'+st.nop.length+'</b></span>':'')+'<span>Od <b>'+dmy(sd)+'</b></span></div>'+
    (list.length?'<div class="tlscroll"><table class="tlt"><thead><tr><th>Datum</th><th>Otevřeno</th><th>Zavřeno</th><th>Směr</th><th>Loty</th><th>%</th><th>Zisk</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="tlscroll"><div class="empty">Od nastaveného data zatím nejsou žádné obchody.</div></div>')+
    '<div class="tlfoot"><span>'+(shown.length<list.length?'Zobrazeno '+shown.length+' z '+list.length+'.':'')+'</span>'+
    (shown.length<list.length?'<button type="button" class="act ghost" data-tl="more">Zobrazit další</button>':'')+'<button type="button" class="act" data-tl="close">Zavřít</button></div></div>';
