@@ -426,7 +426,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .pbtn:hover{background:rgba(255,210,60,.24)}
 .tile.invt .v{white-space:nowrap}
 .tile.vkt{position:relative}
-.pbtn.pcor{position:absolute;top:.55em;right:.6em;padding:.35em .6em}
+.pbtn.pcor{position:absolute;top:12px;right:12px;padding:.35em .6em}
+@media (max-width:599px){.pbtn.pcor{top:9px;right:9px}}
 @media (max-width:599px){.tile.invt{gap:.35em}.pbtn{font-size:.46em!important;padding:.45em .45em;letter-spacing:.01em}}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
