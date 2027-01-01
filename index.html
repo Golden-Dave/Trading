@@ -67,9 +67,8 @@ button.titleimg{border:0;padding:0;cursor:pointer}
   .titleimg{-webkit-mask-image:radial-gradient(ellipse 60% 58% at 50% 40%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 60% 58% at 50% 40%,#000 60%,transparent 100%)}
   /* mezera mezi nápisem XAU/USD a chocholem rytíře robotického stojánku je poloviční – stojánky se posunou nahoru
      (nápis zůstane nad nimi, aby šel dál otevřít Účet / Správu) */
-  .scene:not(.authscene) .stands{margin-top:-33px}
-  /* robot (místo rytíře) má vyšší anténku – stojánky níž, aby anténka nezasahovala do nápisu XAU/USD */
-  .scene:not(.authscene) .stands:has(>.stand.robot:not(.knight)){margin-top:-12px}
+  /* stejný posun pro rytíře i robota: anténka robota nezasahuje do nápisu XAU/USD (1. 1. 2027; dřív −33 px) */
+  .scene:not(.authscene) .stands{margin-top:-12px}
   .scene:not(.authscene) .titleimg{z-index:2}
   /* stejně i mezera mezi robotickým stojánkem a rytířem manuálního stojánku je poloviční */
   .stands>.stand.manual{margin-top:-31px}
