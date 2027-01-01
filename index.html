@@ -1115,7 +1115,7 @@ function optTitle(key){return key==="copy"?"Kopírování":key==="profile"?"Prof
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
 var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false,copy:"eum"};
 /* Kopírování – styl kopírování obchodů (Investice): význam pro výpočty se teprve doplní */
-var COPY_STYLES=[["fix","Fixed Multipliers","Loty přepočítány násobkem kopírovaných lotů.","Násobek: 1","#2ee59d"],["eum","Equivalent Used Margin","Loty přepočítány poměrově dle velikosti investice.","Min. 0,01 lotu / obchod","#22d3ee"]];
+var COPY_STYLES=[["fix","Fixed Multipliers","Loty přepočítány násobkem původních lotů.","Násobek: 1","#2ee59d"],["eum","Equivalent Used Margin","Loty přepočítány poměrově dle velikosti investice.","Min. 0,01 lotu / obchod","#22d3ee"]];
 /* hodnota: "eum" nebo "fix:<násobek>" (starší "fix" = násobek 1) */
 function copyParse(v){v=String(v==null?"":v);var i=v.indexOf(":"),st=i<0?v:v.slice(0,i),m=i<0?1:+v.slice(i+1);return {s:st,m:st==="fix"?(m>0?m:1):null}}
 function copyMult(m){return num(m,m%1?(Math.round(m*10)===m*10?1:2):0)}
@@ -1177,7 +1177,7 @@ function renderOpt(){
   var side=optSt.side,key=optSt.key,cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),need=optNeedsOk(u),ttl=optTitle(key),body;
   if(key==="copy"){var cp=copyParse(cur),rp=r?copyParse(r.value):null,mv=rp&&rp.s==="fix"?rp.m:cp.s==="fix"?cp.m:1; /* při přepnutí na Fixed Multipliers vždy násobek 1 */
     body='<div class="oplist" role="group" aria-label="Kopírování">'+COPY_STYLES.map(function(c){var fx=c[0]==="fix",on=cp.s===c[0],wt=rp&&rp.s===c[0];
-    var ln3=fx?'<label class="cpmrow">Násobek: <input type="text" class="cpmn" inputmode="decimal" autocomplete="off" maxlength="6" value="'+copyMult(mv)+'" aria-label="Násobek kopírovaných lotů"></label>':'<span>'+esc(c[3])+'</span>';
+    var ln3=fx?'<label class="cpmrow">Násobek: <input type="text" class="cpmn" inputmode="decimal" autocomplete="off" maxlength="6" value="'+copyMult(mv)+'" aria-label="Násobek původních lotů"></label>':'<span>'+esc(c[3])+'</span>';
     return '<div class="opbtn cpbtn" role="button" tabindex="0" style="--pc:'+c[4]+'" data-o="pick" data-v="'+c[0]+'" aria-pressed="'+on+'"><span class="opn"><i class="pdot"></i>'+esc(c[1])+
       '<span class="oprules"><span>'+esc(c[2])+'</span>'+ln3+'</span></span>'+
       (wt?'<span class="optag wait">čeká na potvrzení</span>':on?'<span class="optag">platí</span>':'')+'</div>'}).join("")+'</div>'+
