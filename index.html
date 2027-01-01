@@ -428,6 +428,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .tile.invt .v{white-space:nowrap}
 .tile.vkt{position:relative}
 .pbtn.pcor{position:absolute;top:12px;right:12px;padding:.35em .6em}
+.pbtn.pcor:not(.on):not(.wait){color:#3dffa0;border-color:#2ee59d;background:rgba(46,229,157,.12)}
+.pbtn.pcor:not(.on):not(.wait):hover{background:rgba(46,229,157,.22)}
 @media (max-width:599px){.pbtn.pcor{top:9px;right:9px}}
 @media (max-width:599px){.tile.invt{gap:.35em}.pbtn{font-size:.46em!important;padding:.45em .45em;letter-spacing:.01em}}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
@@ -1221,7 +1223,7 @@ function pauseBtn(u,side,corner){
   var cur=!!optsOf(u,side).pause,r=optReqOf(u,side,"pause"),l=optLastOf(u,side,"pause");
   var tt=r?'Čeká na potvrzení: '+optTxt("pause",r.value)+' – kliknutím žádost zrušíte':l&&l.status==="rej"?'Změnu ('+optTxt("pause",l.value)+') administrátor zamítl':cur?'Kliknutím obnovíte obchodování':'Kliknutím pozastavíte obchodování';
   /* tlačítko vpravo v dlaždici Investice se stejným textem jako dřívější dlaždice */
-  if(corner)return '<button type="button" class="pbtn pcor pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="'+tt+'">'+(cur?'Obchodovat':'Neobchodovat')+'</button>';
+  if(corner)return '<button type="button" class="pbtn pcor pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="'+tt+'">'+(cur?'Neobchoduje':'Obchoduje')+'</button>';
   return '<button type="button" class="pbtn pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="'+tt+'">'+(cur?'Obchodování<br>pozastaveno':'Pozastavit<br>obchodování')+'</button>'}
 function invTile(u,side,st){return '<div class="tile invt"><div class="invl"><div class="k">Investice</div><div class="v"><span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span></div>'+'</div>'+pauseBtn(u,side)+'</div>'}
 function pauseTile(u,side){
