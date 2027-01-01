@@ -450,7 +450,10 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .opbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .opbtn:hover{border-color:var(--hi)}
 .opbtn[aria-pressed="true"]{border-color:var(--pc,var(--hi));background:color-mix(in srgb,var(--pc,var(--c)) 16%,transparent);box-shadow:0 0 .8em color-mix(in srgb,var(--pc,var(--c)) 45%,transparent)}
-.opbtn .opn{display:flex;align-items:center;gap:10px;color:var(--pc,var(--fg))}.opbtn:hover{border-color:var(--pc,var(--hi))}
+.opbtn .opn{display:flex;align-items:center;gap:10px;color:var(--pc,var(--fg))}
+.opbtn{position:relative}
+.opbtn .opn{flex:1 1 auto;min-width:0}
+.opbtn>.optag{position:absolute;top:10px;right:12px}.opbtn:hover{border-color:var(--pc,var(--hi))}
 .pdot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--pc);box-shadow:0 0 .5em var(--pc)}
 .pcol{color:var(--pc);text-shadow:0 0 .5em color-mix(in srgb,var(--pc) 55%,transparent)}
 .optag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--muted);white-space:nowrap}
@@ -1230,12 +1233,12 @@ function renderOpt(){
     var ln3=fx?'<label class="cpmrow">Násobek: <input type="text" class="cpmn" inputmode="numeric" data-num="int" autocomplete="off" maxlength="1" value="'+copyMult(mv)+'" aria-label="Násobek původních lotů"></label>':'<span>'+esc(c[3])+'</span>';
     return '<div class="opbtn cpbtn" role="button" tabindex="0" style="--pc:'+c[4]+'" data-o="pick" data-v="'+c[0]+'" aria-pressed="'+on+'"><span class="opn"><i class="pdot"></i>'+esc(c[1])+
       '<span class="oprules"><span>'+esc(c[2])+'</span>'+ln3+'</span></span>'+
-      (wt?'<span class="optag wait">čeká na potvrzení</span>':on?'<span class="optag">platí</span>':'')+'</div>'}).join("")+'</div>'+
+      (wt?'<span class="optag wait">čeká na potvrzení</span>':'')+'</div>'}).join("")+'</div>'+
       '<p class="ophint">Násobek u Fixed Multipliers: celé číslo od 1 do 3. Po zadání klikněte na Fixed Multipliers nebo stiskněte Enter.</p>'}
   else if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
     return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+
       '<span class="oprules">'+PROF_RULES.map(function(rr,i){return '<span class="'+(p[3][i]?'y':'n')+'">'+(p[3][i]?'✓ ':'✗ ')+rr[p[3][i]?0:1]+'</span>'}).join("")+'</span></span>'+
-      (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===p[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
+      (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':'')+'</button>'}).join("")+'</div>';
   else{var v=r?+r.value:cur!=null?+cur:0;
     body='<div class="slrow" style="--pc:'+slColor(v)+'"><input type="range" class="slr" min="0" max="100" step="1" value="'+v+'" aria-label="Stop loss v %">'+
       '<label class="slv"><input type="text" class="sln" inputmode="numeric" data-num="int" autocomplete="off" maxlength="3" value="'+v+'" aria-label="Stop loss v %"><span>%</span></label></div>'+
