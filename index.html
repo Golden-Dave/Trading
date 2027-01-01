@@ -459,9 +459,7 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .opbtn .opn{display:flex;align-items:center;gap:10px;color:var(--pc,var(--fg))}
 .opbtn{position:relative}
 .opbtn .opn{flex:1 1 auto;min-width:0}
-.opbtn>.optag{position:absolute;top:10px;right:12px}
-.opbtn:not(.cpbtn) .opn{row-gap:5.75px}
-.opbtn:not(.cpbtn) .oprules{margin-top:0}.opbtn:hover{border-color:var(--pc,var(--hi))}
+.opbtn>.optag{position:absolute;top:10px;right:12px}.opbtn:hover{border-color:var(--pc,var(--hi))}
 .pdot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--pc);box-shadow:0 0 .5em var(--pc)}
 .pcol{color:var(--pc);text-shadow:0 0 .5em color-mix(in srgb,var(--pc) 55%,transparent)}
 .optag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--muted);white-space:nowrap}
@@ -1159,7 +1157,7 @@ function demoVkladTile(u,side,st){
 /* barva profilu: Konzervativní zelená (smaragd), Vyvážený tyrkysová, Dynamický jantarová, Agresivní oranžová, Extrémní karmínová */
 var PROFILES=[["kons","Konzervativní","#2ee59d",[1,0,0]],["vyv","Vyvážený","#22d3ee",[1,1,0]],["dyn","Dynamický","#ffc233",[1,1,1]]];
 /* pravidla profilů (19. 12. 2026 jen tři stupně): [obchodovat 8–12 h, obchodovat v pátek, obchodovat den po ekonomických událostech] */
-var PROF_RULES=[["Obchodovat 8–12 h","Obchodovat 8–12 h"],["Obchodovat v pátek","Neobchodovat v pátek"],["Obchodovat den po ekonomických událostech","Neobchodovat den po ekonomických událostech"]];
+var PROF_RULES=[["Obchodovat 8–12 h","Obchodovat 8–12 h"],["Obchodovat v pátek","Neobchodovat v pátek"],["Obchodovat den po zprávách","Neobchodovat den po zprávách"]];
 var PROF_OLD={agr:"dyn",ext:"dyn"};  /* dřívější profily Agresivní a Extrémní → Dynamický */
 var SL_COLORS=["#2ee59d","#22d3ee","#ffc233","#ff8a1f","#e8173f"];
 function profColor(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[2]:""}
