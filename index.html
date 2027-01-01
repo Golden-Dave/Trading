@@ -755,7 +755,7 @@ function toast(m){var h=document.getElementById("toastHost");h.innerHTML='<div c
    (Proměnné weeks/W drží skupiny obchodů pro uplatnění koeficientu – nyní po dnech.) */
 /* Kopírování (od 1. 1. 2027): velikost obchodu uživatele podle zvoleného stylu.
    Fixed Multipliers – loty uživatele = původní loty × násobek, zisk v $ = původní zisk × násobek (nezávisí na velikosti účtu).
-   Equivalent Used Margin – loty uživatele = původní loty × (investice uživatele ÷ zůstatek kopírovaného účtu), zaokrouhleno
+   Equivalent Margin – loty uživatele = původní loty × (investice uživatele ÷ zůstatek kopírovaného účtu), zaokrouhleno
    na 0,01, nejméně 0,01 lotu; zisk v $ = původní zisk × (loty uživatele ÷ původní loty). Zůstatek kopírovaného účtu se
    bere z % obchodu (zisk ÷ %).
    Obchod se neotevře, když investice uživatele v okamžiku otevření (po obchodech zavřených dřív, bez plovoucích zisků)
@@ -1173,7 +1173,7 @@ function optTitle(key){return key==="copy"?"Kopírování":key==="profile"?"Prof
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
 var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false,copy:"eum"};
 /* Kopírování – styl kopírování obchodů (Investice): význam pro výpočty se teprve doplní */
-var COPY_STYLES=[["fix","Fixed Multipliers","Loty přepočítány násobkem původních lotů.","Násobek: 1","#2ee59d"],["eum","Equivalent Used Margin","Loty přepočítány poměrově dle původní investice.","Min. 0,01 lotu / obchod","#22d3ee"]];
+var COPY_STYLES=[["fix","Fixed Multipliers","Loty přepočítány násobkem původních lotů.","Násobek: 1","#2ee59d"],["eum","Equivalent Margin","Loty přepočítány poměrově dle původní investice.","Min. 0,01 lotu / obchod","#22d3ee"]];
 /* hodnota: "eum" nebo "fix:<násobek>" (starší "fix" = násobek 1) */
 function copyParse(v){v=String(v==null?"":v);var i=v.indexOf(":"),st=i<0?v:v.slice(0,i),m=i<0?1:Math.round(+v.slice(i+1));return {s:st,m:st==="fix"?(m>=1&&m<=3?m:1):null}}
 function copyMult(m){return num(m,m%1?(Math.round(m*10)===m*10?1:2):0)}
