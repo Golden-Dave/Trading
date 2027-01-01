@@ -433,8 +433,9 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
 .tlnop{color:#ffb454!important;font-style:italic}
-.cpname{font-size:.78em;line-height:1.2;display:flex;flex-direction:column}
-.cpname .cpm1{font-size:.78em;opacity:.85;margin-top:.1em}
+/* Profil a Kopírování: hodnota vždy ve stejné výšce (na telefonu se dlouhý název Kopírování zmenší, aby se vešel) */
+.tile.obtn[data-key] .v{min-height:1.25em;line-height:1.25em}
+
 .cpmrow{display:flex;align-items:center;gap:6px;color:var(--fg)}
 .cpmrow .cpmn{flex:none!important;width:4.5em!important;min-width:0;font:inherit;font-size:15px;padding:3px 8px;border-radius:8px;border:1px solid var(--pc,var(--line));background:rgba(0,0,0,.35);color:var(--pc,var(--fg));text-align:center}
 .tile.obtn.wdt{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.wdt .k{white-space:normal;line-height:1.25}.tile.wdt:not(.pst) .k{font-size:.84em;letter-spacing:.03em}.wdt .v{display:flex;align-items:center;gap:.5em}
