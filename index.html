@@ -1244,7 +1244,7 @@ function renderOpt(){
       (wt?'<span class="optag wait">čeká na potvrzení</span>':'')+'</div>'}).join("")+'</div>'}
   else if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
     return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+
-      '<span class="oprules">'+PROF_RULES.map(function(rr,i){return '<span class="'+(p[3][i]?'y':'n')+'">'+(p[3][i]?'✓ ':'✗ ')+rr[p[3][i]?0:1]+'</span>'}).join("")+'</span></span>'+
+      '<span class="oprules">'+[0,2,1].map(function(i){var rr=PROF_RULES[i];return '<span class="'+(p[3][i]?'y':'n')+'">'+(p[3][i]?'✓ ':'✗ ')+rr[p[3][i]?0:1]+'</span>'}).join("")+'</span></span>'+
       (r&&r.value===p[0]?'<span class="optag wait">čeká na potvrzení</span>':'')+'</button>'}).join("")+'</div>';
   else{var v=r?+r.value:cur!=null?+cur:0;
     body='<div class="slrow" style="--pc:'+slColor(v)+'"><input type="range" class="slr" min="0" max="100" step="1" value="'+v+'" aria-label="Stop loss v %">'+
