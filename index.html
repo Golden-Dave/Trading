@@ -1233,8 +1233,7 @@ function renderOpt(){
     var ln3=fx?'<label class="cpmrow">Násobek: <input type="text" class="cpmn" inputmode="numeric" data-num="int" autocomplete="off" maxlength="1" value="'+copyMult(mv)+'" aria-label="Násobek původních lotů"></label>':'<span>'+esc(c[3])+'</span>';
     return '<div class="opbtn cpbtn" role="button" tabindex="0" style="--pc:'+c[4]+'" data-o="pick" data-v="'+c[0]+'" aria-pressed="'+on+'"><span class="opn"><i class="pdot"></i>'+esc(c[1])+
       '<span class="oprules"><span>'+esc(c[2])+'</span>'+ln3+'</span></span>'+
-      (wt?'<span class="optag wait">čeká na potvrzení</span>':'')+'</div>'}).join("")+'</div>'+
-      '<p class="ophint">Násobek u Fixed Multipliers: celé číslo od 1 do 3. Po zadání klikněte na Fixed Multipliers nebo stiskněte Enter.</p>'}
+      (wt?'<span class="optag wait">čeká na potvrzení</span>':'')+'</div>'}).join("")+'</div>'}
   else if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
     return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+
       '<span class="oprules">'+PROF_RULES.map(function(rr,i){return '<span class="'+(p[3][i]?'y':'n')+'">'+(p[3][i]?'✓ ':'✗ ')+rr[p[3][i]?0:1]+'</span>'}).join("")+'</span></span>'+
