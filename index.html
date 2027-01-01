@@ -750,8 +750,9 @@ function toast(m){var h=document.getElementById("toastHost");h.innerHTML='<div c
    na 0,01, nejméně 0,01 lotu; zisk v $ = původní zisk × (loty uživatele ÷ původní loty). Zůstatek kopírovaného účtu se
    bere z % obchodu (zisk ÷ %).
    Obchod se neotevře, když investice uživatele v okamžiku otevření (po obchodech zavřených dřív, bez plovoucích zisků)
-   nepokryje marži všech jeho otevřených pozic včetně nové. Marže zlata: 100 oz × cena ÷ páka – odhad 3600 $ za unci
-   a páka 1:500, tedy 720 $ na 1 lot (7,20 $ na 0,01 lotu). Ztráta obchodu nesnese investici pod nulu. */
+   nepokryje marži všech jeho otevřených pozic včetně nové. Marže zlata: 100 oz × cena otevření obchodu ÷ páka 1:500
+   (cena otevření z Myfxbooku; u starších obchodů bez ceny odhad 3600 $ za unci, tj. 7,20 $ na 0,01 lotu).
+   Ztráta obchodu nesnese investici pod nulu. */
 var COPY_PRICE=3600,COPY_LEV=500,COPY_MPL=100*COPY_PRICE/COPY_LEV;
 function copyPlan(tr,base,coef,pctMode,flows,cp){
   var fl=flows||[],ord=tr.map(function(t,i){return {t:t,i:i,o:new Date(t.o||t.t).getTime(),c:new Date(t.t).getTime()}});
@@ -760,17 +761,17 @@ function copyPlan(tr,base,coef,pctMode,flows,cp){
   ord.forEach(function(x){var t=x.t,lots=+t.lots||0,E=base;
     fl.forEach(function(f){if(f.t<=x.o)E+=f.a});done.forEach(function(d){if(d.c<=x.o)E+=d.pl});
     open=open.filter(function(q){return q.c>x.o});
-    var used=open.reduce(function(a,q){return a+q.ul},0)*COPY_MPL;
+    var used=open.reduce(function(a,q){return a+q.mg},0),mpl=100*(+t.op>0?+t.op:COPY_PRICE)/COPY_LEV;
     var sb=isFinite(t.pct)&&t.pct&&+t.profit?t.profit/(t.pct/100):NaN;if(sb>0)sb0=sb;else sb=sb0;
     var ul=0,pl=0,skip=false;
     if(t.sym||!lots){if(E>0&&pctMode&&isFinite(t.pct))pl=E*t.pct/100;else skip=E<=0}
     else{
       if(cp.s==="fix")ul=Math.round(lots*cp.m*100)/100;
       else ul=sb>0?Math.max(0.01,Math.round(lots*E/sb*100)/100):lots;
-      if(!(E>0)||E-used<ul*COPY_MPL-1e-9){skip=true;ul=0}
+      if(!(E>0)||E-used<ul*mpl-1e-9){skip=true;ul=0}
       else pl=(+t.profit||0)*ul/lots}
     if(pl<-Math.max(E,0))pl=-Math.max(E,0);
-    if(!skip&&ul>0)open.push({c:x.c,ul:ul});
+    if(!skip&&ul>0)open.push({c:x.c,mg:ul*mpl});
     done.push({c:x.c,pl:pl*coef});
     plan[x.i]={ul:ul,pl:pl,skip:skip,E:E}});
   return plan}
@@ -1651,7 +1652,7 @@ function renderList(){
   var rows=shown.map(function(t){var d=new Date(t.t),dk=dmy(d),gap=lastDay&&dk!==lastDay?'<tr class="tlgap"><td colspan="7"></td></tr>':'',od=t.o?new Date(t.o):null;lastDay=dk;
     /* Datum = den zavření; Otevřeno a Zavřeno jen čas (u obchodu otevřeného v jiný den je u času otevření i datum) */
     var hm=function(x){return pad(x.getHours())+':'+pad(x.getMinutes())};
-    return gap+'<tr><td>'+dk+'</td><td>'+(od?(dmy(od)!==dk?od.getDate()+'.'+(od.getMonth()+1)+'. ':'')+hm(od):'—')+'</td><td>'+hm(d)+'</td><td>'+(t.side==="sell"?"Sell":"Buy")+(t.sym?' · '+esc(t.sym):'')+'</td>'+(t.nop?'<td>'+num(+t.srcLots||0,2)+'</td><td colspan="2" class="tlnop" title="Obchod se neotevřel – investice nestačila na marži (odhad 7,20 $ na 0,01 lotu)">neotevřeno – málo peněz</td></tr>':(t.sym?'<td>—</td>':'<td>'+num(+t.lots||0,2)+'</td>')+(function(){var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):NaN;return '<td class="'+(t.pz?'':cls(pv))+'">'+(isFinite(pv)?pct(pv,true):'—')+'</td>'})()+'<td class="'+(t.pz?'':cls(t.adj))+'"'+(t.pz?' title="Obchodování bylo pozastavené – obchod se nepočítá"':'')+'>'+usd(t.adj,true)+'</td></tr>')}).join("");
+    return gap+'<tr><td>'+dk+'</td><td>'+(od?(dmy(od)!==dk?od.getDate()+'.'+(od.getMonth()+1)+'. ':'')+hm(od):'—')+'</td><td>'+hm(d)+'</td><td>'+(t.side==="sell"?"Sell":"Buy")+(t.sym?' · '+esc(t.sym):'')+'</td>'+(t.nop?'<td>'+num(+t.srcLots||0,2)+'</td><td colspan="2" class="tlnop" title="Obchod se neotevřel – investice nestačila na marži'+(+t.op>0?' (cena '+num(+t.op,2)+' $, marže '+num(100*t.op/COPY_LEV*0.01,2)+' $ na 0,01 lotu)':'')+'">neotevřeno – málo peněz</td></tr>':(t.sym?'<td>—</td>':'<td>'+num(+t.lots||0,2)+'</td>')+(function(){var pv=isFinite(t.pct)?t.pct*(t.f==null?1:t.f):NaN;return '<td class="'+(t.pz?'':cls(pv))+'">'+(isFinite(pv)?pct(pv,true):'—')+'</td>'})()+'<td class="'+(t.pz?'':cls(t.adj))+'"'+(t.pz?' title="Obchodování bylo pozastavené – obchod se nepočítá"':'')+'>'+usd(t.adj,true)+'</td></tr>')}).join("");
   if(!tlEl){lockScroll();tlEl=document.createElement("div");tlEl.className="tl";document.body.appendChild(tlEl);
     tlEl.addEventListener("click",function(e){if(e.target===tlEl||e.target.closest("[data-tl=close]"))return closeList();if(e.target.closest("[data-tl=more]")){tlState.n+=500;renderList()}});
     document.addEventListener("keydown",tlKey)}
@@ -1874,6 +1875,7 @@ function parseTrades(txt){
     var o={t:dt.toISOString(),side:/sell|prodej/.test(type)?"sell":"buy",lots:isFinite(lots)?lots:0,pips:isFinite(pips)?Math.round(pips*10)/10:0,profit:Math.round(profit*100)/100};
     if(col.pct!=null&&r[col.pct]!==""&&isFinite(toNum(r[col.pct])))o.pct=toNum(r[col.pct]);  /* bez % pole vůbec nevznikne – Firestore hodnotu undefined odmítne */
     if(odt)o.o=odt.toISOString();
+    if(col.oprice!=null){var opv=toNum(r[col.oprice]);if(isFinite(opv)&&opv>0)o.op=opv}  /* cena otevření – pro marži (Kopírování) */
     if(other){o.sym=symb.toUpperCase();o.lots=0;o.pips=0}  /* jiné symboly než XAUUSD se do Lot a Pips nepočítají */
     res.push(o);
   }

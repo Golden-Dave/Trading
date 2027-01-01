@@ -12,7 +12,7 @@ Vypíše počet přidaných obchodů; při chybě skončí s nenulovým kódem a
 import sys, csv, os
 
 CSV = os.path.join(os.path.dirname(__file__), '..', 'data', 'gold-evolution.csv')
-HEADER = ['Open Date', 'Close Date', 'Symbol', 'Action', 'Lots', 'Pips', 'Profit', 'Pct']  # Pct doplní tools/enrich.py
+HEADER = ['Open Date', 'Close Date', 'Symbol', 'Action', 'Lots', 'Pips', 'Profit', 'Pct', 'Price']  # Pct doplní tools/enrich.py, Price = cena otevření (z API)
 
 
 def h36(s):
@@ -57,12 +57,21 @@ def main(path, target=None):
         parts = ln.split('|')
         o, c, s, l, p = parts[:5]
         sym = parts[5] if len(parts) > 5 and parts[5] else 'XAUUSD'
+        price = parts[6] if len(parts) > 6 else ''
         lots, pips = int(l) / 100, int(p) / 10
         # u zlata 1 pip × 1 lot = 1 USD; u jiných symbolů zisk v penězích z výpisu neznáme
         new.append({'Open Date': fmt(o), 'Close Date': fmt(c), 'Symbol': sym, 'Action': 'Buy' if s == 'b' else 'Sell',
-                    'Lots': f'{lots:.2f}', 'Pips': f'{pips:.1f}', 'Profit': f'{pips * lots:.2f}' if sym == 'XAUUSD' else ''})
+                    'Lots': f'{lots:.2f}', 'Pips': f'{pips:.1f}', 'Profit': f'{pips * lots:.2f}' if sym == 'XAUUSD' else '', 'Price': price})
     # stejné obchody se mohou opakovat (stejný čas, směr, loty i pipy) – přidáme jen chybějící počet kusů
     want = Counter(key(r) for r in new)
+    # cena otevření se doplní i k obchodům, které už v souboru jsou (starší řádky ji neměly)
+    pr = {}
+    for r in new:
+        if r['Price']:
+            pr.setdefault(key(r), r['Price'])
+    for r in rows:
+        if not r.get('Price') and key(r) in pr:
+            r['Price'] = pr[key(r)]
     added = 0
     for k, n in want.items():
         extra = n - have.get(k, 0)

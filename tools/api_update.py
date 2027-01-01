@@ -84,8 +84,12 @@ def main(acc='12372159', target=None):
         except (TypeError, ValueError):
             lots, pips = 0, 0
         # jiný symbol než XAUUSD nese symbol v šestém poli; jeho % dopočítá enrich.py z křivky růstu
-        lines.append('|'.join([stamp(x['openTime']), stamp(x['closeTime']), x['action'][0].lower(), str(lots), str(pips)]
-                              + ([sym] if sym != 'XAUUSD' else [])))
+        try:  # cena otevření – aplikace z ní počítá marži pozice
+            op = f"{float(x.get('openPrice')):.2f}" if x.get('openPrice') not in (None, '') else ''
+        except (TypeError, ValueError):
+            op = ''
+        lines.append('|'.join([stamp(x['openTime']), stamp(x['closeTime']), x['action'][0].lower(), str(lots), str(pips),
+                               sym if sym != 'XAUUSD' else '', op]))
     if skipped:
         print(f'Vynecháno {skipped} obchodů zavřených před {sb} (SKIP_BEFORE).')
     tmp = tempfile.mkdtemp()

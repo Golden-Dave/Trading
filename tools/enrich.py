@@ -17,7 +17,7 @@ import sys, csv, os
 sys.path.insert(0, os.path.dirname(__file__))
 from merge_trades import h36  # noqa: E402
 
-TRADE_HEADER = ['Open Date', 'Close Date', 'Symbol', 'Action', 'Lots', 'Pips', 'Profit', 'Pct']
+TRADE_HEADER = ['Open Date', 'Close Date', 'Symbol', 'Action', 'Lots', 'Pips', 'Profit', 'Pct', 'Price']
 
 
 def other(r):
