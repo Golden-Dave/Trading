@@ -1173,7 +1173,7 @@ function optTitle(key){return key==="copy"?"Kopírování":key==="profile"?"Prof
 /* výchozí hodnoty (nový účet nebo nic nezadáno): profil Konzervativní, stop loss 20 % */
 var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false,copy:"eum"};
 /* Kopírování – styl kopírování obchodů (Investice): význam pro výpočty se teprve doplní */
-var COPY_STYLES=[["fix","Fixed Multipliers","Loty přepočítány násobkem použitých lotů.","Násobek: 1","#2ee59d"],["eum","Equivalent Margin","Loty přepočítány poměrově dle původní investice.","Min. 0,01 lotu / obchod","#22d3ee"]];
+var COPY_STYLES=[["fix","Fixed Multipliers","Loty přepočítány násobkem použitých lotů.","Násobek: 1","#2ee59d"],["eum","Equivalent Margin","Loty přepočítány poměrově dle použité investice.","Min. 0,01 lotu / obchod","#22d3ee"]];
 /* hodnota: "eum" nebo "fix:<násobek>" (starší "fix" = násobek 1) */
 function copyParse(v){v=String(v==null?"":v);var i=v.indexOf(":"),st=i<0?v:v.slice(0,i),m=i<0?1:Math.round(+v.slice(i+1));return {s:st,m:st==="fix"?(m>=1&&m<=3?m:1):null}}
 function copyMult(m){return num(m,m%1?(Math.round(m*10)===m*10?1:2):0)}
