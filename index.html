@@ -458,7 +458,9 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .opbtn .opn{display:flex;align-items:center;gap:10px;color:var(--pc,var(--fg))}
 .opbtn{position:relative}
 .opbtn .opn{flex:1 1 auto;min-width:0}
-.opbtn>.optag{position:absolute;top:10px;right:12px}.opbtn:hover{border-color:var(--pc,var(--hi))}
+.opbtn>.optag{position:absolute;top:10px;right:12px}
+.opbtn:not(.cpbtn) .opn{row-gap:5.75px}
+.opbtn:not(.cpbtn) .oprules{margin-top:0}.opbtn:hover{border-color:var(--pc,var(--hi))}
 .pdot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--pc);box-shadow:0 0 .5em var(--pc)}
 .pcol{color:var(--pc);text-shadow:0 0 .5em color-mix(in srgb,var(--pc) 55%,transparent)}
 .optag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--muted);white-space:nowrap}
