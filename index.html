@@ -420,9 +420,10 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .tile.invt{position:relative}
 .tile.invt{flex-direction:row!important;align-items:center;justify-content:space-between;gap:.6em}
 .tile.invt>.invl{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;min-width:0}
-.pbtn{flex:none;width:2.6em;height:2.6em;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;border:1px solid var(--gold);background:rgba(255,210,60,.12);color:var(--gold);border-radius:.6em;font:inherit}
-.pbtn svg{width:1.3em;height:1.3em}
+.pbtn{flex:none;display:flex;align-items:center;justify-content:center;text-align:center;padding:.55em .7em;font-size:.56em!important;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.25;cursor:pointer;border:1px solid var(--gold);background:rgba(255,210,60,.12);color:var(--gold);border-radius:.6em;font-family:inherit}
 .pbtn:hover{background:rgba(255,210,60,.24)}
+.tile.invt .v{white-space:nowrap}
+@media (max-width:599px){.tile.invt{gap:.35em}.pbtn{font-size:.46em!important;padding:.45em .45em;letter-spacing:.01em}}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
 .cpname{font-size:.78em;line-height:1.2;display:flex;flex-direction:column}
@@ -1158,9 +1159,8 @@ function wdTile(u,side){
 function pauseBtn(u,side){
   var cur=!!optsOf(u,side).pause,r=optReqOf(u,side,"pause"),l=optLastOf(u,side,"pause");
   var tt=r?'Čeká na potvrzení: '+optTxt("pause",r.value)+' – kliknutím žádost zrušíte':l&&l.status==="rej"?'Změnu ('+optTxt("pause",l.value)+') administrátor zamítl':cur?'Kliknutím obnovíte obchodování':'Kliknutím pozastavíte obchodování';
-  /* čtvercové tlačítko vpravo v dlaždici Investice: ikona pauzy (pozastavit), při pozastavení ikona přehrávání (obnovit) */
-  var ic=cur?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/></svg>';
-  return '<button type="button" class="pbtn pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" aria-label="'+(cur?'Obnovit obchodování':'Pozastavit obchodování')+'" title="'+tt+'">'+ic+'</button>'}
+  /* tlačítko vpravo v dlaždici Investice se stejným textem jako dřívější dlaždice */
+  return '<button type="button" class="pbtn pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="'+tt+'">'+(cur?'Obchodování<br>pozastaveno':'Pozastavit<br>obchodování')+'</button>'}
 function invTile(u,side,st){return '<div class="tile invt"><div class="invl"><div class="k">Investice</div><div class="v"><span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span></div>'+'</div>'+pauseBtn(u,side)+'</div>'}
 function pauseTile(u,side){
   var cur=!!optsOf(u,side).pause,r=optReqOf(u,side,"pause"),l=optLastOf(u,side,"pause"),s="";
