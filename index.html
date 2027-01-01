@@ -425,7 +425,10 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .pbtn:hover{background:rgba(255,210,60,.24)}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
-.cpname{font-size:.78em;line-height:1.2}
+.cpname{font-size:.78em;line-height:1.2;display:flex;flex-direction:column}
+.cpname .cpm1{font-size:.78em;opacity:.85;margin-top:.1em}
+.cpmrow{display:flex;align-items:center;gap:6px;color:var(--fg)}
+.cpmrow .cpmn{flex:none!important;width:4.5em!important;min-width:0;font:inherit;font-size:15px;padding:3px 8px;border-radius:8px;border:1px solid var(--pc,var(--line));background:rgba(0,0,0,.35);color:var(--pc,var(--fg));text-align:center}
 .tile.obtn.wdt{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.wdt .k{white-space:normal;line-height:1.25}.tile.wdt:not(.pst) .k{font-size:.84em;letter-spacing:.03em}.wdt .v{display:flex;align-items:center;gap:.5em}
 .tile.wdt.on{border-color:#3dffa0!important;box-shadow:0 0 0 1px #3dffa0,0 0 .9em rgba(61,255,160,.35)}.tile.wdt.on .k{color:#3dffa0}
 .tile.obtn.pst.on{border-color:#ff4d5e!important;box-shadow:0 0 0 1px #ff4d5e,0 0 .9em rgba(255,77,94,.4)}.tile.pst.on .k,.tile.pst.on .s{color:#ff6b78}
@@ -1104,7 +1107,7 @@ function slColor(v){v=+v;return SL_COLORS[v<=20?0:v<=40?1:v<=60?2:v<=80?3:4]}
 var OPT_SIDES=["robot","manual"];
 function profName(c){var p=PROFILES.find(function(x){return x[0]===c});return p?p[1]:"—"}
 function optTxt(key,v){if(key==="copy")return copyName(v);if(key==="wd")return v?"zapnuto":"vypnuto";if(key==="pause")return v?"pozastaveno":"obnoveno";return v==null||v===""?"—":key==="profile"?profName(v):v+" %"}
-function optHtml(key,v){return v==null||v===""?"—":key==="copy"?'<span class="pcol cpname" style="--pc:'+copyColor(v)+'">'+esc(copyName(v))+'</span>':key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
+function optHtml(key,v){return v==null||v===""?"—":key==="copy"?'<span class="pcol cpname" style="--pc:'+copyColor(v)+'">'+esc(copyName(v,false))+(copyParse(v).s==="fix"?'<small class="cpm1">Násobek '+copyMult(copyParse(v).m)+'</small>':'')+'</span>':key==="profile"?'<span class="pcol" style="--pc:'+profColor(v)+'">'+esc(profName(v))+'</span>':'<span class="pcol" style="--pc:'+slColor(v)+'">'+num(+v,0)+'<span class="un">%</span></span>'}
 function optWhat(key){return key==="copy"?"kopírování":key==="profile"?"profil":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop loss"}
 function optGen(key){return key==="copy"?"kopírování":key==="profile"?"profilu":key==="pause"?"pozastavení obchodování":key==="wd"?"vybrání zisků / doplnění ztrát na 2500 $ každou neděli":"stop lossu"}
 function optTitle(key){return key==="copy"?"Kopírování":key==="profile"?"Profil":key==="pause"?"Obchodování":key==="wd"?"Vybrat zisky / doplnit ztráty každou neděli":"Stop loss"}
@@ -1112,8 +1115,11 @@ function optTitle(key){return key==="copy"?"Kopírování":key==="profile"?"Prof
 var OPT_DEF={profile:"kons",sl:20,wd:false,pause:false,copy:"eum"};
 /* Kopírování – styl kopírování obchodů (Investice): význam pro výpočty se teprve doplní */
 var COPY_STYLES=[["fix","Fixed Multipliers","Loty přepočítány násobkem kopírovaných lotů.","Násobek: 1","#2ee59d"],["eum","Equivalent Used Margin","Loty přepočítány poměrově dle velikosti investice.","Min. 0,01 lotu / obchod","#22d3ee"]];
-function copyColor(v){var c=COPY_STYLES.find(function(x){return x[0]===v});return c?c[4]:"#fff"}
-function copyName(v){var c=COPY_STYLES.find(function(x){return x[0]===v});return c?c[1]:"—"}
+/* hodnota: "eum" nebo "fix:<násobek>" (starší "fix" = násobek 1) */
+function copyParse(v){v=String(v==null?"":v);var i=v.indexOf(":"),st=i<0?v:v.slice(0,i),m=i<0?1:+v.slice(i+1);return {s:st,m:st==="fix"?(m>0?m:1):null}}
+function copyMult(m){return num(m,m%1?(Math.round(m*10)===m*10?1:2):0)}
+function copyColor(v){var p=copyParse(v),c=COPY_STYLES.find(function(x){return x[0]===p.s});return c?c[4]:"#fff"}
+function copyName(v,full){var p=copyParse(v),c=COPY_STYLES.find(function(x){return x[0]===p.s});return c?c[1]+(full!==false&&p.s==="fix"?" (násobek "+copyMult(p.m)+")":""):"—"}
 function optsOf(u,side){var o=u.transfer.opts,x=o&&o[side]||{},r={};Object.keys(OPT_DEF).forEach(function(k){r[k]=x[k]==null||x[k]===""?OPT_DEF[k]:x[k]});if(PROF_OLD[r.profile])r.profile=PROF_OLD[r.profile];return r}
 function optReqs(u){var T=u.transfer;if(!Array.isArray(T.optReqs))T.optReqs=[];return T.optReqs}
 function optReqOf(u,side,key){return optReqs(u).find(function(r){return r.side===side&&r.key===key})||null}
@@ -1169,10 +1175,13 @@ function closeOpt(){optSt=null;if(optEl){optEl.remove();optEl=null;unlockScroll(
 function renderOpt(){
   var u=viewed();if(!optSt||!u)return closeOpt();
   var side=optSt.side,key=optSt.key,cur=optsOf(u,side)[key],r=optReqOf(u,side,key),l=optLastOf(u,side,key),need=optNeedsOk(u),ttl=optTitle(key),body;
-  if(key==="copy")body='<div class="oplist" role="group" aria-label="Kopírování">'+COPY_STYLES.map(function(c){
-    return '<button type="button" class="opbtn cpbtn" style="--pc:'+c[4]+'" data-o="pick" data-v="'+c[0]+'" aria-pressed="'+(cur===c[0])+'"><span class="opn"><i class="pdot"></i>'+esc(c[1])+
-      '<span class="oprules"><span>'+esc(c[2])+'</span><span>'+esc(c[3])+'</span></span></span>'+
-      (r&&r.value===c[0]?'<span class="optag wait">čeká na potvrzení</span>':cur===c[0]?'<span class="optag">platí</span>':'')+'</button>'}).join("")+'</div>';
+  if(key==="copy"){var cp=copyParse(cur),rp=r?copyParse(r.value):null,mv=rp&&rp.s==="fix"?rp.m:cp.s==="fix"?cp.m:1; /* při přepnutí na Fixed Multipliers vždy násobek 1 */
+    body='<div class="oplist" role="group" aria-label="Kopírování">'+COPY_STYLES.map(function(c){var fx=c[0]==="fix",on=cp.s===c[0],wt=rp&&rp.s===c[0];
+    var ln3=fx?'<label class="cpmrow">Násobek: <input type="text" class="cpmn" inputmode="decimal" autocomplete="off" maxlength="6" value="'+copyMult(mv)+'" aria-label="Násobek kopírovaných lotů"></label>':'<span>'+esc(c[3])+'</span>';
+    return '<div class="opbtn cpbtn" role="button" tabindex="0" style="--pc:'+c[4]+'" data-o="pick" data-v="'+c[0]+'" aria-pressed="'+on+'"><span class="opn"><i class="pdot"></i>'+esc(c[1])+
+      '<span class="oprules"><span>'+esc(c[2])+'</span>'+ln3+'</span></span>'+
+      (wt?'<span class="optag wait">čeká na potvrzení</span>':on?'<span class="optag">platí</span>':'')+'</div>'}).join("")+'</div>'+
+      '<p class="ophint">Násobek u Fixed Multipliers: číslo větší než 0 (např. 1, 1,5 nebo 2). Po zadání klikněte na Fixed Multipliers nebo stiskněte Enter.</p>'}
   else if(key==="profile")body='<div class="oplist" role="group" aria-label="Profil">'+PROFILES.map(function(p){
     return '<button type="button" class="opbtn" style="--pc:'+p[2]+'" data-o="pick" data-v="'+p[0]+'" aria-pressed="'+(cur===p[0])+'"><span class="opn"><i class="pdot"></i>'+p[1]+
       '<span class="oprules">'+PROF_RULES.map(function(rr,i){return '<span class="'+(p[3][i]?'y':'n')+'">'+(p[3][i]?'✓ ':'✗ ')+rr[p[3][i]?0:1]+'</span>'}).join("")+'</span></span>'+
@@ -1190,7 +1199,10 @@ function renderOpt(){
     optEl.addEventListener("input",function(e){var t=e.target,o=t.classList.contains("slr")?optEl.querySelector(".sln"):t.classList.contains("sln")?optEl.querySelector(".slr"):null;
       if(!o)return;if(t.classList.contains("sln")&&+t.value>100)t.value="100";if(t.value!=="")o.value=t.value;
       var rw=optEl.querySelector(".slrow");if(rw&&t.value!=="")rw.style.setProperty("--pc",slColor(t.value))});
-    optEl.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList.contains("sln")){e.preventDefault();var b=optEl.querySelector('[data-o="slsave"]');if(b)b.click()}});
+    optEl.addEventListener("keydown",function(e){
+      if(e.key==="Enter"&&e.target.classList.contains("cpmn")){e.preventDefault();var fb=e.target.closest('[data-o="pick"]');if(fb)optClick({target:fb});return}
+      if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("cpbtn")){e.preventDefault();optClick({target:e.target});return}
+      if(e.key==="Enter"&&e.target.classList.contains("sln")){e.preventDefault();var b=optEl.querySelector('[data-o="slsave"]');if(b)b.click()}});
     document.addEventListener("keydown",optKey)}
   optEl.innerHTML='<div class="tlbox opbox '+side+'" role="dialog" aria-modal="true" aria-label="'+ttl+'"><div class="tlhead"><h3>'+ttl+'</h3><button type="button" class="tlx" data-o="close" aria-label="Zavřít">×</button></div>'+
    '<div class="opbody">'+body+info+hint+'</div>'+
@@ -1204,7 +1216,9 @@ function optClick(e){
   if(o==="close")return closeOpt();
   if(o==="cancel"){var r0=optReqOf(u,side,key);if(r0){dropOptReq(u,side,key);persistTransfer(u);toast("Žádost o změnu ("+optWhat(key)+": "+optTxt(key,r0.value)+") byla zrušena.")}closeOpt();return renderMain()}
   var v;
-  if(o==="pick")v=b.dataset.v;
+  if(o==="pick"){if(e.target.closest(".cpmn"))return;v=b.dataset.v;
+    if(key==="copy"&&v==="fix"){var mi=optEl.querySelector(".cpmn"),ms=(mi&&mi.value||"1").trim().replace(",",".");
+      if(!/^\d{1,3}(\.\d{1,2})?$/.test(ms)||!(+ms>0)){toast("Násobek: zadejte číslo větší než 0 (nejvýš 2 desetinná místa).");if(mi)mi.focus();return}v="fix:"+(+ms)}}
   if(o==="slsave"){var s=optEl.querySelector(".sln").value.trim();
     if(!/^\d{1,3}$/.test(s)||+s>100){toast("Zadejte celé číslo od 0 do 100.");optEl.querySelector(".sln").focus();return}v=+s}
   if(v===undefined)return;
