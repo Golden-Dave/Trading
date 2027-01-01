@@ -1155,7 +1155,7 @@ function demoVkladTile(u,side,st){
    kterou uvidí správce ve Správě a potvrdí nebo zamítne; do té doby platí původní hodnota. Správce a Demo účet mění hned.
    Platné hodnoty: transfer.opts[side] = {profile, sl}; výsledek poslední žádosti: transfer.optLast[side+"_"+key]. */
 /* barva profilu: Konzervativní zelená (smaragd), Vyvážený tyrkysová, Dynamický jantarová, Agresivní oranžová, Extrémní karmínová */
-var PROFILES=[["kons","Konzervativní","#2ee59d",[1,0,0]],["vyv","Vyvážený","#22d3ee",[1,1,0]],["dyn","Dynamický","#ffc233",[1,1,1]]];
+var PROFILES=[["kons","Konzervativní","#2ee59d",[1,0,0]],["vyv","Vyvážený","#22d3ee",[1,0,1]],["dyn","Dynamický","#ffc233",[1,1,1]]];
 /* pravidla profilů (19. 12. 2026 jen tři stupně): [obchodovat 8–12 h, obchodovat v pátek, obchodovat den po ekonomických událostech] */
 var PROF_RULES=[["Obchodovat 8–12 h","Obchodovat 8–12 h"],["Obchodovat v pátek","Neobchodovat v pátek"],["Obchodovat den po zprávách","Neobchodovat den po zprávách"]];
 var PROF_OLD={agr:"dyn",ext:"dyn"};  /* dřívější profily Agresivní a Extrémní → Dynamický */
