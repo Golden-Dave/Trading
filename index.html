@@ -427,10 +427,11 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .pbtn:hover{background:rgba(255,210,60,.24)}
 .tile.invt .v{white-space:nowrap}
 .tile.vkt{position:relative}
-.pbtn.pcor{position:absolute;top:12px;right:12px;padding:.35em .6em}
+/* na výšku jako tlačítko Proveď, svisle na středu dlaždice */
+.pbtn.pcor{height:33px;padding:0 .9em;box-sizing:border-box}
 .pbtn.pcor:not(.on):not(.wait){color:#3dffa0;border-color:#2ee59d;background:rgba(46,229,157,.12)}
 .pbtn.pcor:not(.on):not(.wait):hover{background:rgba(46,229,157,.22)}
-@media (max-width:599px){.pbtn.pcor{top:9px;right:9px}}
+@media (max-width:599px){.pbtn.pcor{height:25px;padding:0 .5em}}
 @media (max-width:599px){.tile.invt{gap:.35em}.pbtn{font-size:.46em!important;padding:.45em .45em;letter-spacing:.01em}}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
@@ -1305,7 +1306,7 @@ function viewInv(u,side,st){
    /* Demo: štítek DEMO v pravém horním rohu Vkladu (bez tlačítka pozastavení).
       Bez Demo: v pravém horním rohu Investice tlačítko Neobchodovat / Obchodovat (od 1. 1. 2027) */
    (u.settings.demo?demoVkladTile(u,side,st):tile("Vklad",'<span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span>'))+
-   '<div class="tile vkt"><div class="k">Investice</div><div class="v"><span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span></div>'+(opt&&!u.settings.demo?pauseBtn(u,side,true):'')+'</div>'+
+   '<div class="tile invt"><div class="invl"><div class="k">Investice</div><div class="v"><span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span></div></div>'+(opt&&!u.settings.demo?pauseBtn(u,side,true):'')+'</div>'+
    winTile(st,side)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
    (opt?optTile(u,side,"profile")+optTile(u,side,"copy"):'')  /* Stop loss z Investice odebrán 15. 12. 2026 */+
