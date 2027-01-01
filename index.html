@@ -432,7 +432,10 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .pbtn.pcor{position:absolute;top:8px;right:8px;height:22px;padding:0 .45em;letter-spacing:.01em;box-sizing:border-box}
 .pbtn.pcor:not(.on):not(.wait){color:#3dffa0;border-color:#2ee59d;background:rgba(46,229,157,.12)}
 .pbtn.pcor:not(.on):not(.wait):hover{background:rgba(46,229,157,.22)}
-@media (max-width:599px){.pbtn.pcor{top:4px;right:4px;height:16px;min-height:0;line-height:1;padding:0 .3em;letter-spacing:0;font-size:.42em!important;-webkit-appearance:none;appearance:none}}
+@media (max-width:599px){/* telefon: v řádku s nadpisem Vklad, na středu mezi koncem slova VKLAD a pravým okrajem dlaždice */
+.tile.vkt{padding-right:0!important}.tile.vkt .v{padding-right:1em}
+.tile.vkt .k{display:flex;align-items:center}
+.pbtn.pcor{position:static;margin:0 auto;height:16px;min-height:0;line-height:1;padding:0 .3em;letter-spacing:0;font-size:.6em!important;-webkit-appearance:none;appearance:none}}
 @media (max-width:599px){.tile.invt{gap:.35em}.pbtn{font-size:.46em!important;padding:.45em .45em;letter-spacing:.01em}}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
@@ -1315,7 +1318,7 @@ function viewInv(u,side,st){
   return '<div class="tiles big'+(opt?' six inv':'')+'">'+
    /* Demo: štítek DEMO v pravém horním rohu Vkladu (bez tlačítka pozastavení).
       Bez Demo: v pravém horním rohu Vkladu tlačítko Obchoduje / Neobchoduje (od 1. 1. 2027) */
-   (u.settings.demo?demoVkladTile(u,side,st):'<div class="tile vkt"><div class="k">Vklad</div><div class="v"><span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div>'+(opt?pauseBtn(u,side,true):'')+'</div>')+
+   (u.settings.demo?demoVkladTile(u,side,st):'<div class="tile vkt"><div class="k"><span>Vklad</span>'+(opt?pauseBtn(u,side,true):'')+'</div><div class="v"><span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div></div>')+
    tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>')+
    winTile(st,side)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
