@@ -408,6 +408,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .dvk.dvpop input{font-size:16px;padding:.5em .6em}
 .dvk.dvpop .dvb .act{padding-top:.55em;padding-bottom:.55em}
 .dvbtn{font:inherit;color:inherit;text-align:left;cursor:pointer}.dvbtn:hover{border-color:var(--hi)}
+.dvbtn{position:relative}
+.dvbtn .dtag{position:absolute;top:.7em;right:.8em;margin:0}
 .dtag{margin-left:.5em;padding:.1em .5em;border-radius:6px;background:rgba(74,163,255,.18);color:#8cc8ff;font-size:.8em;letter-spacing:.04em}
 .dvk .dvrow{display:grid;grid-template-columns:minmax(0,1fr);gap:.4em;margin-top:.3em}.dvk label{display:flex;flex-direction:column;gap:.2em;font-size:.75em;color:var(--muted);min-width:0}
 .dvk input{width:100%;min-width:0;box-sizing:border-box;padding:.35em .45em}@media (max-width:520px){.tile.dvk{padding-left:.6em!important;padding-right:.6em!important}.dvk input{padding:.35em .35em}.dvk input[type=datetime-local]{letter-spacing:-.01em}}
@@ -423,6 +425,8 @@ input.pick{cursor:pointer;text-overflow:ellipsis}
 .pbtn{flex:none;display:flex;align-items:center;justify-content:center;text-align:center;padding:.55em .7em;font-size:.56em!important;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.25;cursor:pointer;border:1px solid var(--gold);background:rgba(255,210,60,.12);color:var(--gold);border-radius:.6em;font-family:inherit}
 .pbtn:hover{background:rgba(255,210,60,.24)}
 .tile.invt .v{white-space:nowrap}
+.tile.vkt{position:relative}
+.pbtn.pcor{position:absolute;top:.55em;right:.6em;padding:.35em .6em}
 @media (max-width:599px){.tile.invt{gap:.35em}.pbtn{font-size:.46em!important;padding:.45em .45em;letter-spacing:.01em}}
 .pbtn.pst.on{color:#ff6b78;border-color:#ff4d5e;background:rgba(255,77,94,.12);box-shadow:0 0 0 1px #ff4d5e,0 0 .7em rgba(255,77,94,.4)}
 .pbtn.pst.wait{color:#ff6b78;border-color:#ff4d5e;animation:pstBlink 1s ease-in-out infinite}
@@ -1209,10 +1213,11 @@ function wdTile(u,side){
 /* Pozastavit obchodování (Investice): stejně jako nedělní převod – žádost pro správce (mimo Demo); čekající žádost bliká
    červeně, potvrzené pozastavení svítí červeně trvale. Dalším kliknutím se pošle žádost o obnovení. */
 /* Pozastavit obchodování: menší tlačítko uvnitř dlaždice Investice (od 1. 1. 2027), chová se stejně jako dřívější dlaždice */
-function pauseBtn(u,side){
+function pauseBtn(u,side,corner){
   var cur=!!optsOf(u,side).pause,r=optReqOf(u,side,"pause"),l=optLastOf(u,side,"pause");
   var tt=r?'Čeká na potvrzení: '+optTxt("pause",r.value)+' – kliknutím žádost zrušíte':l&&l.status==="rej"?'Změnu ('+optTxt("pause",l.value)+') administrátor zamítl':cur?'Kliknutím obnovíte obchodování':'Kliknutím pozastavíte obchodování';
   /* tlačítko vpravo v dlaždici Investice se stejným textem jako dřívější dlaždice */
+  if(corner)return '<button type="button" class="pbtn pcor pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="'+tt+'">'+(cur?'Obchodovat':'Neobchodovat')+'</button>';
   return '<button type="button" class="pbtn pst'+(cur?' on':'')+(r?' wait':'')+'" data-a="pause" data-side="'+side+'" aria-pressed="'+cur+'" title="'+tt+'">'+(cur?'Obchodování<br>pozastaveno':'Pozastavit<br>obchodování')+'</button>'}
 function invTile(u,side,st){return '<div class="tile invt"><div class="invl"><div class="k">Investice</div><div class="v"><span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span></div>'+'</div>'+pauseBtn(u,side)+'</div>'}
 function pauseTile(u,side){
@@ -1291,8 +1296,10 @@ function setOpt(u,side,key,v){
 function viewInv(u,side,st){
   var opt=OPT_SIDES.indexOf(side)>=0;
   return '<div class="tiles big'+(opt?' six inv':'')+'">'+
-   (u.settings.demo?demoVkladTile(u,side,st):tile("Vklad",'<span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span>'))+
-   (opt?invTile(u,side,st):tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>'))+
+   /* Demo: štítek DEMO v pravém horním rohu Vkladu, tlačítko pozastavení v Investici.
+      Bez Demo: v pravém horním rohu Vkladu tlačítko Neobchodovat / Obchodovat, Investice bez tlačítka (od 1. 1. 2027) */
+   (u.settings.demo?demoVkladTile(u,side,st):'<div class="tile vkt"><div class="k">Vklad</div><div class="v"><span class="vrow" title="Vyhodnocuje se od uvedeného data"><span>'+num(Math.round(st.base),0)+'<span class="un">$</span></span><span>'+dmyShort(new Date(st.start))+'</span></span></div>'+(opt?pauseBtn(u,side,true):'')+'</div>')+
+   (opt&&u.settings.demo?invTile(u,side,st):tile("Investice",'<span class="'+cls(st.pnl)+'">'+u1(st.current,"$")+'</span>'))+
    winTile(st,side)+
    tile('Zisk <span class="nc">PnL</span>','<span class="vrow"><span class="'+cls(st.pnl)+'">'+u1(st.pnl,"$")+'</span><span class="'+cls(st.pnl)+'">'+u1(st.base?st.pnl/st.base*100:NaN,"%")+'</span></span>')+
    (opt?optTile(u,side,"profile")+optTile(u,side,"copy"):'')  /* Stop loss z Investice odebrán 15. 12. 2026 */+
